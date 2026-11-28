@@ -11,9 +11,9 @@
 
 - **Current phase:** P2 — Identity and profile
 - **Next task:** P2-02 and P2-03 (parallel)
-- **In flight:** none
-- **Notes:** Identity contract committed (P2-01, D-046, D-047). P2-02 (backend) and P2-03 (mobile) run in parallel next.
-- **Last updated:** 2026-11-28 23:37 by the Coordinator
+- **In flight:** P2-03 (mobile-dev, fix round 1)
+- **Notes:** Identity backend done (P2-02, D-048 to D-050). P2-03 mobile auth is in its first fix round (flaky test). Next after P2-03: P2-04 profile contract.
+- **Last updated:** 2026-11-29 00:29 by the Coordinator
 
 ## Tasks
 
@@ -44,10 +44,10 @@
 | ID | Title | Owner | Status | Updated | Notes |
 |---|---|---|---|---|---|
 | P2-01 | Contract: identity | backend-dev | DONE | 2026-11-28 23:37 | identity.graphqls: 11 operations with stubs; 94 backend tests |
-| P2-02 | Backend: identity | backend-dev | TODO | — | From P0-04: issue tokens with the claims of `JwtAccessTokenVerifier` (sub, iss, exp, role); add the account-state check behind `AccessTokenVerifier`; add the FK `app_config.updated_by` → account (D-034). From P2-01 (D-046, D-047): typed inputs with Bean Validation for the D-046 limits; rate limits and cooldowns keyed by normalized email; `sid` claim with a per-request account and session check; `logout` never revokes another user's session |
-| P2-03 | Mobile: authentication flows | mobile-dev | TODO | — | From P1-03 (D-044): replace `stubSessionSource` behind the `SessionSource` interface and `useSession()`; the signed-out screens and the `__DEV__` sign-in shortcut on Intro already exist. From P1-04 (D-045): pass the real `refreshSession` call as the refresher to `createApiRuntime` in `src/features/auth/api-runtime.ts` (not through the authenticated client) and restore the session from the `TokenStore` in `createRestoredSession` |
+| P2-02 | Backend: identity | backend-dev | DONE | 2026-11-29 00:29 | 197 backend tests; review APPROVE after 2 fix rounds (ReDoS and limiter-DoS MAJORs fixed) |
+| P2-03 | Mobile: authentication flows | mobile-dev | IN_PROGRESS | 2026-11-28 23:38 | Delegated to mobile-dev. From P1-03 (D-044): replace `stubSessionSource` behind the `SessionSource` interface and `useSession()`; the signed-out screens and the `__DEV__` sign-in shortcut on Intro already exist. From P1-04 (D-045): pass the real `refreshSession` call as the refresher to `createApiRuntime` in `src/features/auth/api-runtime.ts` (not through the authenticated client) and restore the session from the `TokenStore` in `createRestoredSession` |
 | P2-04 | Contract: profile, media and settings | backend-dev | TODO | — | |
-| P2-05 | Backend: profile, media and settings | backend-dev | TODO | — | |
+| P2-05 | Backend: profile, media and settings | backend-dev | TODO | — | From P2-02 review (deferred MINORs): `RequestSizeLimitFilter` must fall back to UTF-8 for an unknown request charset; add a chunked-body boundary test (64 KiB accepted, 64 KiB + 1 rejected) and an inline-fragment case for the root-field limit. Add `AccountDataEraser` beans for media and profile data (D-049) |
 | P2-06 | Mobile: profile, edit profile and settings | mobile-dev | TODO | — | |
 | P2-GATE | Phase 2 gate and first API smoke | coordinator | TODO | — | |
 
@@ -106,7 +106,7 @@
 | P6-02 | Security and privacy audit | coordinator | TODO | — | |
 | P6-03 | Mobile: completeness and consistency pass | mobile-dev | TODO | — | From P1-02 (D-043): BottomSheet has no swipe-to-dismiss (decide from device-QA expectations); confirm `/dev/gallery` stays unreachable in production |
 | P6-04 | End-to-end API journey and fixes | coordinator | TODO | — | |
-| P6-05 | Backend: packaging and operations guide | backend-dev | TODO | — | From P0-04: `SettingsRegistryTest` reads `docs/product/BUSINESS_RULES.md`; an image build that runs tests needs that path (D-036) |
+| P6-05 | Backend: packaging and operations guide | backend-dev | TODO | — | From P0-04: `SettingsRegistryTest` reads `docs/product/BUSINESS_RULES.md`; an image build that runs tests needs that path (D-036). From P2-02 (D-050): document `SERVER_FORWARD_HEADERS_STRATEGY` for proxies, a shared limiter store for more than one instance, raising `gezgin.rate-limit.max-keys-per-family` when scaling; fail fast on a blank production token secret |
 | P6-06 | Mobile: build configuration and device run guide | mobile-dev | TODO | — | From P0-05: `mobile/assets/images/` still holds Expo template icon and splash placeholders (D-037). From P1-04 (D-045): config-plugin permission texts are English only |
 | P6-07 | Final review and handoff | coordinator | TODO | — | |
 

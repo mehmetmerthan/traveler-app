@@ -144,3 +144,31 @@ While iterating, run targeted checks instead of the full gate:
 
 `expo-doctor` needs network access on first use. A full run takes about a minute and a
 half on this machine.
+
+## Identity in development (P2-02)
+
+- **Reading codes.** Registration, resend and password reset email a six-digit code. In the `dev` profile the
+  backend sends it over SMTP to Mailpit; read it in the browser at <http://127.0.0.1:58025> or with
+  `curl -s http://127.0.0.1:58025/api/v1/messages` (the newest message is first; the code is in the
+  `Snippet` field of each summary). Mailpit keeps mail in memory only.
+- **Local-only administrator.** The `dev` profile creates a verified `ADMIN` account at startup:
+  email `admin@gezgin.local`, username `gezgin.admin`, password `DevAdmin-Local-1`. These values live in
+  `application-dev.yml`, are throwaway local defaults and must never be used anywhere else.
+- **Production environment variables** (names only; values are the owner's, see HUMAN_TODO H-006):
+  `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`,
+  `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE`,
+  `GEZGIN_MAIL_FROM`; initial administrator: `GEZGIN_AUTH_ADMIN_EMAIL`, `GEZGIN_AUTH_ADMIN_USERNAME`,
+  `GEZGIN_AUTH_ADMIN_PASSWORD` (all three or none). Without a mail host the production profile fails at
+  startup instead of silently dropping mail.
+- Rate limits are in memory and per backend instance; restarting the backend clears them.
+
+## Production notes
+
+- **Client address behind a reverse proxy.** Per-address rate limits (sign-in, code requests, registration) use the
+  TCP peer address. Forwarding headers are ignored by default because a client can forge them. When the backend runs
+  behind a trusted proxy that sets `X-Forwarded-For`, set the property `server.forward-headers-strategy` to `native`
+  (or `framework`), through the environment variable `SERVER_FORWARD_HEADERS_STRATEGY`. Without it every client
+  shares the proxy's address and the per-address limits trip for everybody. Only enable it when the proxy overwrites
+  the header and the application port is not reachable directly.
+- **Request size.** `/graphql` rejects bodies over `gezgin.graphql.max-request-bytes` (default 65536, environment
+  variable `GEZGIN_GRAPHQL_MAX_REQUEST_BYTES`) with HTTP 413.

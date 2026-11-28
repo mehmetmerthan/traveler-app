@@ -57,6 +57,33 @@ class JwtAccessTokenVerifierTest {
         assertThat(disabled.verify(token(SECRET, "gezgin", Duration.ofMinutes(5)))).isEmpty();
     }
 
+    private static String base64Url(byte[] bytes) {
+        return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    /** A token with the claims of a valid one, signed by hand with the given JWS algorithm and the correct key. */
+    private String handSigned(String jwsAlg, String macAlg) throws Exception {
+        String header = base64Url(("{\"alg\":\"" + jwsAlg + "\"}").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String payload = base64Url(("{\"sub\":\"" + USER + "\",\"iss\":\"gezgin\",\"exp\":"
+                + clock.instant().plus(Duration.ofMinutes(5)).getEpochSecond() + "}")
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String signingInput = header + "." + payload;
+        if (macAlg == null) {
+            return signingInput + ".";
+        }
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance(macAlg);
+        mac.init(new javax.crypto.spec.SecretKeySpec(SECRET.getBytes(java.nio.charset.StandardCharsets.UTF_8), macAlg));
+        return signingInput + "." + base64Url(mac.doFinal(signingInput.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    @Test
+    void onlyHs256IsAccepted_AlgorithmPinning() throws Exception {
+        assertThat(verifier.verify(handSigned("HS256", "HmacSHA256"))).isPresent();
+        assertThat(verifier.verify(handSigned("none", null))).isEmpty();
+        assertThat(verifier.verify(handSigned("HS384", "HmacSHA384"))).isEmpty();
+        assertThat(verifier.verify(handSigned("HS512", "HmacSHA512"))).isEmpty();
+    }
+
     @Test
     void tooShortSecretFailsFast() {
         assertThatThrownBy(() -> new JwtAccessTokenVerifier("short", "gezgin", clock))

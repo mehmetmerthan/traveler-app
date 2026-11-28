@@ -5,6 +5,8 @@ import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.gezgin.common.mail.InMemoryMailSender;
+import com.gezgin.common.ratelimit.RateLimiter;
 import com.gezgin.common.settings.RuntimeSettings;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -13,6 +15,8 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -60,6 +64,12 @@ public abstract class IntegrationTestBase {
     @Autowired
     protected RuntimeSettings settings;
 
+    @Autowired
+    protected RateLimiter rateLimiter;
+
+    @Autowired
+    protected InMemoryMailSender mailbox;
+
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
         SharedPostgres.register(registry);
@@ -68,6 +78,8 @@ public abstract class IntegrationTestBase {
     @BeforeEach
     void resetState() {
         clock.reset();
+        rateLimiter.clear();
+        mailbox.clear();
         cleanDatabase();
         settings.invalidate();
     }
@@ -75,6 +87,8 @@ public abstract class IntegrationTestBase {
     /** Deletes test-created rows. Never touches flyway_schema_history or seeded reference data. */
     protected void cleanDatabase() {
         jdbc.update("DELETE FROM app_config");
+        // Profile, statistics, sessions and codes go with the account (ON DELETE CASCADE).
+        jdbc.update("DELETE FROM user_account");
     }
 
     protected String baseUrl() {
@@ -122,19 +136,58 @@ public abstract class IntegrationTestBase {
         }
     }
 
+    /** An account with a live session, inserted directly (no sign-in flow) for tests of other features. */
+    public record TestUser(UUID id, UUID sessionId, String accessToken) {}
+
+    protected TestUser createSignedInUser() {
+        return createSignedInUser("USER");
+    }
+
+    /** Inserts a verified account with profile, statistics and one live session, and signs a token for it. */
+    protected TestUser createSignedInUser(String role) {
+        UUID id = UUID.randomUUID();
+        UUID family = UUID.randomUUID();
+        OffsetDateTime now = OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
+        String handle = "u" + id.toString().replace("-", "").substring(0, 12);
+        jdbc.update("""
+                INSERT INTO user_account (id, email, username, password_hash, role, email_verified_at, created_at, updated_at)
+                VALUES (?, ?, ?, 'not-a-real-hash', ?, ?, ?, ?)
+                """, id, handle + "@test.local", handle, role, now, now, now);
+        jdbc.update("INSERT INTO user_profile (user_id, first_name, last_name, language, created_at, updated_at)"
+                + " VALUES (?, 'Test', 'User', 'TR', ?, ?)", id, now, now);
+        jdbc.update("INSERT INTO user_stats (user_id) VALUES (?)", id);
+        jdbc.update("""
+                INSERT INTO user_session (id, user_id, family_id, refresh_token_hash, created_at, last_used_at, expires_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, UUID.randomUUID(), id, family, UUID.randomUUID().toString().replace("-", ""), now, now,
+                now.plusDays(30));
+        String token = signedToken(TEST_TOKEN_SECRET, "gezgin", id, family, role,
+                clock.instant().plus(Duration.ofMinutes(15)));
+        return new TestUser(id, family, token);
+    }
+
     /** A valid HS256 access token for {@code userId}, expiring 15 minutes after the test clock. */
     protected String accessToken(UUID userId) {
         return signedToken(TEST_TOKEN_SECRET, "gezgin", userId, "USER", clock.instant().plus(Duration.ofMinutes(15)));
     }
 
     public static String signedToken(String secret, String issuer, UUID userId, String role, Instant expiresAt) {
+        return signedToken(secret, issuer, userId, null, role, expiresAt);
+    }
+
+    /** A signed token with the given session id claim (null leaves the claim out). */
+    public static String signedToken(
+            String secret, String issuer, UUID userId, UUID sessionId, String role, Instant expiresAt) {
         try {
-            JWTClaimsSet claims = new JWTClaimsSet.Builder()
+            JWTClaimsSet.Builder builder = new JWTClaimsSet.Builder()
                     .subject(userId.toString())
                     .issuer(issuer)
                     .claim("role", role)
-                    .expirationTime(Date.from(expiresAt))
-                    .build();
+                    .expirationTime(Date.from(expiresAt));
+            if (sessionId != null) {
+                builder.claim("sid", sessionId.toString());
+            }
+            JWTClaimsSet claims = builder.build();
             SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims);
             jwt.sign(new MACSigner(secret.getBytes(StandardCharsets.UTF_8)));
             return jwt.serialize();

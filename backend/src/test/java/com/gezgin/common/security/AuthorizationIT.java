@@ -57,7 +57,7 @@ class AuthorizationIT extends IntegrationTestBase {
 
     @Test
     void expiredTokenIsUnauthenticatedWithHttp200() {
-        String token = accessToken(UUID.randomUUID());
+        String token = createSignedInUser().accessToken();
         assertThat(graphql("{ protectedPing }", token).<String>path("$.data.protectedPing"))
                 .isEqualTo("protected-pong");
 
@@ -70,8 +70,9 @@ class AuthorizationIT extends IntegrationTestBase {
 
     @Test
     void validTokenReachesProtectedFieldsAndIdentifiesTheUser() {
-        UUID user = UUID.randomUUID();
-        String token = accessToken(user);
+        TestUser signedIn = createSignedInUser();
+        UUID user = signedIn.id();
+        String token = signedIn.accessToken();
 
         assertThat(graphql("{ protectedPing }", token).<String>path("$.data.protectedPing"))
                 .isEqualTo("protected-pong");

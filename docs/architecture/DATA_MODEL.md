@@ -116,8 +116,37 @@ Migrations are Flyway SQL files in `backend/src/main/resources/db/migration`; Hi
 | Version | File | Content |
 |---|---|---|
 | V1 | `V1__baseline_app_config.sql` | `app_config` (key PK, value, updated_by UUID without a foreign key yet, updated_at `timestamptz`) |
+| V2 | `V2__identity.sql` | `user_account`, `user_profile`, `user_stats`, `verification_code`, `user_session`; foreign key `app_config.updated_by` to `user_account` (`ON DELETE SET NULL`) |
 
 - `app_config` holds only overrides. A missing row means the default declared in code
   (`com.gezgin.common.settings.Settings`, one entry per BR-2 key) applies. Reads go through
   `RuntimeSettings`; writes through `RuntimeSettings.set`, which invalidates the in-memory cache
-  after commit. `updated_by` gets its foreign key to `user_account` when that table exists (P2-01).
+  after commit. `updated_by` references `user_account` since V2 (`ON DELETE SET NULL`).
+
+### Identity tables (V2, P2-02)
+
+- `user_account`: email and username are stored normalized (trimmed, lowercase); uniqueness is enforced by the
+  unique indexes `uq_user_account_email` and `uq_user_account_username` on `lower(...)`, the final guard against
+  concurrent duplicate registrations (mapped to `EMAIL_TAKEN` / `USERNAME_TAKEN`). `role` is `USER` or `ADMIN`
+  (check constraint). `password_hash` holds an Argon2id hash with its parameters embedded.
+- `user_profile` has only the columns identity needs (first and last name, language); the other profile columns of
+  section 1 are added by the profile tasks. `user_stats` has every counter of section 1, all `0`. Both rows are
+  created with the account in one transaction (BR-16.5) and cascade on delete.
+- `verification_code`: one row per (user, purpose), enforced by `uq_verification_code_user_purpose`; issuing a code
+  replaces it (new HMAC-SHA-256 hash keyed with the server secret, `attempts = 0`, `consumed_at = null`). A code
+  with `attempts >= auth.codeMaxAttempts` is invalid until replaced.
+- `user_session`: one row per refresh token generation. Rows of one sign-in share `family_id`, which is the `sid`
+  claim of access tokens. `refresh_token_hash` (SHA-256 hex) is unique. Rotation sets `rotated_at` on the old row and
+  inserts the next one with a new `expires_at` (sliding); `revoked_at` ends a whole family. A session is usable while
+  its family has a row with `rotated_at IS NULL AND revoked_at IS NULL` (index `ix_user_session_family`). Columns
+  beyond section 1: `expires_at`, `rotated_at`.
+- All identity tables reference `user_account` with `ON DELETE CASCADE`; `app_config.updated_by` uses `SET NULL`.
+
+### Account deletion hook (BR-16.11)
+
+Deletion is extensible through `com.gezgin.identity.AccountDataEraser`: every module that owns personal data or
+content of a user (media, check-ins, social, gamification, notifications, moderation, ...) registers a Spring bean
+implementing `erase(UUID userId)`. `deleteAccount` verifies the password, calls all erasers in `@Order` inside one
+transaction (a failure rolls everything back), then deletes the `user_account` row; identity's own tables follow by
+cascade. Rows that section 9 keeps with the user reference cleared are handled by the owning module's eraser.
+A module that stores files removes them after commit, not inside `erase`.

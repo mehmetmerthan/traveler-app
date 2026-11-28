@@ -126,11 +126,12 @@ class ErrorMappingIT extends IntegrationTestBase {
 
     @Test
     void overComplexQueryIsRejected() {
-        StringBuilder query = new StringBuilder("{");
+        // One root field with many aliased leaves: complexity grows while the root-field limit is not involved.
+        StringBuilder query = new StringBuilder("{ tree {");
         for (int i = 0; i < 600; i++) {
-            query.append(" a").append(i).append(": ping");
+            query.append(" a").append(i).append(": value");
         }
-        GraphQlResponse response = graphql(query.append(" }").toString());
+        GraphQlResponse response = graphql(query.append(" } }").toString());
 
         assertThat(response.status()).isEqualTo(200);
         assertThat(response.errorCode()).isEqualTo("VALIDATION_FAILED");

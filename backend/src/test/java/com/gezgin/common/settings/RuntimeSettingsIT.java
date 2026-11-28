@@ -31,7 +31,7 @@ class RuntimeSettingsIT extends IntegrationTestBase {
 
     @Test
     void writeThenReadReturnsTheNewValueAndStoresWhoAndWhen() {
-        UUID admin = UUID.randomUUID();
+        UUID admin = createSignedInUser("ADMIN").id();
         assertThat(settings.get(Settings.CHECKIN_MAX_PER_HOUR)).isEqualTo(10);
 
         settings.set(Settings.CHECKIN_MAX_PER_HOUR, 25, admin);

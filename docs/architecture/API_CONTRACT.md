@@ -64,7 +64,7 @@ The REST media endpoints use matching HTTP statuses and the same `code` in a JSO
 |---|---|---|
 | `UNAUTHENTICATED` | Missing, invalid or expired access token | — |
 | `INVALID_CREDENTIALS` | Wrong login or password | — |
-| `EMAIL_NOT_VERIFIED` | Sign-in before verification | — |
+| `EMAIL_NOT_VERIFIED` | Sign-in before verification | `email` (normalized address of the account) |
 | `ACCOUNT_SUSPENDED` | Account is suspended | — |
 | `FORBIDDEN` | Authenticated but not allowed | — |
 | `NOT_FOUND` | Missing, or hidden by privacy or blocking | — |
@@ -135,7 +135,7 @@ them and mark each as *(implemented)* when the resolver is real.
 app version, supported languages (`Language` enum, Turkish first), default language and
 `serverTime`. Both are public.
 
-**Identity** (P2-01, contract final; every resolver is a stub answering `NOT_IMPLEMENTED` until P2-02).
+**Identity** (contract final since P2-01; implemented in P2-02).
 Schema: `identity.graphqls`. All inputs are `input` objects named `<Operation>Input`.
 
 | Operation | Access | Input fields | Payload | Error codes |
@@ -143,7 +143,7 @@ Schema: `identity.graphqls`. All inputs are `input` objects named `<Operation>In
 | `register` | public | firstName, lastName, username, email, password, passwordConfirmation | `CodeRequestPayload` (no tokens) | `VALIDATION_FAILED`, `USERNAME_TAKEN`, `EMAIL_TAKEN`, `RATE_LIMITED` |
 | `verifyEmail` | public | email, code, device? | `AuthPayload` (signs in) | `VALIDATION_FAILED`, `INVALID_CODE`, `CODE_EXPIRED`, `TOO_MANY_ATTEMPTS`, `ACCOUNT_SUSPENDED`, `RATE_LIMITED` |
 | `resendVerificationCode` | public | email | `CodeRequestPayload` | `VALIDATION_FAILED`, `RATE_LIMITED` |
-| `login` | public | login (email or username), password, device? | `AuthPayload` | `VALIDATION_FAILED`, `INVALID_CREDENTIALS`, `EMAIL_NOT_VERIFIED`, `ACCOUNT_SUSPENDED`, `RATE_LIMITED` |
+| `login` | public | login (email or username), password, device? | `AuthPayload` | `VALIDATION_FAILED`, `INVALID_CREDENTIALS`, `EMAIL_NOT_VERIFIED` (with `extensions.email`), `ACCOUNT_SUSPENDED`, `RATE_LIMITED` |
 | `refreshSession` | public | refreshToken | `AuthPayload` (rotated pair) | `UNAUTHENTICATED`, `ACCOUNT_SUSPENDED` |
 | `logout` | authenticated | refreshToken | `SuccessPayload` | `UNAUTHENTICATED` |
 | `requestPasswordReset` | public | email | `CodeRequestPayload` | `VALIDATION_FAILED`, `RATE_LIMITED` |
@@ -235,7 +235,7 @@ update, `adminConfig` and update, `adminUpdatePlace`, `adminReports`, `adminReso
 - **No enumeration (BR-16.3).** `resendVerificationCode` and `requestPasswordReset` answer identically for
   known and unknown emails, and their rate limits are keyed by the normalized email address whether or not an
   account exists, so `RATE_LIMITED` reveals nothing. `login` answers `INVALID_CREDENTIALS` for an unknown login
-  and for a wrong password; `EMAIL_NOT_VERIFIED` is answered only after the password was correct.
+  and for a wrong password; `EMAIL_NOT_VERIFIED` is answered only after the password was correct and carries `extensions.email`, the account's normalized email, so a client that signed in with a username can open the verification screen; no other sign-in failure has details (P2-02).
   Only `register` reports duplicates (`USERNAME_TAKEN`, `EMAIL_TAKEN`).
 - **Length limits (input validation):** first and last name 1 to 50 characters after trimming; username 3 to 20
   of `a-z 0-9 . _` (uppercase input is lowercased, reserved words rejected); email at most 254 characters;
@@ -245,3 +245,33 @@ update, `adminConfig` and update, `adminUpdatePlace`, `adminReports`, `adminReso
 - **`Account` is the account owner's view only.** The public `User` and profile types arrive with P2-04 and
   are not defined here. `me` is a root Query field declared with `extend type Query`; `identity.graphqls`
   declares `type Mutation` (D-035), and the test-only probe schema extends it.
+
+### Identity implementation notes (P2-02)
+
+- **Session id.** The `sid` claim of an access token is the id of the refresh token family (one family per
+  sign-in). Rotation keeps the family, so the access token issued before a refresh keeps working until it
+  expires; revoking the family (logout, reuse, password reset or change, deletion, suspension) stops every
+  access token of it on the next request (D-047). The role in `me` and in authorization always comes from the
+  account row, never from the token.
+- **`EMAIL_NOT_VERIFIED` carries `extensions.email`**, the account's normalized email, so a client that signed in
+  with a username can open the verification screen. It is raised only after a correct password; no other sign-in
+  failure has details.
+- **Rate limits** (in-memory, per instance, D-022): the resend cooldown is `auth.codeResendCooldownSeconds`, keyed
+  by purpose and normalized email whether or not an account exists; the other thresholds are configuration
+  (`gezgin.auth.limits.*`, defaults in `AuthProperties`): 10 failed sign-ins per login and 50 per client address
+  per 15 minutes; 10 code verification attempts per email and purpose per 15 minutes (on top of
+  `auth.codeMaxAttempts` per code); 5 code emails per email and purpose and 30 per address per hour; 10
+  registrations per address per hour; 10 wrong current passwords per account per 15 minutes for
+  `changePassword` and `deleteAccount`. A failed sign-in counter is cleared by a successful sign-in.
+- **Reuse of a rotated refresh token** revokes the family and answers `UNAUTHENTICATED`, including when two
+  requests race with the same token: at most one succeeds.
+- **Language** of a new account comes from the first supported language in `Accept-Language`, else Turkish.
+- **Reserved usernames** (compared without `.` and `_`): admin, administrator, root, system, support, help,
+  gezgin, moderator, mod, staff, official, team, security, abuse, postmaster, webmaster, noreply, info, contact,
+  api, www, mail, null, undefined, anonymous, yonetici, destek. They fail with `VALIDATION_FAILED`
+  (`field: username`, `rule: Reserved`); a password confirmation mismatch fails with `rule: Mismatch`.
+- **Limits added in P2-02 fix rounds.** An operation may have at most 10 root fields, aliases counted individually
+  (`gezgin.graphql.max-root-fields`); more is `VALIDATION_FAILED`. A `/graphql` body over 64 KiB
+  (`gezgin.graphql.max-request-bytes`) is answered with HTTP 413 and a `VALIDATION_FAILED` error body. Rate-limit
+  keys use the client address, with IPv6 clients grouped by /64; the limiter state is partitioned by key family
+  (login, verify, code, cooldown, register, password) with 20,000 keys each (`gezgin.rate-limit.max-keys-per-family`).

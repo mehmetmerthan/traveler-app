@@ -3,3 +3,13 @@ gezgin:
   token:
     # Test-only signing key (at least 32 bytes).
     secret: test-only-token-signing-key-not-a-secret-0123456789
+  mail:
+    # Messages are kept in memory so tests can read the codes; delivery is synchronous.
+    transport: memory
+    async: false
+  auth:
+    # Cheap Argon2id parameters, tests only (the production defaults are in AuthProperties).
+    argon2:
+      memory-kib: 64
+      iterations: 1
+      parallelism: 1

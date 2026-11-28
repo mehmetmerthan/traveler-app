@@ -23,3 +23,12 @@ gezgin:
   token:
     # Development-only signing key (at least 32 bytes). Never used outside dev and test.
     secret: dev-only-token-signing-key-not-a-secret-0123456789
+  mail:
+    transport: smtp
+    from: no-reply@gezgin.local
+  auth:
+    # Local-only administrator (docs/ops/LOCAL_DEV.md). Never used outside the dev profile.
+    admin:
+      email: admin@gezgin.local
+      username: gezgin.admin
+      password: DevAdmin-Local-1

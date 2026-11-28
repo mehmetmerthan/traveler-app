@@ -1,6 +1,11 @@
 # Base configuration shared by every profile. Environment-specific values live in
 # application-dev.yml and application-test.yml; production values come from environment
 # variables (SPRING_DATASOURCE_URL, GEZGIN_TOKEN_SECRET, ...) and never from this repository.
+server:
+  # none (default): per-address limits use the TCP peer address and spoofable forwarding headers are ignored.
+  # Behind a trusted reverse proxy set SERVER_FORWARD_HEADERS_STRATEGY=native (or framework).
+  forward-headers-strategy: ${SERVER_FORWARD_HEADERS_STRATEGY:none}
+
 spring:
   application:
     name: gezgin
@@ -42,6 +47,8 @@ gezgin:
   graphql:
     max-depth: 15
     max-complexity: 500
+    # Larger request bodies are rejected before parsing (HTTP 413).
+    max-request-bytes: 65536
   token:
     issuer: gezgin
     # Blank means every bearer token is rejected. Set GEZGIN_TOKEN_SECRET in production.

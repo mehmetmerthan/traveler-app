@@ -20,8 +20,9 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
 /**
  * Verifies HS256-signed JWT access tokens with Spring Security's JOSE support (D-024).
- * Expected claims: {@code sub} (account UUID), {@code iss}, {@code exp}, and {@code role}
- * (defaults to {@code USER}). Token issuance arrives with P2-02; this class only verifies.
+ * Expected claims: {@code sub} (account UUID), {@code iss}, {@code exp}, and optionally {@code role}
+ * (defaults to {@code USER}) and {@code sid} (session id, D-047). This class only checks the token
+ * itself; whether the account and session are still usable is {@link SessionCheckingTokenVerifier}.
  */
 public final class JwtAccessTokenVerifier implements AccessTokenVerifier {
 
@@ -63,7 +64,9 @@ public final class JwtAccessTokenVerifier implements AccessTokenVerifier {
         try {
             Jwt jwt = decoder.decode(token);
             String role = jwt.getClaimAsString("role");
-            return Optional.of(new AuthenticatedUser(UUID.fromString(jwt.getSubject()), role == null ? "USER" : role));
+            String sid = jwt.getClaimAsString("sid");
+            return Optional.of(new AuthenticatedUser(UUID.fromString(jwt.getSubject()), role == null ? "USER" : role,
+                    sid == null ? null : UUID.fromString(sid)));
         } catch (JwtException | IllegalArgumentException | NullPointerException e) {
             return Optional.empty();
         }

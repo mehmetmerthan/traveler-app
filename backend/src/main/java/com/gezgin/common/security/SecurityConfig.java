@@ -26,8 +26,15 @@ import org.springframework.security.web.authentication.www.BasicAuthenticationFi
 public class SecurityConfig {
 
     @Bean
-    AccessTokenVerifier accessTokenVerifier(GezginProperties properties, Clock clock) {
-        return new JwtAccessTokenVerifier(properties.token().secret(), properties.token().issuer(), clock);
+    JwtAccessTokenIssuer accessTokenIssuer(GezginProperties properties, Clock clock) {
+        return new JwtAccessTokenIssuer(properties.token().secret(), properties.token().issuer(), clock);
+    }
+
+    /** Signature, issuer and expiry of the token, then the account and session state (D-047). */
+    @Bean
+    AccessTokenVerifier accessTokenVerifier(GezginProperties properties, Clock clock, SessionStateChecker sessions) {
+        return new SessionCheckingTokenVerifier(
+                new JwtAccessTokenVerifier(properties.token().secret(), properties.token().issuer(), clock), sessions);
     }
 
     /**

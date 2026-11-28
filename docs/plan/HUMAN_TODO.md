@@ -63,7 +63,7 @@
 - Needed for: real verification and password-reset emails.
 - What works without it: emails are captured by the development mail catcher.
 - What the owner must do: choose an email provider and supply SMTP host, port, user, password and sender address.
-- Where it plugs in: to be filled by P2-02 and P6-05.
+- Where it plugs in: environment variables `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE`, `GEZGIN_MAIL_FROM` (optional `GEZGIN_MAIL_TRANSPORT`, default `smtp`); production startup fails without an SMTP host (from P2-02; see `docs/ops/LOCAL_DEV.md` "Production notes"). Verification steps are completed by P6-05 in `docs/ops/DEPLOYMENT.md`.
 - Added by: planning session
 
 ## H-007 — Cloud bucket for photos
@@ -119,5 +119,5 @@
 - Needed for: production deployment (token signing key, admin bootstrap, database password).
 - What works without it: development defaults that must never be used in production.
 - What the owner must do: generate strong values and set them as environment variables.
-- Where it plugs in: token signing key `GEZGIN_TOKEN_SECRET` (at least 32 bytes; blank rejects every token); database `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` (from P0-04). Admin bootstrap variables are added by P2-02; the full reference is completed by P6-05 in `docs/ops/DEPLOYMENT.md`.
+- Where it plugs in: token signing key `GEZGIN_TOKEN_SECRET` (at least 32 bytes; blank rejects every token); database `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` (from P0-04). Initial admin (all three or none, from P2-02): `GEZGIN_AUTH_ADMIN_EMAIL`, `GEZGIN_AUTH_ADMIN_USERNAME`, `GEZGIN_AUTH_ADMIN_PASSWORD` — an existing unverified account with that email stops startup. The token secret must be identical on every instance (code hashes derive from it). The full reference is completed by P6-05 in `docs/ops/DEPLOYMENT.md`.
 - Added by: planning session

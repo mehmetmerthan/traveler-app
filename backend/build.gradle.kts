@@ -36,6 +36,9 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     // Access tokens are HS256 JWTs verified with Spring Security's JOSE support (D-024).
     implementation("org.springframework.security:spring-security-oauth2-jose")
+    // Argon2id password hashing: Spring Security's Argon2PasswordEncoder needs BouncyCastle (D-024).
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+    implementation("org.springframework.boot:spring-boot-starter-mail")
     implementation("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
 

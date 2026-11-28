@@ -6,7 +6,6 @@ import com.gezgin.support.GraphQlResponse;
 import com.gezgin.support.IntegrationTestBase;
 import java.time.Duration;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class SystemOperationsIT extends IntegrationTestBase {
@@ -47,7 +46,7 @@ class SystemOperationsIT extends IntegrationTestBase {
 
     @Test
     void publicOperationsWorkWithAValidAndWithAnInvalidToken() {
-        String valid = accessToken(UUID.randomUUID());
+        String valid = createSignedInUser().accessToken();
 
         assertThat(graphql("{ ping }", valid).<String>path("$.data.ping")).isEqualTo("pong");
         assertThat(graphql("{ ping }", "garbage").<String>path("$.data.ping")).isEqualTo("pong");
