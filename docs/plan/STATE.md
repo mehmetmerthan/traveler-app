@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P2 — Identity and profile
-- **Next task:** P2-01
+- **Next task:** P2-02 and P2-03 (parallel)
 - **In flight:** none
-- **Notes:** Phases 0 and 1 closed. Backend skeleton (79 tests); mobile theme, 43 components, full route map, app infrastructure (515 tests). Next: identity contract (P2-01). Follow-ups are noted on rows P2-01, P2-02, P2-03, P5-07, P5-11, P6-03, P6-05, P6-06.
-- **Last updated:** 2026-11-28 23:29 by the Coordinator
+- **Notes:** Identity contract committed (P2-01, D-046, D-047). P2-02 (backend) and P2-03 (mobile) run in parallel next.
+- **Last updated:** 2026-11-28 23:37 by the Coordinator
 
 ## Tasks
 
@@ -43,8 +43,8 @@
 
 | ID | Title | Owner | Status | Updated | Notes |
 |---|---|---|---|---|---|
-| P2-01 | Contract: identity | backend-dev | TODO | — | From P0-04: first schema file with mutations declares `type Mutation`; other files use `extend type` (D-035) |
-| P2-02 | Backend: identity | backend-dev | TODO | — | From P0-04: issue tokens with the claims of `JwtAccessTokenVerifier` (sub, iss, exp, role); add the account-state check behind `AccessTokenVerifier`; add the FK `app_config.updated_by` → account (D-034) |
+| P2-01 | Contract: identity | backend-dev | DONE | 2026-11-28 23:37 | identity.graphqls: 11 operations with stubs; 94 backend tests |
+| P2-02 | Backend: identity | backend-dev | TODO | — | From P0-04: issue tokens with the claims of `JwtAccessTokenVerifier` (sub, iss, exp, role); add the account-state check behind `AccessTokenVerifier`; add the FK `app_config.updated_by` → account (D-034). From P2-01 (D-046, D-047): typed inputs with Bean Validation for the D-046 limits; rate limits and cooldowns keyed by normalized email; `sid` claim with a per-request account and session check; `logout` never revokes another user's session |
 | P2-03 | Mobile: authentication flows | mobile-dev | TODO | — | From P1-03 (D-044): replace `stubSessionSource` behind the `SessionSource` interface and `useSession()`; the signed-out screens and the `__DEV__` sign-in shortcut on Intro already exist. From P1-04 (D-045): pass the real `refreshSession` call as the refresher to `createApiRuntime` in `src/features/auth/api-runtime.ts` (not through the authenticated client) and restore the session from the `TokenStore` in `createRestoredSession` |
 | P2-04 | Contract: profile, media and settings | backend-dev | TODO | — | |
 | P2-05 | Backend: profile, media and settings | backend-dev | TODO | — | |

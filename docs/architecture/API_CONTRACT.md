@@ -135,9 +135,29 @@ them and mark each as *(implemented)* when the resolver is real.
 app version, supported languages (`Language` enum, Turkish first), default language and
 `serverTime`. Both are public.
 
-**Identity** (P2-01): `register`, `verifyEmail`, `resendVerificationCode`, `login`,
-`refreshSession`, `logout`, `requestPasswordReset`, `resetPassword`, `changePassword`,
-`deleteAccount`, `me`.
+**Identity** (P2-01, contract final; every resolver is a stub answering `NOT_IMPLEMENTED` until P2-02).
+Schema: `identity.graphqls`. All inputs are `input` objects named `<Operation>Input`.
+
+| Operation | Access | Input fields | Payload | Error codes |
+|---|---|---|---|---|
+| `register` | public | firstName, lastName, username, email, password, passwordConfirmation | `CodeRequestPayload` (no tokens) | `VALIDATION_FAILED`, `USERNAME_TAKEN`, `EMAIL_TAKEN`, `RATE_LIMITED` |
+| `verifyEmail` | public | email, code, device? | `AuthPayload` (signs in) | `VALIDATION_FAILED`, `INVALID_CODE`, `CODE_EXPIRED`, `TOO_MANY_ATTEMPTS`, `ACCOUNT_SUSPENDED`, `RATE_LIMITED` |
+| `resendVerificationCode` | public | email | `CodeRequestPayload` | `VALIDATION_FAILED`, `RATE_LIMITED` |
+| `login` | public | login (email or username), password, device? | `AuthPayload` | `VALIDATION_FAILED`, `INVALID_CREDENTIALS`, `EMAIL_NOT_VERIFIED`, `ACCOUNT_SUSPENDED`, `RATE_LIMITED` |
+| `refreshSession` | public | refreshToken | `AuthPayload` (rotated pair) | `UNAUTHENTICATED`, `ACCOUNT_SUSPENDED` |
+| `logout` | authenticated | refreshToken | `SuccessPayload` | `UNAUTHENTICATED` |
+| `requestPasswordReset` | public | email | `CodeRequestPayload` | `VALIDATION_FAILED`, `RATE_LIMITED` |
+| `resetPassword` | public | email, code, newPassword, device? | `AuthPayload` (signs in) | `VALIDATION_FAILED`, `INVALID_CODE`, `CODE_EXPIRED`, `TOO_MANY_ATTEMPTS`, `ACCOUNT_SUSPENDED`, `RATE_LIMITED` |
+| `changePassword` | authenticated | currentPassword, newPassword | `SuccessPayload` | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `VALIDATION_FAILED`, `RATE_LIMITED` |
+| `deleteAccount` | authenticated | password | `SuccessPayload` | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `RATE_LIMITED` |
+| `me` (query) | authenticated | none | `Account` | `UNAUTHENTICATED` |
+
+Types: `Account` (id, email, username, role, emailVerified, firstName, lastName, language,
+createdAt), `AuthPayload` (accessToken, accessTokenExpiresAt, refreshToken,
+refreshTokenExpiresAt, account), `CodeRequestPayload` (email, resendCooldownSeconds,
+codeTtlMinutes), `SuccessPayload` (success), `DeviceInput` (label?, platform?), enums `Role`
+(`USER`, `ADMIN`) and `DevicePlatform` (`IOS`, `ANDROID`). `RATE_LIMITED` always carries
+`retryAfterSeconds`; `VALIDATION_FAILED` carries `fields`.
 
 **Profile and settings** (P2-04): `user(id | username)`, `updateProfile`, `setProfilePrivacy`,
 `setHometown`, `setSocialLinks`, `setLanguage`, `provinces`, `notificationPreferences`,
@@ -196,3 +216,32 @@ update, `adminConfig` and update, `adminUpdatePlace`, `adminReports`, `adminReso
   `gezgin.graphql.max-complexity`). Introspection and GraphiQL exist only in the `dev` profile.
 - **Denied HTTP paths:** everything except `POST /graphql`, `GET /actuator/health` and (dev only)
   `/graphiql` answers 401, including unknown paths.
+
+### Identity decisions (P2-01)
+
+- **One auth payload.** `login`, `refreshSession`, `verifyEmail` and `resetPassword` all return `AuthPayload`
+  (access token and expiry, refresh token and expiry, `account`). `register`, `resendVerificationCode`
+  and `requestPasswordReset` return `CodeRequestPayload`, which has no tokens and also carries the
+  server's `resendCooldownSeconds` and `codeTtlMinutes` (BR-2 `auth.*`) so the app never hard-codes them.
+- **Verification and reset sign the user in** (fewest steps, UX-1): the emailed code proves the mailbox.
+  A successful reset also marks the email verified and revokes every earlier session (BR-16.10). A suspended
+  account still gets `ACCOUNT_SUSPENDED` instead of a session.
+- **Logout identifies the session by the refresh token in the input**, not by a claim in the access token.
+  The access token only authenticates the caller. Logout is idempotent: an unknown, already revoked or
+  foreign refresh token answers `success: true` and changes nothing.
+- **Refresh** takes only the refresh token and is public, as the mobile refresher calls it without an
+  access token (D-045). Unknown, expired, revoked or reused tokens answer `UNAUTHENTICATED`; reuse also
+  revokes the family (BR-16.8).
+- **No enumeration (BR-16.3).** `resendVerificationCode` and `requestPasswordReset` answer identically for
+  known and unknown emails, and their rate limits are keyed by the normalized email address whether or not an
+  account exists, so `RATE_LIMITED` reveals nothing. `login` answers `INVALID_CREDENTIALS` for an unknown login
+  and for a wrong password; `EMAIL_NOT_VERIFIED` is answered only after the password was correct.
+  Only `register` reports duplicates (`USERNAME_TAKEN`, `EMAIL_TAKEN`).
+- **Length limits (input validation):** first and last name 1 to 50 characters after trimming; username 3 to 20
+  of `a-z 0-9 . _` (uppercase input is lowercased, reserved words rejected); email at most 254 characters;
+  password 8 to 128 characters with a letter and a digit (the upper bound promised in D-024); sign-in
+  password 1 to 128 (rules are not re-checked at sign-in); device label at most 100; codes exactly 6 digits.
+  `login` is at most 254 characters. P2-02 enforces these with Bean Validation (`VALIDATION_FAILED`).
+- **`Account` is the account owner's view only.** The public `User` and profile types arrive with P2-04 and
+  are not defined here. `me` is a root Query field declared with `extend type Query`; `identity.graphqls`
+  declares `type Mutation` (D-035), and the test-only probe schema extends it.

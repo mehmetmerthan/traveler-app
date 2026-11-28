@@ -60,7 +60,19 @@ class SchemaMappingTest {
     void realContractContainsNoTestOnlyFields() {
         assertThat(graphQlSource.schema().getQueryType().getFieldDefinitions())
                 .extracting(f -> f.getName())
-                .containsExactlyInAnyOrder("ping", "appInfo");
-        assertThat(graphQlSource.schema().getMutationType()).isNull();
+                .containsExactlyInAnyOrder("ping", "appInfo", "me");
+        assertThat(graphQlSource.schema().getMutationType().getFieldDefinitions())
+                .extracting(f -> f.getName())
+                .containsExactlyInAnyOrder(
+                        "register",
+                        "verifyEmail",
+                        "resendVerificationCode",
+                        "login",
+                        "refreshSession",
+                        "logout",
+                        "requestPasswordReset",
+                        "resetPassword",
+                        "changePassword",
+                        "deleteAccount");
     }
 }

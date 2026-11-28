@@ -22,7 +22,7 @@ extend type Query {
     echoTime(at: DateTime!): DateTime!
 }
 
-type Mutation {
+extend type Mutation {
     "Protected mutation."
     protectedMutation: String!
     "Public mutation."

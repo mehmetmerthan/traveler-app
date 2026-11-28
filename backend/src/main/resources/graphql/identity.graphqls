@@ -1,0 +1,254 @@
+"The role of an account (BR-16.13)."
+enum Role {
+    "A regular user."
+    USER
+    "An administrator. Admin operations require this role."
+    ADMIN
+}
+
+"The kind of device a session was started on."
+enum DevicePlatform {
+    "An iPhone or iPad."
+    IOS
+    "An Android phone or tablet."
+    ANDROID
+}
+
+"""
+The signed-in account as the account owner sees it. Account-level data only; the public
+profile types are added by the profile contract and do not belong here.
+"""
+type Account {
+    "Account id (UUID)."
+    id: ID!
+    "Email address, lowercase."
+    email: String!
+    "Username, lowercase (BR-16.2)."
+    username: String!
+    "Role of the account."
+    role: Role!
+    "True once the email address was verified with a code (BR-16.6)."
+    emailVerified: Boolean!
+    "First name."
+    firstName: String!
+    "Last name."
+    lastName: String!
+    "Language the app displays for this account."
+    language: Language!
+    "When the account was created."
+    createdAt: DateTime!
+}
+
+"""
+A started session: a short-lived access token and a rotating refresh token (BR-16.7, BR-16.8).
+Every use of the refresh token returns a new pair; the old refresh token becomes invalid.
+"""
+type AuthPayload {
+    "Bearer token for the Authorization header."
+    accessToken: String!
+    "When the access token expires."
+    accessTokenExpiresAt: DateTime!
+    "Opaque token used only to call refreshSession (and logout). Store it securely."
+    refreshToken: String!
+    "When the refresh token expires if unused (sliding)."
+    refreshTokenExpiresAt: DateTime!
+    "The signed-in account."
+    account: Account!
+}
+
+"""
+Answer to every operation that emails a six-digit code. The answer never depends on whether
+an account exists (BR-16.3). The numbers are the server's rules (BR-2) so the app shows them
+without duplicating them.
+"""
+type CodeRequestPayload {
+    "The normalized (trimmed, lowercase) email address from the request, echoed back whether or not an account exists."
+    email: String!
+    "Seconds the client must wait before asking for another code."
+    resendCooldownSeconds: Int!
+    "Minutes after which an emailed code expires."
+    codeTtlMinutes: Int!
+}
+
+"Outcome of an operation that only confirms it happened."
+type SuccessPayload {
+    "Always true when no error was raised."
+    success: Boolean!
+}
+
+"Information about the device, stored with the session so the user can recognize it."
+input DeviceInput {
+    "Human-readable device name, for example the model. 1 to 100 characters."
+    label: String
+    "Platform of the device."
+    platform: DevicePlatform
+}
+
+input RegisterInput {
+    "First name. 1 to 50 characters after trimming (BR-16.1)."
+    firstName: String!
+    "Last name. 1 to 50 characters after trimming (BR-16.1)."
+    lastName: String!
+    "Username. 3 to 20 characters of a-z, 0-9, '.' and '_'; stored lowercase; unique case-insensitively; reserved words are rejected (BR-16.2). Uppercase letters are lowercased, not rejected."
+    username: String!
+    "Email address. Valid format, at most 254 characters, unique case-insensitively (BR-16.3)."
+    email: String!
+    "Password. 8 to 128 characters with at least one letter and one digit (BR-16.4)."
+    password: String!
+    "Must equal password (BR-16.1); the server checks it too."
+    passwordConfirmation: String!
+}
+
+input VerifyEmailInput {
+    "Email address the code was sent to."
+    email: String!
+    "The code from the email: exactly 6 digits."
+    code: String!
+    "Device information for the session that is started."
+    device: DeviceInput
+}
+
+input ResendVerificationCodeInput {
+    "Email address of the account to verify."
+    email: String!
+}
+
+input LoginInput {
+    "Email address or username (BR-16.7), at most 254 characters. Case-insensitive."
+    login: String!
+    "Password, 1 to 128 characters (the password rules are not re-checked at sign-in)."
+    password: String!
+    "Device information for the session record."
+    device: DeviceInput
+}
+
+input RefreshSessionInput {
+    "The refresh token of the current session."
+    refreshToken: String!
+}
+
+input LogoutInput {
+    "The refresh token of the session to end. It identifies the session; the access token only authenticates the caller."
+    refreshToken: String!
+}
+
+input RequestPasswordResetInput {
+    "Email address of the account."
+    email: String!
+}
+
+input ResetPasswordInput {
+    "Email address the code was sent to."
+    email: String!
+    "The code from the email: exactly 6 digits."
+    code: String!
+    "The new password. 8 to 128 characters with at least one letter and one digit (BR-16.4)."
+    newPassword: String!
+    "Device information for the session that is started."
+    device: DeviceInput
+}
+
+input ChangePasswordInput {
+    "The current password."
+    currentPassword: String!
+    "The new password. 8 to 128 characters with at least one letter and one digit (BR-16.4)."
+    newPassword: String!
+}
+
+input DeleteAccountInput {
+    "The current password (BR-16.11)."
+    password: String!
+}
+
+extend type Query {
+    """
+    The signed-in account. Authenticated.
+    Errors: UNAUTHENTICATED.
+    """
+    me: Account!
+}
+
+type Mutation {
+    """
+    Creates an account, its profile and zeroed statistics, and emails a six-digit verification
+    code. Starts no session: sign-in is only possible after verification (BR-16.6). Public.
+    Errors: VALIDATION_FAILED (any input rule, including password confirmation mismatch and
+    reserved usernames), USERNAME_TAKEN, EMAIL_TAKEN (registration is the one place a duplicate
+    is reported, BR-16.3), RATE_LIMITED.
+    """
+    register(input: RegisterInput!): CodeRequestPayload!
+
+    """
+    Verifies the email address with the emailed code and starts a session, so the user is
+    signed in without another step. Public.
+    Errors: VALIDATION_FAILED, INVALID_CODE (wrong code or no active code), CODE_EXPIRED,
+    TOO_MANY_ATTEMPTS (the code is invalidated after too many wrong attempts; request a new
+    one), ACCOUNT_SUSPENDED, RATE_LIMITED.
+    """
+    verifyEmail(input: VerifyEmailInput!): AuthPayload!
+
+    """
+    Emails a new verification code to an unverified account. Public. The answer is identical for
+    unknown emails, already verified accounts and accounts that were sent a code (BR-16.3); the
+    resend cooldown and request limits apply per email address whether or not an account exists,
+    so RATE_LIMITED does not reveal anything either.
+    Errors: VALIDATION_FAILED, RATE_LIMITED (extensions.retryAfterSeconds).
+    """
+    resendVerificationCode(input: ResendVerificationCodeInput!): CodeRequestPayload!
+
+    """
+    Signs in with email or username and password and starts a session. Public.
+    Errors: VALIDATION_FAILED, INVALID_CREDENTIALS (unknown login or wrong password, not
+    distinguishable), EMAIL_NOT_VERIFIED (only after the password was correct; the client then
+    offers verification and resending), ACCOUNT_SUSPENDED, RATE_LIMITED.
+    """
+    login(input: LoginInput!): AuthPayload!
+
+    """
+    Exchanges the refresh token for a new access and refresh token (rotation, BR-16.8). Public:
+    called without an access token. Reuse of an already rotated refresh token revokes the whole
+    session family.
+    Errors: UNAUTHENTICATED (unknown, expired, revoked or reused refresh token), ACCOUNT_SUSPENDED.
+    """
+    refreshSession(input: RefreshSessionInput!): AuthPayload!
+
+    """
+    Ends the session the given refresh token belongs to and removes its push token (BR-16.9).
+    Authenticated. Idempotent: an unknown, already revoked or foreign refresh token still answers
+    success and changes nothing.
+    Errors: UNAUTHENTICATED.
+    """
+    logout(input: LogoutInput!): SuccessPayload!
+
+    """
+    Emails a six-digit password reset code. Public. The answer is identical whether or not an
+    account exists for the email (BR-16.3), and rate limits apply per email address whether or
+    not an account exists.
+    Errors: VALIDATION_FAILED, RATE_LIMITED (extensions.retryAfterSeconds).
+    """
+    requestPasswordReset(input: RequestPasswordResetInput!): CodeRequestPayload!
+
+    """
+    Sets a new password with the emailed code, revokes every existing session of the account
+    (BR-16.10) and starts a new session, so the user is signed in without another step. A
+    successful reset also marks the email as verified, because the code proves the mailbox. Public.
+    Errors: VALIDATION_FAILED (including the new password rules), INVALID_CODE, CODE_EXPIRED,
+    TOO_MANY_ATTEMPTS, ACCOUNT_SUSPENDED, RATE_LIMITED.
+    """
+    resetPassword(input: ResetPasswordInput!): AuthPayload!
+
+    """
+    Changes the password of the signed-in account and revokes all other sessions (BR-16.10);
+    the current session stays valid. Authenticated.
+    Errors: UNAUTHENTICATED, INVALID_CREDENTIALS (wrong current password), VALIDATION_FAILED
+    (including the new password rules), RATE_LIMITED.
+    """
+    changePassword(input: ChangePasswordInput!): SuccessPayload!
+
+    """
+    Permanently deletes the signed-in account and all its personal data and content
+    (BR-16.11). Requires the current password. Authenticated.
+    Errors: UNAUTHENTICATED, INVALID_CREDENTIALS (wrong password), RATE_LIMITED.
+    """
+    deleteAccount(input: DeleteAccountInput!): SuccessPayload!
+}
