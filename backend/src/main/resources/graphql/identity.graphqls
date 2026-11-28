@@ -37,6 +37,8 @@ type Account {
     language: Language!
     "When the account was created."
     createdAt: DateTime!
+    "The public profile of this account as the owner sees it (viewerRelationship SELF)."
+    profile: User!
 }
 
 """

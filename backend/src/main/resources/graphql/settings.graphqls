@@ -1,0 +1,98 @@
+"The kinds of notification a user can receive (BR-15.1, PRD section 23)."
+enum NotificationType {
+    NEW_FOLLOWER
+    FOLLOW_REQUEST
+    FOLLOW_REQUEST_ACCEPTED
+    CHECKIN_LIKED
+    CHECKIN_COMMENTED
+    BADGE_EARNED
+    CHALLENGE_COMPLETED
+    MONTHLY_CHAMPION
+}
+
+"""
+Whether push delivery is on for one notification type (BR-15.5). In-app notifications are
+always recorded, whatever the preference.
+"""
+type NotificationPreference {
+    "The notification type."
+    type: NotificationType!
+    "True when push messages of this type are delivered. Defaults to true for every type."
+    pushEnabled: Boolean!
+}
+
+"The legal and help texts shown in the app."
+enum StaticPageSlug {
+    "Help and support."
+    HELP
+    "Privacy policy."
+    PRIVACY_POLICY
+    "Terms of use."
+    TERMS_OF_USE
+}
+
+"""
+A help or legal text in the language of the request (Accept-Language, tr default).
+The body is plain text: paragraphs are separated by a blank line, and a paragraph that starts
+with '# ' is a heading. There is no other markup, so the app renders it with ordinary text components.
+"""
+type StaticPage {
+    "Which page this is."
+    slug: StaticPageSlug!
+    "Page title."
+    title: String!
+    "Page text in the format described on the type."
+    body: String!
+    "When the text last changed."
+    updatedAt: DateTime!
+}
+
+input UpdateNotificationPreferenceInput {
+    "The notification type to change."
+    type: NotificationType!
+    "True to deliver push messages of this type, false to stop them."
+    pushEnabled: Boolean!
+}
+
+"The complete notification settings after a change."
+type NotificationPreferencesPayload {
+    "One entry per notification type (all eight), in a stable order."
+    preferences: [NotificationPreference!]!
+}
+
+input SendFeedbackInput {
+    "The feedback text, 1 to 2000 characters after trimming (BR-20.5)."
+    text: String!
+    "Version of the app sending the feedback, 1 to 32 characters, for example 1.0.0."
+    appVersion: String!
+}
+
+extend type Query {
+    """
+    The viewer's notification preferences: always all eight types, defaults applied for types never changed.
+    Authenticated.
+    Errors: UNAUTHENTICATED.
+    """
+    notificationPreferences: [NotificationPreference!]!
+
+    """
+    A help or legal text in the request's language. Public: the legal texts must be readable
+    before registration.
+    Errors: none expected (every slug exists).
+    """
+    staticPage(slug: StaticPageSlug!): StaticPage!
+}
+
+extend type Mutation {
+    """
+    Turns push delivery of one notification type on or off (SET-2). Idempotent. Authenticated.
+    Errors: UNAUTHENTICATED.
+    """
+    updateNotificationPreference(input: UpdateNotificationPreferenceInput!): NotificationPreferencesPayload!
+
+    """
+    Stores feedback from Settings for the administrators (BR-20.5). Authenticated.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, RATE_LIMITED (extensions.retryAfterSeconds).
+    """
+    sendFeedback(input: SendFeedbackInput!): SuccessPayload!
+}

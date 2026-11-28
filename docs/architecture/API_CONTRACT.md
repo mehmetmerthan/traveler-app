@@ -36,7 +36,7 @@
 
 - Header `Authorization: Bearer <access token>`.
 - Public operations (no token): `ping`, `appInfo`, `register`, `verifyEmail`, `resendVerificationCode`,
-  `login`, `refreshSession`, `requestPasswordReset`, `resetPassword`. Everything else
+  `login`, `refreshSession`, `requestPasswordReset`, `resetPassword`, `staticPage`. Everything else
   requires a valid token of a verified, non-suspended user.
 - Public operations are declared in exactly one way in the backend: the `@PublicOperation`
   annotation on the controller method. Every other root Query and Mutation field requires an
@@ -100,6 +100,18 @@ message for every code and a generic fallback for unknown ones (BR-23).
   content fields resolve to `null` / empty with `isContentHidden: true`. No error is raised.
 - Blocked or suspended targets resolve as `NOT_FOUND` everywhere.
 - Aggregate counts never leak hidden rows (likers lists, comment lists and search skip blocked users).
+- **`User` (defined in P2-04, `profile.graphqls`).** Always resolved for a visible user: id, username,
+  names, bio, `avatar`, `cover`, `isPrivate`, `hometown`, `followersCount`, `followingCount`,
+  `uniquePlacesCount`, `checkInsCount`, `earnedBadgesCount`, `totalPoints` (BR-12.7 "basic profile").
+  Content: `socialLinks` (empty list when hidden) and every content field later phases add
+  (check-ins, badges, visit map, statistics, follower and following lists): null or empty when
+  `isContentHidden` is true. `isContentHidden` is true exactly when the BR-12.7 content cells are "no"
+  for the viewer (private account, viewer is not an approved follower); it is never true for `SELF`.
+  `viewerRelationship` is `SELF`, `FOLLOWING`, `REQUESTED` or `NONE`. A blocked (either direction) or
+  suspended user is not a `User` with flags but `NOT_FOUND`. Fields a later phase adds to `User` follow
+  this same rule and are described on the type.
+- Own profile: `Account.profile: User!` (additive field of the account owner's view) or
+  `user(id)` with the own id; both return the same shape with `viewerRelationship: SELF`.
 
 ## 8. Media (REST)
 
@@ -108,6 +120,21 @@ message for every code and a generic fallback for unknown ones (BR-23).
   (`createCheckIn.mediaIds`, `updateProfile.avatarMediaId`, ...).
 - Limits and accepted types per BR-17. Errors use §5 codes.
 - Download URLs are returned inside GraphQL types (`Photo { url thumbnailUrl width height }`).
+
+**Definition (P2-04; implemented by P2-05).**
+
+| Item | Definition |
+|---|---|
+| Upload | `POST /api/media`, `Content-Type: multipart/form-data`, exactly one part named `file` holding one image (JPEG, PNG or WebP, at most `media.maxUploadBytes`, BR-17.2). Header `Authorization: Bearer <access token>`. |
+| Success | HTTP 201, `{ "id": "<uuid>", "url": "...", "thumbnailUrl": "...", "width": 1080, "height": 1440 }`. The file is owned by the uploader and unattached (BR-17.3) until a mutation uses its id. `width`/`height` describe the display version. |
+| Failure body | Always JSON `{ "code": "<§5 code>", ...details }` (no other fields, no internal text). |
+| 400 | `MEDIA_INVALID`: no `file` part, more than one file, not a decodable JPEG/PNG/WebP (the real content is checked, not the declared type or extension). |
+| 401 | `UNAUTHENTICATED`: missing, invalid or expired token (REST answers the HTTP status, unlike GraphQL). |
+| 413 | `MEDIA_TOO_LARGE` with `maxBytes` (the effective limit). |
+| 429 | `RATE_LIMITED` with `retryAfterSeconds` and a `Retry-After` header. |
+| Stub (P2-04) | Every call by an authenticated caller answers 501 `{ "code": "NOT_IMPLEMENTED" }`; anonymous callers get 401 `{ "code": "UNAUTHENTICATED" }`. |
+| Download | `GET /api/media/files/{key}`: `url` and `thumbnailUrl` of a `Photo` point to this path, where `{key}` is an unguessable random key, different for the display version and the thumbnail. Clients use the URL exactly as returned and never build or parse it. The URL may be absolute or relative to the API base URL. Whether the download additionally requires a bearer token is decided by P2-05 (ARCHITECTURE §6) and recorded in §11; the mobile client sends its token on media requests either way. Unknown key: 404 `{ "code": "NOT_FOUND" }`. |
+| Security chain | Exactly `POST /api/media` and `GET /api/media/files/*` are opened; they answer their own 401. Every other path stays denied. |
 
 ## 9. Changing the contract
 
@@ -159,9 +186,41 @@ codeTtlMinutes), `SuccessPayload` (success), `DeviceInput` (label?, platform?), 
 (`USER`, `ADMIN`) and `DevicePlatform` (`IOS`, `ANDROID`). `RATE_LIMITED` always carries
 `retryAfterSeconds`; `VALIDATION_FAILED` carries `fields`.
 
-**Profile and settings** (P2-04): `user(id | username)`, `updateProfile`, `setProfilePrivacy`,
-`setHometown`, `setSocialLinks`, `setLanguage`, `provinces`, `notificationPreferences`,
-`updateNotificationPreference`, `sendFeedback`, `staticPage(slug)` (help, privacy policy, terms).
+**Profile, settings and media** (contract final since P2-04; P2-05 implements the resolvers, none is
+implemented yet: every one answers `NOT_IMPLEMENTED` to an authenticated caller). Schema files:
+`profile.graphqls` (`User`, `Province`, `SocialLink`, profile operations), `settings.graphqls`
+(notification preferences, static pages, feedback), `media.graphqls` (`Photo`); additive field
+`Account.profile: User!` in `identity.graphqls`. REST media: §8.
+
+| Operation | Access | Input | Payload | Error codes |
+|---|---|---|---|---|
+| `user(id, username)` (query) | authenticated | exactly one of `id`, `username` | `User!` | `UNAUTHENTICATED`, `VALIDATION_FAILED` (none or both), `NOT_FOUND` (unknown, blocked either way, suspended) |
+| `provinces` (query) | authenticated | none | `[Province!]!` (81, by plate code) | `UNAUTHENTICATED` |
+| `notificationPreferences` (query) | authenticated | none | `[NotificationPreference!]!` (all 8 types) | `UNAUTHENTICATED` |
+| `staticPage(slug)` (query) | **public** | `slug: StaticPageSlug!` (`HELP`, `PRIVACY_POLICY`, `TERMS_OF_USE`) | `StaticPage!` | none expected |
+| `Account.profile` (field) | authenticated (inside `me`) | none | `User!` | `UNAUTHENTICATED` |
+| `updateProfile` | authenticated | firstName?, lastName?, username?, bio?, avatarMediaId?, clearAvatar?, coverMediaId?, clearCover? | `ProfilePayload { user, account }` | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `USERNAME_TAKEN`, `MEDIA_INVALID` |
+| `setProfilePrivacy` | authenticated | isPrivate | `ProfilePayload` | `UNAUTHENTICATED` |
+| `setHometown` | authenticated | provinceCode? (null clears) | `ProfilePayload` | `UNAUTHENTICATED`, `VALIDATION_FAILED` |
+| `setSocialLinks` | authenticated | links: [{ platform, url }] (replaces the set) | `ProfilePayload` | `UNAUTHENTICATED`, `VALIDATION_FAILED` |
+| `setLanguage` | authenticated | language (`TR`, `EN`) | `ProfilePayload` | `UNAUTHENTICATED` |
+| `updateNotificationPreference` | authenticated | type, pushEnabled | `NotificationPreferencesPayload { preferences }` (all 8) | `UNAUTHENTICATED` |
+| `sendFeedback` | authenticated | text, appVersion | `SuccessPayload` | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `RATE_LIMITED` |
+
+Types: `User` (id, username, firstName, lastName, bio?, avatar?, cover?, isPrivate, hometown?,
+followersCount, followingCount, uniquePlacesCount, checkInsCount, earnedBadgesCount, totalPoints,
+socialLinks, viewerRelationship, isContentHidden), `Photo` (id, url, thumbnailUrl, width, height),
+`Province` (code, name, artworkKey), `SocialLink` (platform, url), `NotificationPreference` (type,
+pushEnabled), `StaticPage` (slug, title, body, updatedAt), enums `ViewerRelationship` (`SELF`,
+`FOLLOWING`, `REQUESTED`, `NONE`), `SocialPlatform` (`INSTAGRAM`, `X`, `FACEBOOK`, `TIKTOK`, `YOUTUBE`,
+`LINKEDIN`, `WEBSITE`), `NotificationType` (the eight of BR-15.1), `StaticPageSlug`.
+
+Input rules (enforced by P2-05, `VALIDATION_FAILED` with `fields`): names 1 to 50 after trimming;
+username as D-046; bio at most 160 characters after trimming (empty clears); social link URL
+`https` only, a host, no credentials or whitespace, at most 200 characters, at most one link per
+platform; feedback text 1 to 2000 after trimming, `appVersion` 1 to 32; an omitted or null
+`updateProfile` field is unchanged; a media id and its `clear...` flag together are rejected; media ids
+must belong to the viewer and be unattached (`MEDIA_INVALID` otherwise).
 
 **Places and check-ins** (P3-01): `placeCategories`, `nearbyPlaces(position, query)`,
 `searchPlaces(text, near)`, `place(id)`, `createCheckIn`, `updateCheckIn`, `deleteCheckIn`,
@@ -214,8 +273,9 @@ update, `adminConfig` and update, `adminUpdatePlace`, `adminReports`, `adminReso
   response carries the header.
 - **Limits:** query depth 15 and complexity 500 by default (`gezgin.graphql.max-depth`,
   `gezgin.graphql.max-complexity`). Introspection and GraphiQL exist only in the `dev` profile.
-- **Denied HTTP paths:** everything except `POST /graphql`, `GET /actuator/health` and (dev only)
-  `/graphiql` answers 401, including unknown paths.
+- **Denied HTTP paths:** everything except `POST /graphql`, `GET /actuator/health`, `POST /api/media`,
+  `GET /api/media/files/*` and (dev only) `/graphiql` answers 401, including unknown paths. The two media
+  paths are open at the chain only so their controller can answer a JSON 401 body (section 8).
 
 ### Identity decisions (P2-01)
 
@@ -275,3 +335,27 @@ update, `adminConfig` and update, `adminUpdatePlace`, `adminReports`, `adminReso
   (`gezgin.graphql.max-request-bytes`) is answered with HTTP 413 and a `VALIDATION_FAILED` error body. Rate-limit
   keys use the client address, with IPv6 clients grouped by /64; the limiter state is partitioned by key family
   (login, verify, code, cooldown, register, password) with 20,000 keys each (`gezgin.rate-limit.max-keys-per-family`).
+
+### Profile, media and settings decisions (P2-04)
+
+- **Schema files:** `profile.graphqls`, `settings.graphqls`, `media.graphqls`, all `extend type Query` /
+  `extend type Mutation` (D-035). Stub controllers live in the owning modules: `profile`
+  (`ProfileController`, `StaticPageController`), `notification` (`NotificationPreferenceController`),
+  `moderation` (`FeedbackController`), `media` (`MediaController`). P2-05 replaces the bodies.
+- **Payloads, not bare types.** The five profile mutations all return `ProfilePayload { user, account }`:
+  `account` is included because names, username and language live on `Account` too, so the client refreshes
+  both cache entries from one response. `updateNotificationPreference` returns the full set of eight.
+- **`updateProfile` semantics:** omitted or null = unchanged (so Spring binding needs no absent-versus-null
+  distinction); clearing is explicit: empty `bio`, `clearAvatar: true`, `clearCover: true`.
+- **`setHometown`** takes a nullable `provinceCode`; null or omitted clears. Unknown code is `VALIDATION_FAILED`.
+- **Own profile** is `Account.profile: User!` (no extra round trip after `me`); `user(id)` also works for the own id.
+- **`provinces` is authenticated** (reference data used only after sign-in); `staticPage` is the only new public
+  operation. Province names are not localized (Turkish proper names).
+- **Social platforms:** `INSTAGRAM`, `X`, `FACEBOOK`, `TIKTOK`, `YOUTUBE`, `LINKEDIN`, `WEBSITE`. Any `https` URL is
+  accepted for every platform (host checks per platform would be brittle: x.com/twitter.com, fb.com, short links).
+- **Static page body** is plain text: paragraphs separated by a blank line, a paragraph starting with `# ` is a
+  heading, nothing else is markup. The mobile app renders it with plain text components.
+- **Counts** on `User` are always visible (BR-12.7 basic profile), including for private accounts; `isContentHidden`
+  concerns only content.
+- **Media REST:** see section 8. Success is HTTP 201. Download path `GET /api/media/files/{key}`; the download
+  access decision (bearer required or not) is P2-05's, per ARCHITECTURE section 6.

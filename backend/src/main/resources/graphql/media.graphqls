@@ -1,0 +1,17 @@
+"""
+An uploaded image as the client displays it. Created by uploading a file to the REST endpoint
+`POST /api/media` (API_CONTRACT section 8) and attached by passing its id to a mutation
+(`updateProfile.avatarMediaId`, later `createCheckIn.mediaIds`). Shared by profiles and check-ins.
+"""
+type Photo {
+    "Media id (UUID), the value the upload returned."
+    id: ID!
+    "URL of the display version. Opaque and unguessable: use it as given, never build or parse it."
+    url: String!
+    "URL of the small thumbnail version. Opaque, like url."
+    thumbnailUrl: String!
+    "Width of the display version in pixels."
+    width: Int!
+    "Height of the display version in pixels."
+    height: Int!
+}

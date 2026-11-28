@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P2 — Identity and profile
-- **Next task:** P2-04
+- **Next task:** P2-05 and P2-06 (parallel)
 - **In flight:** none
-- **Notes:** Identity is complete on both sides (P2-01 to P2-03). Next: profile, media and settings contract (P2-04, runs alone).
-- **Last updated:** 2026-11-29 00:37 by the Coordinator
+- **Notes:** Profile, settings and media contract committed (P2-04, D-052). P2-05 (backend, review required) and P2-06 (mobile) run in parallel next.
+- **Last updated:** 2026-11-29 00:50 by the Coordinator
 
 ## Tasks
 
@@ -46,8 +46,8 @@
 | P2-01 | Contract: identity | backend-dev | DONE | 2026-11-28 23:37 | identity.graphqls: 11 operations with stubs; 94 backend tests |
 | P2-02 | Backend: identity | backend-dev | DONE | 2026-11-29 00:29 | 197 backend tests; review APPROVE after 2 fix rounds (ReDoS and limiter-DoS MAJORs fixed) |
 | P2-03 | Mobile: authentication flows | mobile-dev | DONE | 2026-11-29 00:37 | Signed-out flows and real session; 603 mobile tests; 1 fix round (flaky tests fixed at the cause) |
-| P2-04 | Contract: profile, media and settings | backend-dev | TODO | — | |
-| P2-05 | Backend: profile, media and settings | backend-dev | TODO | — | From P2-02 review (deferred MINORs): `RequestSizeLimitFilter` must fall back to UTF-8 for an unknown request charset; add a chunked-body boundary test (64 KiB accepted, 64 KiB + 1 rejected) and an inline-fragment case for the root-field limit. Add `AccountDataEraser` beans for media and profile data (D-049) |
+| P2-04 | Contract: profile, media and settings | backend-dev | DONE | 2026-11-29 00:50 | profile, settings and media schemas with stubs; REST media definition; 231 backend tests |
+| P2-05 | Backend: profile, media and settings | backend-dev | TODO | — | From P2-02 review (deferred MINORs): `RequestSizeLimitFilter` must fall back to UTF-8 for an unknown request charset; add a chunked-body boundary test (64 KiB accepted, 64 KiB + 1 rejected) and an inline-fragment case for the root-field limit. Add `AccountDataEraser` beans for media and profile data (D-049). From P2-04 (D-052): replace the Object-typed stubs; extend `IntegrationTestBase.cleanDatabase`; one visibility component decides `User` fields (BR-12.8); add a request-size limit for `/api/media` |
 | P2-06 | Mobile: profile, edit profile and settings | mobile-dev | TODO | — | |
 | P2-GATE | Phase 2 gate and first API smoke | coordinator | TODO | — | |
 

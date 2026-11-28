@@ -1,0 +1,205 @@
+"""
+How the signed-in viewer relates to the user being looked at (API_CONTRACT section 7). Computed
+by the server; the client never derives it.
+"""
+enum ViewerRelationship {
+    "The viewer is looking at their own profile."
+    SELF
+    "The viewer follows the user and the follow is approved."
+    FOLLOWING
+    "The viewer sent a follow request that is still pending."
+    REQUESTED
+    "No follow and no pending request."
+    NONE
+}
+
+"A social network or website a user can link from the profile (at most one link per platform)."
+enum SocialPlatform {
+    INSTAGRAM
+    "X (formerly Twitter)."
+    X
+    FACEBOOK
+    TIKTOK
+    YOUTUBE
+    LINKEDIN
+    "Any personal or business website."
+    WEBSITE
+}
+
+"A link on a user's profile."
+type SocialLink {
+    "The platform the link belongs to."
+    platform: SocialPlatform!
+    "Absolute https URL."
+    url: String!
+}
+
+"""
+One of the 81 Turkish provinces (SEED_CATALOG section 4). Used for the hometown badge (BR-8).
+"""
+type Province {
+    "Plate code as a two-digit string, '01' to '81'."
+    code: String!
+    "Province name, for example 'Ankara'."
+    name: String!
+    "Key of the hometown artwork, 'hometown-<code>' (BR-8.4). The app maps it to a bundled image."
+    artworkKey: String!
+}
+
+"""
+A user's public profile as the signed-in viewer sees it (PRF-1, OPR-2, BR-12.7).
+
+Privacy rule, binding for this type and for every content field later phases add (check-ins,
+badges, visit map, statistics, followers and following lists): the basic profile fields below
+always resolve for a visible user. Content that BR-12.7 hides from the viewer (a private account
+the viewer does not follow) resolves to null or an empty list with `isContentHidden: true`
+and never raises an error. A user who is blocked in either direction, suspended or unknown is
+not hidden but absent: the `user` query answers NOT_FOUND, exactly as for an unknown id.
+"""
+type User {
+    "User id (UUID)."
+    id: ID!
+    "Username, lowercase (BR-16.2)."
+    username: String!
+    "First name."
+    firstName: String!
+    "Last name."
+    lastName: String!
+    "Short biography, at most 160 characters. Null when empty."
+    bio: String
+    "Profile picture. Null when none is set."
+    avatar: Photo
+    "Cover photo. Null when none is set."
+    cover: Photo
+    "True when the account is private (BR-12). Always visible, so a profile can show the private state."
+    isPrivate: Boolean!
+    "Hometown province (BR-8). Null when none is set."
+    hometown: Province
+    "Number of approved followers (BR-12.5). Always visible."
+    followersCount: Int!
+    "Number of users this user follows with an approved follow (BR-12.5). Always visible."
+    followingCount: Int!
+    "Number of distinct places the user checked in at. Always visible."
+    uniquePlacesCount: Int!
+    "Number of non-deleted check-ins. Always visible."
+    checkInsCount: Int!
+    "Number of earned badges. Always visible; the badges themselves are content."
+    earnedBadgesCount: Int!
+    "Total points. Always visible."
+    totalPoints: Int!
+    "Social links, at most one per platform. Content: empty when isContentHidden."
+    socialLinks: [SocialLink!]!
+    "How the viewer relates to this user."
+    viewerRelationship: ViewerRelationship!
+    "True when this user's content is hidden from the viewer (private account, viewer is not an approved follower). Never true for SELF."
+    isContentHidden: Boolean!
+}
+
+"The updated profile and the account it belongs to, so the client can refresh both."
+type ProfilePayload {
+    "The updated profile, as the owner sees it."
+    user: User!
+    "The updated account (name, username and language live there too)."
+    account: Account!
+}
+
+"""
+Changes to the editable profile fields (PRF-5). Every field is optional: an omitted or null field
+is left unchanged. Clearing is explicit (empty bio, clearAvatar, clearCover).
+"""
+input UpdateProfileInput {
+    "New first name. 1 to 50 characters after trimming."
+    firstName: String
+    "New last name. 1 to 50 characters after trimming."
+    lastName: String
+    "New username. 3 to 20 characters of a-z, 0-9, '.' and '_'; uppercase is lowercased; unique case-insensitively; reserved words rejected (BR-16.2, D-046). Sending the current username is not an error."
+    username: String
+    "New biography, at most 160 characters after trimming. An empty string clears it."
+    bio: String
+    "Id of an uploaded image to use as avatar. Must belong to the viewer and be unattached (BR-17.3). The previous avatar file is released."
+    avatarMediaId: ID
+    "Removes the avatar. Cannot be combined with avatarMediaId."
+    clearAvatar: Boolean
+    "Id of an uploaded image to use as cover, same rules as avatarMediaId."
+    coverMediaId: ID
+    "Removes the cover photo. Cannot be combined with coverMediaId."
+    clearCover: Boolean
+}
+
+input SetProfilePrivacyInput {
+    "True makes the account private, false public. Going public accepts all pending follow requests (BR-12.6)."
+    isPrivate: Boolean!
+}
+
+input SetHometownInput {
+    "Plate code '01' to '81'. Null or omitted clears the hometown (BR-8.1)."
+    provinceCode: String
+}
+
+"One link of the set sent to setSocialLinks."
+input SocialLinkInput {
+    "The platform."
+    platform: SocialPlatform!
+    "Absolute URL: https scheme only, a host, no credentials, no whitespace, at most 200 characters. Any https URL is accepted for every platform."
+    url: String!
+}
+
+input SetSocialLinksInput {
+    "The complete new set; it replaces the old one. At most one link per platform (a duplicate platform is rejected); an empty list removes all links."
+    links: [SocialLinkInput!]!
+}
+
+input SetLanguageInput {
+    "The language the app displays for this account."
+    language: Language!
+}
+
+extend type Query {
+    """
+    The public profile of a user as the viewer sees it. Authenticated. Pass exactly one of id
+    and username (username is matched case-insensitively); none or both is VALIDATION_FAILED.
+    The viewer's own profile is available through user(id: me.id) or Account.profile.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND (unknown, blocked in either direction or suspended).
+    """
+    user(id: ID, username: String): User!
+
+    """
+    The 81 Turkish provinces ordered by plate code (BR-8.1). Authenticated: reference data only
+    needed after sign-in. Names are not localized.
+    Errors: UNAUTHENTICATED.
+    """
+    provinces: [Province!]!
+}
+
+extend type Mutation {
+    """
+    Changes the editable profile fields of the signed-in user. Authenticated.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (field rules, empty names, both a media id and its clear flag),
+    USERNAME_TAKEN, MEDIA_INVALID (media id unknown, not the viewer's or already attached).
+    """
+    updateProfile(input: UpdateProfileInput!): ProfilePayload!
+
+    """
+    Makes the account private or public (PRV-1). Idempotent. Authenticated.
+    Errors: UNAUTHENTICATED.
+    """
+    setProfilePrivacy(input: SetProfilePrivacyInput!): ProfilePayload!
+
+    """
+    Sets, replaces or clears the hometown (BR-8). No points, no notification. Authenticated.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (unknown province code).
+    """
+    setHometown(input: SetHometownInput!): ProfilePayload!
+
+    """
+    Replaces the whole set of social links (PRF-6). Authenticated.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (bad URL, duplicate platform, more links than platforms).
+    """
+    setSocialLinks(input: SetSocialLinksInput!): ProfilePayload!
+
+    """
+    Sets the language of the account (SET-1). Authenticated. Idempotent.
+    Errors: UNAUTHENTICATED.
+    """
+    setLanguage(input: SetLanguageInput!): ProfilePayload!
+}

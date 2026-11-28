@@ -17,8 +17,8 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 
 /**
- * Stateless HTTP security. Only {@code /graphql} and the health endpoint are reachable without a
- * token; every other path is denied until a later task opens it deliberately. Authorization of
+ * Stateless HTTP security. Only {@code /graphql}, the health endpoint and the media REST paths
+ * (which answer 401 themselves) are reachable without a token; every other path is denied until a later task opens it deliberately. Authorization of
  * GraphQL operations happens one layer down (deny by default, see {@code DenyByDefaultInstrumentation}).
  */
 @Configuration(proxyBeanMethods = false)
@@ -64,6 +64,10 @@ public class SecurityConfig {
                         // The development tools page; the page itself is only served in the dev profile.
                         .requestMatchers(HttpMethod.GET, "/graphiql", "/graphiql/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
+                        // Media REST (API_CONTRACT section 8). Open at the chain so the controller answers with the
+                        // JSON error body the contract defines (401 UNAUTHENTICATED without a token).
+                        .requestMatchers(HttpMethod.POST, "/api/media").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/media/files/*").permitAll()
                         .anyRequest().denyAll())
                 .build();
     }

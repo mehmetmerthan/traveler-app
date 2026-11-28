@@ -157,3 +157,11 @@
 - Decisions: D-051 · Human to-do: none
 - Device QA: 11 items added to HANDOFF §4 (end-to-end flow with the real backend, keyboard, password managers, one-time-code autofill, headers, Intro layout, countdown, cold start and the unreachable screen, sign-out, deep links, wording).
 - Follow-ups: none.
+
+## 2026-11-29 00:50 — P2-04 — DONE
+- Owner: backend-dev · Fix rounds: 0 · Review: none
+- Summary: Schema files `profile.graphqls` (`User` with viewer-relative and privacy fields, `Province`, `SocialLink`, `ViewerRelationship`, `user(id|username)`, `provinces`, five profile mutations returning `ProfilePayload { user, account }`), `settings.graphqls` (`NotificationType` with the eight BR-15.1 types, `notificationPreferences`, `updateNotificationPreference`, `staticPage` — public — and `sendFeedback`) and `media.graphqls` (`Photo`); `Account.profile` added to identity. REST media definition (`POST /api/media`, `GET /api/media/files/{key}`) with JSON error bodies; stubs everywhere (`NOT_IMPLEMENTED` / HTTP 501); only the two media paths opened in the security chain. API_CONTRACT §3, §7, §8, §10, §11 updated. Mobile codegen re-run (no diff).
+- Key paths: `backend/src/main/resources/graphql/{profile,settings,media}.graphqls`, `backend/src/main/java/com/gezgin/{profile,notification,moderation,media}/`, `backend/src/test/java/com/gezgin/{profile,media}/`
+- Verification (Coordinator run): `bash scripts/verify-all.sh` → `VERIFY-ALL: PASS` (backend 231 run / 0 failed; mobile 603 tests). The identity schema change is additive only.
+- Decisions: D-052 · Human to-do: none
+- Follow-ups: STATE row P2-05 (typed stubs, cleanup helper, single visibility component, upload size limit).
