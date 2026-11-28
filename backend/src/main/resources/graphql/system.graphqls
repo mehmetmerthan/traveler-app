@@ -1,0 +1,34 @@
+"""
+An instant in time: ISO-8601 in UTC with a Z suffix, for example 2026-01-15T10:00:00.000Z.
+Input is accepted with or without fractional seconds but must end in Z.
+"""
+scalar DateTime
+
+"A language the app can display."
+enum Language {
+    "Turkish (default)."
+    TR
+    "English."
+    EN
+}
+
+"Server and client-compatibility information needed before sign-in."
+type AppInfo {
+    "Version of the running server build."
+    serverVersion: String!
+    "Oldest mobile app version the server still supports; older apps must prompt for an update."
+    minimumSupportedAppVersion: String!
+    "Languages the app can display, default language first."
+    supportedLanguages: [Language!]!
+    "Language used when the client expresses no preference."
+    defaultLanguage: Language!
+    "Current server time, the only clock that matters for rules (BR-1.8)."
+    serverTime: DateTime!
+}
+
+type Query {
+    "Liveness probe. Always returns the text pong."
+    ping: String!
+    "Server and client-compatibility information. Public: needs no token."
+    appInfo: AppInfo!
+}

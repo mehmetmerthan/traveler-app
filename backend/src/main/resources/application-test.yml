@@ -1,0 +1,5 @@
+# Automated tests. The datasource is supplied by the Testcontainers PostgreSQL container.
+gezgin:
+  token:
+    # Test-only signing key (at least 32 bytes).
+    secret: test-only-token-signing-key-not-a-secret-0123456789

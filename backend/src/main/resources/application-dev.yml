@@ -1,0 +1,25 @@
+# Local development against the Docker Compose stack (docs/ops/LOCAL_DEV.md).
+# Every credential here is a throwaway local-only default, not a secret.
+server:
+  port: 58080
+
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:55432/gezgin
+    username: gezgin
+    password: gezgin_local_only
+  mail:
+    # Mailpit SMTP sink; used by the mail adapter in a later task.
+    host: 127.0.0.1
+    port: 51025
+  graphql:
+    schema:
+      introspection:
+        enabled: true
+    graphiql:
+      enabled: true
+
+gezgin:
+  token:
+    # Development-only signing key (at least 32 bytes). Never used outside dev and test.
+    secret: dev-only-token-signing-key-not-a-secret-0123456789

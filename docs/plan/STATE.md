@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P0 — Bootstrap
-- **Next task:** P0-04
+- **Next task:** P0-05
 - **In flight:** none
-- **Notes:** Stack pinned (P0-02): Spring Boot 4.2.0 on Java 25, Gradle 9.9.3, PostgreSQL 18.7, Expo SDK 58. No application code yet.
-- **Last updated:** 2026-11-28 18:42 by the Coordinator
+- **Notes:** Backend skeleton in place (P0-04): Spring Boot 4.2.0 on Java 25, GraphQL `ping`/`appInfo`, error mapping, deny-by-default auth, runtime settings, Testcontainers tests (79). Mobile app not created yet.
+- **Last updated:** 2026-11-28 21:31 by the Coordinator
 
 ## Tasks
 
@@ -24,7 +24,7 @@
 | P0-01 | Repository bootstrap | coordinator | DONE | 2026-11-28 18:22 | Toolchain verified; no jq and no global Gradle (not needed) |
 | P0-02 | Stack confirmation and version pinning | coordinator | DONE | 2026-11-28 18:36 | Versions pinned in ARCHITECTURE §2, sources in §9; D-019 to D-032 |
 | P0-03 | Local infrastructure | backend-dev | DONE | 2026-11-28 18:42 | Compose stack, dev-up/dev-down, docs/ops/LOCAL_DEV.md |
-| P0-04 | Backend skeleton | backend-dev | TODO | — | |
+| P0-04 | Backend skeleton | backend-dev | DONE | 2026-11-28 21:31 | 79 tests; first worker cut off by an API error, continuation completed |
 | P0-05 | Mobile skeleton | mobile-dev | TODO | — | |
 | P0-06 | Verification scripts and command reference | coordinator | TODO | — | |
 | P0-GATE | Phase 0 gate | coordinator | TODO | — | |
@@ -43,8 +43,8 @@
 
 | ID | Title | Owner | Status | Updated | Notes |
 |---|---|---|---|---|---|
-| P2-01 | Contract: identity | backend-dev | TODO | — | |
-| P2-02 | Backend: identity | backend-dev | TODO | — | |
+| P2-01 | Contract: identity | backend-dev | TODO | — | From P0-04: first schema file with mutations declares `type Mutation`; other files use `extend type` (D-035) |
+| P2-02 | Backend: identity | backend-dev | TODO | — | From P0-04: issue tokens with the claims of `JwtAccessTokenVerifier` (sub, iss, exp, role); add the account-state check behind `AccessTokenVerifier`; add the FK `app_config.updated_by` → account (D-034) |
 | P2-03 | Mobile: authentication flows | mobile-dev | TODO | — | |
 | P2-04 | Contract: profile, media and settings | backend-dev | TODO | — | |
 | P2-05 | Backend: profile, media and settings | backend-dev | TODO | — | |
@@ -106,7 +106,7 @@
 | P6-02 | Security and privacy audit | coordinator | TODO | — | |
 | P6-03 | Mobile: completeness and consistency pass | mobile-dev | TODO | — | |
 | P6-04 | End-to-end API journey and fixes | coordinator | TODO | — | |
-| P6-05 | Backend: packaging and operations guide | backend-dev | TODO | — | |
+| P6-05 | Backend: packaging and operations guide | backend-dev | TODO | — | From P0-04: `SettingsRegistryTest` reads `docs/product/BUSINESS_RULES.md`; an image build that runs tests needs that path (D-036) |
 | P6-06 | Mobile: build configuration and device run guide | mobile-dev | TODO | — | |
 | P6-07 | Final review and handoff | coordinator | TODO | — | |
 

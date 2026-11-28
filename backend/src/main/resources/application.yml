@@ -1,0 +1,48 @@
+# Base configuration shared by every profile. Environment-specific values live in
+# application-dev.yml and application-test.yml; production values come from environment
+# variables (SPRING_DATASOURCE_URL, GEZGIN_TOKEN_SECRET, ...) and never from this repository.
+spring:
+  application:
+    name: gezgin
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  graphql:
+    path: /graphql
+    schema:
+      # classpath* so the contract is found next to the graphql-java library's own graphql/ package.
+      locations: classpath*:graphql/**/
+      introspection:
+        enabled: false
+    graphiql:
+      enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+
+logging:
+  pattern:
+    level: "%5p [%X{correlationId:-}]"
+
+gezgin:
+  timezone: Europe/Istanbul
+  minimum-app-version: 1.0.0
+  supported-languages: TR, EN
+  default-language: TR
+  graphql:
+    max-depth: 15
+    max-complexity: 500
+  token:
+    issuer: gezgin
+    # Blank means every bearer token is rejected. Set GEZGIN_TOKEN_SECRET in production.
+    secret: ${GEZGIN_TOKEN_SECRET:}

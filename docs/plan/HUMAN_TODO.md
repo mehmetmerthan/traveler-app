@@ -119,5 +119,5 @@
 - Needed for: production deployment (token signing key, admin bootstrap, database password).
 - What works without it: development defaults that must never be used in production.
 - What the owner must do: generate strong values and set them as environment variables.
-- Where it plugs in: to be filled by P6-05.
+- Where it plugs in: token signing key `GEZGIN_TOKEN_SECRET` (at least 32 bytes; blank rejects every token); database `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` (from P0-04). Admin bootstrap variables are added by P2-02; the full reference is completed by P6-05 in `docs/ops/DEPLOYMENT.md`.
 - Added by: planning session

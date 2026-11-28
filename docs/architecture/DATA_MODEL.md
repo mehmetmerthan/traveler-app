@@ -110,4 +110,14 @@ rows. Counters on other users and on check-ins are corrected in the same operati
 
 *(Maintained by the backend developer: migration list, deviations from the baseline, index notes.)*
 
-- TBD
+Migrations are Flyway SQL files in `backend/src/main/resources/db/migration`; Hibernate runs with
+`ddl-auto=validate` and never creates schema.
+
+| Version | File | Content |
+|---|---|---|
+| V1 | `V1__baseline_app_config.sql` | `app_config` (key PK, value, updated_by UUID without a foreign key yet, updated_at `timestamptz`) |
+
+- `app_config` holds only overrides. A missing row means the default declared in code
+  (`com.gezgin.common.settings.Settings`, one entry per BR-2 key) applies. Reads go through
+  `RuntimeSettings`; writes through `RuntimeSettings.set`, which invalidates the in-memory cache
+  after commit. `updated_by` gets its foreign key to `user_account` when that table exists (P2-01).

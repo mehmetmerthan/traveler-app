@@ -35,9 +35,14 @@
 ## 3. Authentication
 
 - Header `Authorization: Bearer <access token>`.
-- Public operations (no token): `ping`, `register`, `verifyEmail`, `resendVerificationCode`,
+- Public operations (no token): `ping`, `appInfo`, `register`, `verifyEmail`, `resendVerificationCode`,
   `login`, `refreshSession`, `requestPasswordReset`, `resetPassword`. Everything else
   requires a valid token of a verified, non-suspended user.
+- Public operations are declared in exactly one way in the backend: the `@PublicOperation`
+  annotation on the controller method. Every other root Query and Mutation field requires an
+  authenticated principal (deny by default), enforced before the resolver runs.
+- A missing, invalid or expired token never produces an HTTP error on `/graphql`: the request
+  continues as anonymous and protected operations answer `UNAUTHENTICATED` (HTTP 200).
 - Admin operations are prefixed `admin` and require role `ADMIN`.
 - Expired access token → `UNAUTHENTICATED`; the client refreshes once and retries.
 
@@ -126,7 +131,9 @@ message for every code and a generic fallback for unknown ones (BR-23).
 Baseline list of what the app needs. Names are indicative; the contract tasks finalize
 them and mark each as *(implemented)* when the resolver is real.
 
-**System:** `ping`, `appInfo` (server version, minimum supported app version, supported languages).
+**System:** `ping` *(implemented)*, `appInfo` *(implemented)*: server version, minimum supported
+app version, supported languages (`Language` enum, Turkish first), default language and
+`serverTime`. Both are public.
 
 **Identity** (P2-01): `register`, `verifyEmail`, `resendVerificationCode`, `login`,
 `refreshSession`, `logout`, `requestPasswordReset`, `resetPassword`, `changePassword`,
@@ -163,4 +170,29 @@ update, `adminConfig` and update, `adminUpdatePlace`, `adminReports`, `adminReso
 
 *(Maintained by the backend developer: deviations from the baseline, deprecations, open change requests.)*
 
-- TBD
+- **Schema files** live in `backend/src/main/resources/graphql/`. `system.graphqls` (P0-04) declares
+  `scalar DateTime`, `enum Language { TR EN }`, `type AppInfo` and `type Query { ping appInfo }`.
+  Later files add fields with `extend type Query` / `extend type Mutation`; the first mutation file
+  declares `type Mutation`.
+- **`appInfo` is public** (P0-04). The baseline public list in section 3 did not name it; it is
+  needed before sign-in for the minimum-version check and the language list and exposes no user data.
+- **`DateTime`** output is always UTC with exactly three fractional digits and a `Z` suffix
+  (`2026-01-15T10:00:00.000Z`). Input must be a string ending in `Z` (fractional seconds optional,
+  offsets such as `+03:00` are rejected).
+- **Errors rejected by graphql-java itself** (not by our resolvers) keep graphql-java's standard
+  `message`, `locations` and `extensions.classification`, and get a section 5 code so clients can
+  rely on `extensions.code` for every error:
+  syntax errors, schema validation errors (unknown field, wrong argument type), invalid variable
+  or literal values (for example a malformed `DateTime`), disabled introspection and aborted
+  executions (query depth or complexity limit) all map to `VALIDATION_FAILED` (without `fields`).
+  Any other unclassified engine error maps to `INTERNAL_ERROR` with a `correlationId` only.
+- **Bean Validation** failures map to `VALIDATION_FAILED` with `fields: [{ field, rule }]`, where
+  `rule` is the constraint name (for example `NotBlank`, `Size`, `Min`) and `field` the input property path.
+- **`INTERNAL_ERROR`** carries `extensions.correlationId`, equal to the `X-Request-Id` response
+  header; the message is the fixed text "Internal error". Clients may send `X-Request-Id`
+  (8 to 64 characters of `A-Z a-z 0-9 . _ -`); otherwise the server generates one. Every HTTP
+  response carries the header.
+- **Limits:** query depth 15 and complexity 500 by default (`gezgin.graphql.max-depth`,
+  `gezgin.graphql.max-complexity`). Introspection and GraphiQL exist only in the `dev` profile.
+- **Denied HTTP paths:** everything except `POST /graphql`, `GET /actuator/health` and (dev only)
+  `/graphiql` answers 401, including unknown paths.

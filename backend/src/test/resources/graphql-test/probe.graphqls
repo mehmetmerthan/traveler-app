@@ -1,0 +1,40 @@
+# Test-only schema used by integration tests (profile probe). It is never part of the real contract.
+extend type Query {
+    "Protected: requires a token."
+    protectedPing: String!
+    "Protected: returns the id of the authenticated user."
+    whoAmI: String!
+    "Public: undeclared fields are denied by default, this one is declared public."
+    publicProbe: String!
+    "Public: throws a typed NOT_FOUND exception."
+    typedError: String!
+    "Public: throws a typed RATE_LIMITED exception."
+    rateLimited: String!
+    "Public: throws a typed NOT_IMPLEMENTED exception."
+    notImplemented: String!
+    "Public: throws an unexpected exception whose message must never reach the client."
+    explode: String!
+    "Public: a recursive type for depth tests."
+    tree: ProbeNode!
+    "Public: Bean Validation on the input."
+    validationFailure(input: ProbeInput!): String!
+    "Public: echoes a DateTime argument."
+    echoTime(at: DateTime!): DateTime!
+}
+
+type Mutation {
+    "Protected mutation."
+    protectedMutation: String!
+    "Public mutation."
+    publicMutation: String!
+}
+
+type ProbeNode {
+    value: String!
+    child: ProbeNode
+}
+
+input ProbeInput {
+    name: String!
+    age: Int!
+}

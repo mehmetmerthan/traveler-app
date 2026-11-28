@@ -1,0 +1,5 @@
+# Adds the test-only schema (graphql-test/probe.graphqls) next to the real contract.
+spring:
+  graphql:
+    schema:
+      locations: classpath*:graphql/**/,classpath*:graphql-test/**/

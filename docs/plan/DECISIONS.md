@@ -284,3 +284,27 @@ owner accepted without comment; the Coordinator may supersede them with a good r
 - Decision: Compose project `gezgin` with fixed container names `gezgin-postgres` and `gezgin-mailpit`; host ports bound to 127.0.0.1 only: PostgreSQL 55432, Mailpit SMTP 51025, Mailpit UI and API 58025 (all overridable in `infra/.env`). Mailpit keeps mail in memory only. The database lives in the named volume `postgres-data`; `bash scripts/dev-down.sh --reset` is the one way to wipe it. Both scripts create `infra/.env` from `infra/.env.example` when it is missing.
 - Alternatives: Default ports (clash with services already on a developer machine); generated container names (less readable in scripts and docs); persistent Mailpit storage (no value for tests or the smoke).
 - Consequences: A second checkout of the repository on the same machine would clash on container names and ports unless `infra/.env` and the names are changed. Changing database credentials in `infra/.env` has no effect on an existing volume until it is reset.
+
+## D-034 — Public operations, deny-by-default authorization and token handling
+- Date: 2026-11-28 · By: coordinator (implementation proposed by backend-dev) · Task: P0-04
+- Status: ACTIVE
+- Context: API_CONTRACT §3 listed `ping` but not `appInfo` as public, yet the app needs `appInfo` before sign-in (minimum supported version, languages). A single `/graphql` endpoint also means HTTP-level rules cannot tell public from protected operations.
+- Decision: `appInfo` is public (API_CONTRACT §3 amended). Public root fields are declared only with `@PublicOperation` on the controller method, collected in one registry (`PublicOperations`); every other root field requires an authenticated principal, enforced by one GraphQL instrumentation, and fails with `UNAUTHENTICATED`. On `/graphql` a missing, invalid or expired bearer token never causes HTTP 401: the request continues anonymously (HTTP 200, GraphQL error where needed). Every HTTP path that is not explicitly open returns 401 (unknown paths included; GraphiQL exists only in `dev`). Access tokens: HS256, claims `sub` (user UUID), `iss`, `exp`, optional `role`; a blank signing secret rejects every token, a secret under 32 bytes fails startup; the production secret comes from `GEZGIN_TOKEN_SECRET`.
+- Alternatives: A schema directive for public fields (harder to keep in sync with controllers); HTTP 401 for bad tokens (breaks the GraphQL error convention and the client's refresh-once logic).
+- Consequences: Adding a public operation is a reviewed one-line annotation. P2-02 issues tokens with the same claims and adds the account-state check (verified, not suspended) behind the `AccessTokenVerifier` port.
+
+## D-035 — GraphQL error and scalar conventions from the backend skeleton
+- Date: 2026-11-28 · By: coordinator (proposed by backend-dev) · Task: P0-04
+- Status: ACTIVE
+- Context: Several conventions were left to the skeleton.
+- Decision: Requests rejected by graphql-java itself (syntax, schema validation, bad variables or literals, disabled introspection, depth or complexity limits) carry `extensions.code = VALIDATION_FAILED` without `fields`; any other unclassified engine error becomes `INTERNAL_ERROR`. `DateTime` is serialized in UTC with exactly millisecond precision and a `Z` suffix; input must be an ISO-8601 instant ending in `Z`. Languages are the enum `Language { TR EN }`. Query limits: depth 15, complexity 500 (configuration). `ping` and `appInfo` live in `com.gezgin.common.system`, not in a separate module. Schema files are loaded from `classpath*:graphql/**/` (required for tests; works in the boot jar).
+- Alternatives: A new error code for query-limit violations (a contract change for a case generated clients never hit); free-form language strings.
+- Consequences: Documented in API_CONTRACT §11. Later schema files use `extend type Query` and `extend type Mutation`; the first contract task with mutations declares `type Mutation`.
+
+## D-036 — Runtime settings semantics
+- Date: 2026-11-28 · By: coordinator (proposed by backend-dev) · Task: P0-04
+- Status: ACTIVE
+- Context: BR-2 values must be readable everywhere with defaults and editable at runtime (ARCHITECTURE §3.3).
+- Decision: One registry (`Settings`) holds every BR-2 key with its type and default; `RuntimeSettings` reads values from `app_config` over those defaults through a single cached snapshot that is invalidated after commit on every write. A malformed stored value falls back to the default and logs a warning; integer settings reject negative values on write. All BR-2 keys are integers today; other value types are added when a key needs one. A test parses the BR-2 table in `docs/product/BUSINESS_RULES.md` and fails if the registry differs (drift guard).
+- Alternatives: Defaults seeded as rows by a migration (drifts from code and docs); a time-based cache (stale reads after admin edits).
+- Consequences: Out-of-band SQL edits need a restart or an explicit invalidation. Because the drift-guard test reads `docs/`, a container image build that runs the tests must include `docs/product/` (note for P6-05).

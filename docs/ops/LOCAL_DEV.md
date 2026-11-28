@@ -85,4 +85,34 @@ This deletes the `gezgin_postgres-data` volume; the next start creates an empty 
 
 ## Backend
 
-Running the backend against this stack is documented by task P0-04.
+Start the stack first (`bash scripts/dev-up.sh`), then run the backend in the foreground:
+
+```bash
+bash scripts/backend-run.sh
+```
+
+The script checks that PostgreSQL answers on the port from `infra/.env`, runs the `dev` profile
+through `./gradlew bootRun`, and stops with Ctrl+C. Flyway creates the schema on first start.
+
+| What | Where |
+|---|---|
+| HTTP port | `58080` (profile `dev`) |
+| GraphQL endpoint | <http://127.0.0.1:58080/graphql> (`POST`) |
+| GraphiQL (dev only) | <http://127.0.0.1:58080/graphiql> |
+| Health | <http://127.0.0.1:58080/actuator/health> (status only, no details) |
+
+Quick check: `curl -s -X POST http://127.0.0.1:58080/graphql -H 'Content-Type: application/json' -d '{"query":"{ ping }"}'`.
+
+Profiles:
+
+| Profile | Use | Database | Introspection and GraphiQL |
+|---|---|---|---|
+| `dev` | local development | Compose database `127.0.0.1:55432` with the local-only credentials, Mailpit SMTP `127.0.0.1:51025` | on |
+| `test` | automated tests | Testcontainers PostgreSQL (`postgres:18.7-trixie`), never the Compose database | off |
+| none (production) | later | `SPRING_DATASOURCE_*` and `GEZGIN_TOKEN_SECRET` environment variables | off |
+
+The `dev` and `test` profiles contain development-only token signing keys that are not secrets.
+Without a key every bearer token is rejected, which is what production does until P6-05.
+Tests need Docker running (Testcontainers) but not the Compose stack.
+
+Backend gate: `cd backend && ./gradlew check` (the `scripts/verify-backend.sh` wrapper arrives with P0-06).
