@@ -85,4 +85,4 @@ Repository layout: `backend/` (Spring Boot), `mobile/` (Expo), `infra/` (Docker 
 | Full gate | TBD (P0-06) |
 | API smoke | TBD (P2-GATE) |
 | Run backend locally | `bash scripts/dev-up.sh` then `bash scripts/backend-run.sh` (dev profile, http://127.0.0.1:58080/graphql, GraphiQL at /graphiql, health at /actuator/health) |
-| Regenerate mobile GraphQL code | TBD (P0-05) |
+| Regenerate mobile GraphQL code | `cd mobile && npm run codegen` (reads `backend/src/main/resources/graphql/**/*.graphqls`, writes `mobile/src/graphql/`; commit the result) |

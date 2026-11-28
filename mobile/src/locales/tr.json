@@ -1,0 +1,12 @@
+{
+  "system": {
+    "title": "Gezgin",
+    "subtitle": "Sunucu bağlantısı",
+    "loading": "Sunucuya bağlanılıyor…",
+    "connected": "Sunucu yanıt verdi: {{message}}",
+    "serverVersion": "Sunucu sürümü: {{version}}",
+    "errorTitle": "Sunucuya ulaşılamadı",
+    "errorBody": "İnternet bağlantını kontrol edip tekrar dene.",
+    "retry": "Tekrar dene"
+  }
+}

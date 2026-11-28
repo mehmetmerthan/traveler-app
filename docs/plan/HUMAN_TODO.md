@@ -31,7 +31,7 @@
 - Needed for: map display in the app.
 - What works without it: everything except map tiles; map screens cannot be verified.
 - What the owner must do: enable Maps SDK for Android and Maps SDK for iOS; create one key per platform, restricted to the app identifiers.
-- Where it plugs in: to be filled by P0-05 and P6-06.
+- Where it plugs in: environment variables `GOOGLE_MAPS_ANDROID_API_KEY` and `GOOGLE_MAPS_IOS_API_KEY` (in `mobile/.env`, git-ignored, or the build environment), read by `mobile/app.config.ts` (from P0-05; see `mobile/.env.example`). Build-time details are completed by P6-06 in `docs/ops/MOBILE_RUN.md`.
 - Added by: planning session
 
 ## H-003 — Expo account and project
@@ -95,7 +95,7 @@
 - Needed for: store release. Identifiers cannot change after publication.
 - What works without it: defaults from DECISIONS D-008.
 - What the owner must do: confirm or change the display name, package and bundle identifiers.
-- Where it plugs in: mobile app config (path to be filled by P0-05).
+- Where it plugs in: `mobile/app.config.ts` — `name`, `slug`, `scheme`, `ios.bundleIdentifier`, `android.package` (from P0-05).
 - Added by: planning session
 
 ## H-011 — Optional: custom badge artwork

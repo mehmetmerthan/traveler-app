@@ -1,0 +1,4 @@
+# Mobile-local ignores (the repository root .gitignore covers node_modules, .expo, dist, .env).
+dist/
+coverage/
+.codegen-check/

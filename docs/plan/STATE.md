@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P0 — Bootstrap
-- **Next task:** P0-05
+- **Next task:** P0-06
 - **In flight:** none
-- **Notes:** Backend skeleton in place (P0-04): Spring Boot 4.2.0 on Java 25, GraphQL `ping`/`appInfo`, error mapping, deny-by-default auth, runtime settings, Testcontainers tests (79). Mobile app not created yet.
-- **Last updated:** 2026-11-28 21:31 by the Coordinator
+- **Notes:** Backend skeleton (P0-04, 79 tests) and mobile skeleton (P0-05, Expo SDK 58, 10 tests) exist. Next: gate scripts (P0-06).
+- **Last updated:** 2026-11-28 21:46 by the Coordinator
 
 ## Tasks
 
@@ -25,7 +25,7 @@
 | P0-02 | Stack confirmation and version pinning | coordinator | DONE | 2026-11-28 18:36 | Versions pinned in ARCHITECTURE §2, sources in §9; D-019 to D-032 |
 | P0-03 | Local infrastructure | backend-dev | DONE | 2026-11-28 18:42 | Compose stack, dev-up/dev-down, docs/ops/LOCAL_DEV.md |
 | P0-04 | Backend skeleton | backend-dev | DONE | 2026-11-28 21:31 | 79 tests; first worker cut off by an API error, continuation completed |
-| P0-05 | Mobile skeleton | mobile-dev | TODO | — | |
+| P0-05 | Mobile skeleton | mobile-dev | DONE | 2026-11-28 21:46 | Expo SDK 58 app, `npm run verify` (10 tests) |
 | P0-06 | Verification scripts and command reference | coordinator | TODO | — | |
 | P0-GATE | Phase 0 gate | coordinator | TODO | — | |
 
@@ -33,10 +33,10 @@
 
 | ID | Title | Owner | Status | Updated | Notes |
 |---|---|---|---|---|---|
-| P1-01 | Design direction and theme tokens | mobile-dev | TODO | — | |
+| P1-01 | Design direction and theme tokens | mobile-dev | TODO | — | From P0-05: migrate the inline styles of `src/features/system/system-status-screen.tsx` to tokens under the new guard; pin `doctor` to `npx --yes expo-doctor@1.21.9` (D-037) |
 | P1-02 | Core component library | mobile-dev | TODO | — | |
 | P1-03 | Navigation shell and route map | mobile-dev | TODO | — | |
-| P1-04 | Application infrastructure | mobile-dev | TODO | — | |
+| P1-04 | Application infrastructure | mobile-dev | TODO | — | From P0-05: give the sample status screen its offline state once the offline banner exists |
 | P1-GATE | Phase 1 gate | coordinator | TODO | — | |
 
 ### Phase 2 — Identity and profile
@@ -107,7 +107,7 @@
 | P6-03 | Mobile: completeness and consistency pass | mobile-dev | TODO | — | |
 | P6-04 | End-to-end API journey and fixes | coordinator | TODO | — | |
 | P6-05 | Backend: packaging and operations guide | backend-dev | TODO | — | From P0-04: `SettingsRegistryTest` reads `docs/product/BUSINESS_RULES.md`; an image build that runs tests needs that path (D-036) |
-| P6-06 | Mobile: build configuration and device run guide | mobile-dev | TODO | — | |
+| P6-06 | Mobile: build configuration and device run guide | mobile-dev | TODO | — | From P0-05: `mobile/assets/images/` still holds Expo template icon and splash placeholders (D-037) |
 | P6-07 | Final review and handoff | coordinator | TODO | — | |
 
 ## Added tasks

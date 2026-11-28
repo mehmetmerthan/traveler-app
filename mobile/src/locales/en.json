@@ -1,0 +1,12 @@
+{
+  "system": {
+    "title": "Gezgin",
+    "subtitle": "Server connection",
+    "loading": "Connecting to the server…",
+    "connected": "Server replied: {{message}}",
+    "serverVersion": "Server version: {{version}}",
+    "errorTitle": "Could not reach the server",
+    "errorBody": "Check your internet connection and try again.",
+    "retry": "Try again"
+  }
+}
