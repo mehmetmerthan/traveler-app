@@ -8,5 +8,37 @@
     "errorTitle": "Sunucuya ulaşılamadı",
     "errorBody": "İnternet bağlantını kontrol edip tekrar dene.",
     "retry": "Tekrar dene"
+  },
+  "ui": {
+    "close": "Kapat",
+    "cancel": "Vazgeç",
+    "confirm": "Onayla",
+    "retry": "Tekrar dene",
+    "clear": "Temizle",
+    "showPassword": "Şifreyi göster",
+    "hidePassword": "Şifreyi gizle",
+    "loading": "Yükleniyor",
+    "characterCount": "{{count}} / {{max}} karakter",
+    "searchPlaceholder": "Ara",
+    "rank": "{{rank}}. sıra",
+    "counterNew": "{{count}} yeni",
+    "progress": "yüzde {{percent}}",
+    "dismiss": "Kapat",
+    "sheetHandle": "Alt sayfayı kapat",
+    "offline": {
+      "title": "Çevrimdışısın",
+      "body": "Kayıtlı içerik gösteriliyor. Değişiklikler internete bağlanınca gönderilir."
+    },
+    "error": {
+      "title": "Bir sorun oluştu",
+      "body": "Bu içerik yüklenemedi. Bağlantını kontrol edip tekrar dene."
+    },
+    "empty": {
+      "title": "Henüz burada bir şey yok",
+      "body": "Gösterilecek bir şey olunca burada görünecek."
+    },
+    "tab": "{{label}}, {{count}}",
+    "avatar": "{{name}}, profil fotoğrafı",
+    "imageFailed": "Görsel yüklenemedi"
   }
 }

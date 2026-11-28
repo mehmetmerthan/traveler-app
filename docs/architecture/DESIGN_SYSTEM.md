@@ -440,8 +440,8 @@ top where supported.
 ## 7. Motion
 
 Motion explains a change; it is never decoration. Tokens are plain data in
-`mobile/src/ui/theme/motion.ts`; the animation library (Reanimated) is introduced with the
-first animated component and consumes these values.
+`mobile/src/ui/theme/motion.ts`; the P1-02 components animate with React Native `Animated`
+and these values; Reanimated arrives with the celebration in P1-04 and consumes the same tokens.
 
 ### 7.1 Durations
 
@@ -649,21 +649,111 @@ Width to height. `aspectRatios` holds the numeric value.
 
 ## 9. Components
 
-Required inventory. Each component gets: purpose, anatomy, variants, states, accessibility
-notes. Implemented in P1-02 unless marked with a later task.
+All components live in `mobile/src/ui/components/` and are exported, together with the theme,
+from one index: `import { Button, Text, useTheme } from '@/ui'`. Feature code is assembled
+only from these components and the tokens; the lint guard (`gezgin/no-raw-style-values`) runs
+over the library without any disables.
 
-- **Primitives:** Text, Icon, Pressable/Touchable, Surface, Divider, Spacer, Screen (safe area, scroll, keyboard handling).
-- **Inputs:** Button (primary, secondary, ghost, destructive; sizes; loading), IconButton,
-  TextField (label, helper, error, secure entry), TextArea with counter, SearchField, Switch,
-  SegmentedControl, Chip/Filter, Checkbox/Radio as needed.
-- **Display:** Avatar (sizes, fallback initials), Cover image, Card, ListItem, StatTile,
-  Tag/Pill, ProgressBar, Counter badge, Rank medal, Tabs.
-- **Feedback:** Skeleton, EmptyState, ErrorState with retry, OfflineBanner, Toast, Dialog
-  (confirm, destructive), BottomSheet, ActionSheet, pull-to-refresh indicator.
+### 9.1 Conventions (all components)
+
+- **Typed props**, `style` merged last (layout only; callers never recolor a component), and
+  an optional `testID`.
+- **Tokens only.** Colors are token names (`color="textSecondary"`), spacing/radii/sizes come
+  from `useTheme()`. Foregrounds on tinted backgrounds use the verified pairs of section 4.2.
+- **Press feedback** (section 7.3): `Touchable` scales filled things to `press.scale` and dims
+  plain ones to `press.opacity`. Pressed color changes (primary to `primaryPressed`) are
+  state-driven, never opacity. **Disabled** uses `disabledBg` and `disabledText` only.
+- **Touch targets.** Anything interactive is at least 44 pt: by size, or because `Touchable`
+  measures itself on layout and adds the missing points as `hitSlop`.
+- **Accessibility.** Every interactive element has `accessibilityRole`, a label (icon-only
+  controls require one as a prop) and `accessibilityState` for `disabled`, `selected`,
+  `checked` and `busy`. Decorative icons, dividers, spacers and skeleton shapes are hidden from
+  assistive technology.
+- **Font scaling.** `Text` is the only text component and always passes
+  `maxFontSizeMultiplier` 1.6. Containers use `minHeight`, not fixed heights; labels wrap.
+  Avatar initials on `xs`/`sm` cap their own scale at 1 because the circle is fixed.
+- **Motion.** Animated components (Skeleton, Toast, BottomSheet, image fade) use React Native
+  `Animated` with the durations and easings of section 7 and honor reduce motion through
+  `useReduceMotion()` (static pulse, no slide, fade only, no image transition).
+- **i18n.** Default strings (retry, cancel, loading, counters) come from the `ui.*` keys in
+  both locale files; callers pass already localized text for everything else.
+- **Overlays** (`Dialog`, `BottomSheet`, `ActionSheet`) use React Native `Modal`, the `overlay`
+  scrim, and `accessibilityViewIsModal` plus `onAccessibilityEscape`.
+
+### 9.2 Primitives
+
+| Component | Purpose and anatomy | Variants and states | Tokens |
+|---|---|---|---|
+| `Text` | Every piece of text. Props: `variant` (the 12 type-scale steps), `color` (any color token, default `textPrimary`), `align`, `maxScale`. | One per type variant; numerals are tabular. | `textStyles`, `colors`, `maxFontSizeMultiplier` |
+| `Icon` | MaterialCommunityIcons glyph. Props: `name` (typed `IconName`), `size` (`xs` to `xl` = `iconXs` to `iconXl`), `color`. | Decorative (hidden) unless `accessibilityLabel` is given, then role `image`. | `sizes.icon*`, `colors` |
+| `Touchable` | Pressable base for everything tappable. Props: `feedback` (`scale`, `opacity`, `none`), `style` as object or `({pressed}) =>` function. | Pressed, disabled; adds `hitSlop` when smaller than 44 pt. | `motion.press`, `sizes.touchTarget` |
+| `Surface` | Container. Props: `tone` (`surface`, `canvas`, `sunken`, `inverse`, `primarySoft`, `accentSoft`, status softs, `lockedBg`), `elevation` (`none`, `low`, `mid`, `high`), `radius`, `padding`, `bordered`. | Static. `bordered` draws a hairline `borderSubtle` outline where shadows are missing. | `colors`, `elevation`, `radii`, `spacing`, `borderWidths.hairline` |
+| `Divider` | Hairline separator with optional left `inset`. | Static, hidden from assistive technology. | `borderSubtle`, `borderWidths.hairline` |
+| `Spacer` | Empty space of a `spacing` step (vertical or horizontal) or flexible. | Static. | `spacing` |
+| `Screen` | Screen root: background (`canvas` or `surface`), safe-area padding for chosen `edges` (default top and bottom, read from `SafeAreaInsetsContext`, zero without a provider), `scroll` (default on, `keyboardShouldPersistTaps="handled"`), centered `contentMaxWidth` column with `screenPadding`, `keyboardAvoiding` (padding behavior on iOS), `refreshControl`. | Scrolling or fixed (list screens pass `scroll={false}` and own the scroll container). | `colors.canvas`, `sizes.screenPadding`, `sizes.contentMaxWidth` |
+
+### 9.3 Inputs
+
+| Component | Purpose and anatomy | Variants and states | Accessibility | Tokens |
+|---|---|---|---|---|
+| `Button` | Main action: optional leading icon, `label` text, spinner while loading. | Variants `primary` (`primary`, pressed `primaryPressed`), `secondary` (`primarySoft`), `ghost` (transparent, `primary` text), `destructive` (`danger`). Sizes `sm`, `md`, `lg` = `buttonHeightSm/Md/Lg`; `fullWidth`. States: pressed, `loading` (presses ignored, label stays, spinner), `disabled`. | Role button, label = `label`, `busy` and `disabled` state. | `colors`, `sizes.buttonHeight*`, `radii.sm/md`, `spacing` |
+| `IconButton` | Icon-only button in a 44 pt circle. | `plain`, `tonal`, `filled`; `selected` (icon in `primary`), `disabled`. | `label` is required. | `sizes.touchTarget`, `colors` |
+| `TextField` | Label above, bordered input, helper or error line below. Props: `label`, `helper`, `error`, `secure`, `disabled`, plus normal `TextInput` props. | Default (`borderStrong` hairline), focused (`primary` 2 pt), error (`danger` 2 pt, icon and message), disabled (`disabledBg`). `secure` adds a show/hide toggle. Placeholder is `textTertiary` on `surface`. | Input label = field label; hint = error or helper; error is a polite live region; toggle has a localized label. | `sizes.inputHeight`, `radii.sm`, `borderWidths`, `colors` |
+| `TextArea` | `TextField` multiline with `minLines` (default 4) and an optional `limit`. | With a `limit`: caps input, shows `count / limit` (turns `danger` at the limit). Never a hard-coded limit: the caller passes it from the API. | Counter has a spoken label ("n of m characters"). | as TextField |
+| `SearchField` | Pill input on `sunken` with a magnifier and a clear button. | Empty, filled (clear visible), focused (`primary` ring). Placeholder is `textSecondary` because `textTertiary` fails on `sunken`. | Role search; clear button labelled. | `sunken`, `radii.pill`, `sizes.inputHeight` |
+| `Switch` | Platform switch with token colors in a 44 pt tall box. | On, off, disabled. | `label` is required, role switch, `checked` state. | `primary`, `borderStrong`, `disabled*` |
+| `SegmentedControl` | Two to four exclusive options on a `sunken` track; the selected segment is a raised `surface` pill. Same look on both platforms. | Selected, unselected, disabled. | Radio group; options are radios with `checked`. | `sunken`, `surface`, `elevation.low` |
+| `Chip` | Filter pill. | Unselected (`surface`, `borderStrong` outline), selected (`primarySoft`, `primary` 2 pt outline, check glyph), icon, disabled. | Button with `selected` state. | `sizes.buttonHeightSm`, `radii.pill` |
+| `Checkbox`, `Radio` | Box or circle plus label; the whole row is the touch target. Included because settings and report reasons need them. | Off, on (`primary` fill and check, or inner dot), disabled. | Roles checkbox and radio, `checked` state. | `sizes.iconMd`, `radii.xs/pill`, `borderWidths.medium` |
+
+### 9.4 Display
+
+| Component | Purpose and anatomy | Variants and states | Tokens and notes |
+|---|---|---|---|
+| `Avatar` | Circular profile photo (`expo-image`) with initials fallback. | Sizes `xs` to `xl` = `avatarXs` to `avatarXl`; photo, initials (Turkish-aware: `ismail ışık` gives `İI`; first letters of the first and last name part), person glyph without a name, `ring` for stacks, `decorative`. A failing photo falls back to initials. | Labelled "name, profile photo". `primarySoft` with `onPrimarySoft`. |
+| `CoverImage` | Fixed-ratio image: `cover` 16:9, `photo` 4:3, `square`. | Loading (`sunken`), loaded (fade, none under reduce motion), failed or missing (`image-off-outline` in `lockedIcon`), optional title and subtitle on the `overlay` scrim, `children` overlay. | `aspectRatios`, `overlay`, `textInverse`. Failed state is announced. |
+| `Card` | Family base: `surface`, `md` radius, `low` elevation, `lg` padding. | Static or pressable (scale feedback, role button, needs a label). | `elevation.low`, `radii.md` |
+| `ListItem` | Row: leading (icon in a soft circle, or any node), title, subtitle, trailing (or a chevron when pressable). | Static, pressable, `selected` (`primarySoft`), `disabled`, `singleLine` truncation (full text in the label). | Pressable rows are buttons labelled "title, subtitle". Dividers are placed by the caller. |
+| `StatTile` | Label and a `numeral` value on a `low` card, optional icon. | Number values are formatted for the current language. | Label reads "label: value". |
+| `Tag` | Non-interactive pill. | Tones `neutral`, `primary`, `accent`, `success`, `warning`, `danger`, `info`, optional icon. | Soft background with its `on*Soft` text. Status tones always carry text. |
+| `ProgressBar` | `sunken` track and a fill. | `value` over `max` (both from the API), clamped; tones `primary`, `accent`, `success`. | Role progressbar with min, max, now and "n percent" text. `radii.xs`, 8 pt high. |
+| `CounterBadge` | Count bubble: `accentSoft`, `onAccentSoft` text, `accent` hairline. | Caps at `max` (default 99, display only) as `99+`; hidden at zero unless `showZero`. | Announces "n new". Kept soft so the check-in button stays the one loud accent. |
+| `RankMedal` | Leaderboard rank. | Ranks 1 to 3: `gold`, `silver`, `bronze` disc with a 2 pt `onRank` ring, an inner hairline ring (the stamp motif) and the number in `onRank`. Other ranks: number on `sunken`. Sizes `sm`, `md`, `lg`. | Rank colors fail 3:1 against `surface`, so the ink ring and visible number carry the meaning. Labelled "Rank n". |
+| `Tabs` | In-screen tabs with an underline. The caller renders the panel. | Selected (`primary` text, 2 pt underline), unselected (`textSecondary`), optional count. | Tablist and tab roles with `selected`; 44 pt tall. |
+
+### 9.5 Feedback
+
+| Component | Purpose and anatomy | Variants and states | Notes |
+|---|---|---|---|
+| `Skeleton`, `SkeletonGroup` | Placeholder shapes on `sunken`; the group announces one busy "Loading". | Shapes `line`, `circle`, `block`; `width` and `height` override. Pulses between opacity 1 and 0.5 over two `slow` steps; static under reduce motion. | Shapes are hidden from assistive technology. |
+| `EmptyState` | Section 8.3: soft circle with an `iconXl` glyph, `title3`, `body` line, one action. | Tones `primary`, `accent`, `danger`, `neutral`; optional action button. | Title is a header. |
+| `ErrorState` | `EmptyState` for failures with a retry button. | Error (danger tone), `offline`, `retrying` (button busy); localized defaults. | Every data screen uses it with a safe retry. |
+| `OfflineBanner` | Warning strip (`warningSoft`) with the offline glyph, a title and a line. | `visible` is passed in (connectivity detection arrives in P1-04). | Role alert, polite live region. |
+| `Toast`, `ToastProvider`, `useToast()` | One toast at the top under the safe-area inset, so the keyboard and tab bar never cover it. `show({ message, tone, durationMs, actionLabel, onAction })` and `dismiss()`. | Tones `neutral` (`inverse`), `success`, `error` (`danger`), `info`, each with `textInverse`. Auto-dismiss after 4000 ms by default, replaced by the next toast, dismiss button or one action. Fades in (instant under reduce motion). | Announced through `announceForAccessibility`; role alert. The provider is mounted in the root layout. |
+| `Dialog` | Centered modal on the scrim: title, message, optional children, cancel and confirm buttons (wrap on large fonts). | `destructive` (danger confirm), `loading` (blocks both buttons and back), `hideCancel`. Android back and tap outside cancel. | Header title, modal view, escape gesture. Closing is the caller's job. |
+| `BottomSheet` | Modal sheet with a grab handle, optional title, scrolling content, `xl` top radii, `high` elevation. Slides over `slow` (exit `base`) with the section 7.2 easings; fade only under reduce motion. | Scrim tap and back close it. Keyboard-aware. No swipe-to-dismiss yet (needs gesture handler, P1-04 or later). | Scrim is a labelled button; modal view with escape gesture. |
+| `ActionSheet` | `BottomSheet` with an action list and a cancel button. | Actions with optional icon, `destructive` (danger), `disabled`. Choosing an action closes the sheet first, then runs it. | Rows are 52 pt buttons. |
+| `ThemedRefreshControl` | Pull-to-refresh indicator in `primary` on `surface`; pass as `refreshControl` to `Screen` or a list. | Refreshing or idle. | `refreshColors()` exposes the token mapping. |
+
+Design decisions made while building the library are recorded in the P1-02 report as proposed
+decisions (animation library, overlay approach, toast placement, Checkbox and Radio).
+
+### 9.6 Domain components (later tasks)
+
+Inventory for later tasks; each is composed from the components above.
+
 - **Domain:** CheckInCard, PhotoCarousel, PhotoViewer (zoom), PlaceRow, UserRow with follow
   button, CommentRow, NotificationRow, BadgeArt, BadgeTile (earned/locked/progress),
   ChallengeCard, LeaderboardRow, MapMarker and cluster marker, PointsBreakdown,
   Celebration (confetti overlay), PermissionPrompt, PrivateAccountNotice.
+
+### 9.7 Development gallery
+
+`app/dev/gallery.tsx` (route `/dev/gallery`, screen in `src/features/dev/gallery-screen.tsx`)
+renders every component in every state for visual review. It exists only in development: with
+`__DEV__` false the route redirects to `/`, and the only link to it (the "Component gallery
+(dev)" button on the sample status screen) renders nothing. Its copy is English because it is
+not part of the product.
 
 ## 10. Screen inventory
 
@@ -684,6 +774,9 @@ requirement stays reachable; record such changes here.
 | Safety | Report dialog, Block confirmation | §27 |
 
 *(P1-03: add the actual route path for every screen.)*
+
+**Development-only route (P1-02):** `/dev/gallery` (`app/dev/gallery.tsx`) is the component
+gallery of section 9.7. It is not a product screen: in production builds it redirects to `/`.
 
 ## 11. Badge artwork system
 

@@ -69,6 +69,20 @@ the list above.)*
 - [ ] Slow device cold start: the splash hands over at the font timeout without a visible font swap.
 - [ ] The system status screen: layout, the 44 pt retry button and the overall look.
 
+**P1-02 — Core component library** (open `/dev/gallery` in a development build through the "Component gallery (dev)" button)
+- [ ] Scroll through every gallery section: overall look, balance of Çini blue and pomegranate, Bricolage Grotesque against Figtree, Turkish glyphs, spacing rhythm.
+- [ ] Keyboard: TextField and TextArea near the bottom of the gallery stay above the keyboard on iOS and Android; safe-area padding top and bottom; pull-to-refresh colors on both platforms.
+- [ ] Press feedback on Button, Chip, Card, ListItem and Touchable; small controls (Chip, IconButton, SegmentedControl) are easy to hit.
+- [ ] Dialog: fade, tap outside to cancel, Android back, destructive styling, button wrapping at large font scale.
+- [ ] BottomSheet and ActionSheet: slide and scrim, grab handle, keyboard with the field inside the sheet (Android: does the sheet resize inside the Modal?), long-content scroll limit, bottom inset on notched phones, Android back and the VoiceOver escape gesture.
+- [ ] Toast: placement under the status bar or notch, readable text, auto-dismiss after about 4 s, action button, VoiceOver and TalkBack announcement; a toast shown while a sheet is open may appear under it.
+- [ ] Skeleton pulse is smooth and subtle; static when the system reduce-motion setting is on (also BottomSheet fade-only and no image fade).
+- [ ] Largest accessibility font size: Button labels wrap; Tabs, Chips, ListItem, CounterBadge, RankMedal (number capped at 1.2×) and Avatar initials (capped on small sizes) stay usable.
+- [ ] Switch: platform control inside a 44 pt box; thumb and track colors on both platforms.
+- [ ] Android 7–8 (no shadows): Card and Toast still read clearly by tone alone.
+- [ ] Avatar and CoverImage with real photos once screens use them: loading, failed state and the title scrim.
+- [ ] Sunlight legibility of helper text, placeholders and the soft Tag colors.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

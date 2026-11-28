@@ -8,5 +8,37 @@
     "errorTitle": "Could not reach the server",
     "errorBody": "Check your internet connection and try again.",
     "retry": "Try again"
+  },
+  "ui": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "retry": "Try again",
+    "clear": "Clear",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "loading": "Loading",
+    "characterCount": "{{count}} of {{max}} characters",
+    "searchPlaceholder": "Search",
+    "rank": "Rank {{rank}}",
+    "counterNew": "{{count}} new",
+    "progress": "{{percent}} percent",
+    "dismiss": "Dismiss",
+    "sheetHandle": "Close sheet",
+    "offline": {
+      "title": "You are offline",
+      "body": "Showing saved content. Changes will wait until you are back online."
+    },
+    "error": {
+      "title": "Something went wrong",
+      "body": "We could not load this. Check your connection and try again."
+    },
+    "empty": {
+      "title": "Nothing here yet",
+      "body": "When there is something to show, it will appear here."
+    },
+    "tab": "{{label}}, {{count}}",
+    "avatar": "{{name}}, profile photo",
+    "imageFailed": "Image could not be loaded"
   }
 }

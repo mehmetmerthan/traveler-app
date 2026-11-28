@@ -95,3 +95,12 @@
 - Decisions: D-039, D-040, D-041, D-042 · Human to-do: none
 - Device QA: 14 items added to HANDOFF §4 "Collected during the run" (fonts, Turkish glyphs, tabular figures, sunlight contrast, shadows and the API 28 floor, check-in ring, photo scrim, dark-mode phones, font scaling, palette impression, category icons, splash color, font timeout, status screen).
 - Follow-ups: STATE rows P1-02 (MINOR-6), P5-07 and P5-11 (NOTE-3).
+
+## 2026-11-28 22:41 — P1-02 — DONE
+- Owner: mobile-dev · Fix rounds: 0 · Review: none
+- Summary: 41 shared components in `mobile/src/ui/components/` behind one index `mobile/src/ui/index.ts`: primitives (Text with the 1.6× font-scale cap, Icon, Touchable, Surface, Divider, Spacer, Screen), inputs (Button, IconButton, TextField, TextArea, SearchField, Switch, SegmentedControl, Chip, Checkbox, Radio), display (Avatar with Turkish-aware initials, CoverImage, Card, ListItem, StatTile, Tag, ProgressBar, CounterBadge, RankMedal, Tabs), feedback (Skeleton, SkeletonGroup, EmptyState, ErrorState, OfflineBanner, ToastProvider/`useToast`, Dialog, BottomSheet, ActionSheet, ThemedRefreshControl) and hooks (`useReduceMotion`, `useInsets`). `expo-image` installed. DESIGN_SYSTEM §9 specifies every component; development-only gallery at `/dev/gallery` (redirects to `/` when not `__DEV__`). Sample status screen now built from the library.
+- Key paths: `mobile/src/ui/components/`, `mobile/src/ui/index.ts`, `mobile/src/features/dev/`, `mobile/app/dev/gallery.tsx`, DESIGN_SYSTEM §9
+- Verification (Coordinator run): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (18 suites, 302 tests; codegen OK; i18n 32 keys each; expo-doctor 20/20; bundles). No style-guard disables outside generated code; every §9 component exported (`Toast` through `ToastProvider`/`useToast`); no placeholder in §9.
+- Decisions: D-043 · Human to-do: none
+- Device QA: 12 items added to HANDOFF §4 (gallery walkthrough, keyboard, press feedback, Dialog, sheets, Toast, Skeleton and reduce motion, large fonts, Switch, no-shadow Android, photos, sunlight).
+- Follow-ups: STATE rows P1-04 (toast over `Modal`, connectivity for `OfflineBanner`, Reanimated) and P6-03 (sheet swipe-to-dismiss, gallery unreachable in production).

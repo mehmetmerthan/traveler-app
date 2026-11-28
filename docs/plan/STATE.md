@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P1 — Design system and app shell
-- **Next task:** P1-02
+- **Next task:** P1-03
 - **In flight:** none
-- **Notes:** Theme tokens, fonts and the raw-style guard exist (P1-01, D-040 to D-042). Next: component library (P1-02).
-- **Last updated:** 2026-11-28 22:22 by the Coordinator
+- **Notes:** Theme (P1-01) and component library (P1-02, 41 components, `@/ui`) exist. Next: navigation shell (P1-03).
+- **Last updated:** 2026-11-28 22:41 by the Coordinator
 
 ## Tasks
 
@@ -34,9 +34,9 @@
 | ID | Title | Owner | Status | Updated | Notes |
 |---|---|---|---|---|---|
 | P1-01 | Design direction and theme tokens | mobile-dev | DONE | 2026-11-28 22:22 | Direction "Çini"; 182 mobile tests; review APPROVE, MINORs fixed in 2 rounds |
-| P1-02 | Core component library | mobile-dev | TODO | — | From P1-01 review (MINOR-6): the shared Text component applies `maxFontSizeMultiplier` to every text |
+| P1-02 | Core component library | mobile-dev | DONE | 2026-11-28 22:41 | 41 components, one index, dev gallery; 302 mobile tests |
 | P1-03 | Navigation shell and route map | mobile-dev | TODO | — | |
-| P1-04 | Application infrastructure | mobile-dev | TODO | — | From P0-05: give the sample status screen its offline state once the offline banner exists |
+| P1-04 | Application infrastructure | mobile-dev | TODO | — | From P0-05: give the sample status screen its offline state once the offline banner exists. From P1-02 (D-043): a toast shown while a `Modal` is open may render underneath it — fix with the toast infrastructure; `OfflineBanner` takes a `visible` prop and needs the connectivity source; install Reanimated here for the confetti |
 | P1-GATE | Phase 1 gate | coordinator | TODO | — | |
 
 ### Phase 2 — Identity and profile
@@ -104,7 +104,7 @@
 |---|---|---|---|---|---|
 | P6-01 | Backend: admin API | backend-dev | TODO | — | |
 | P6-02 | Security and privacy audit | coordinator | TODO | — | |
-| P6-03 | Mobile: completeness and consistency pass | mobile-dev | TODO | — | |
+| P6-03 | Mobile: completeness and consistency pass | mobile-dev | TODO | — | From P1-02 (D-043): BottomSheet has no swipe-to-dismiss (decide from device-QA expectations); confirm `/dev/gallery` stays unreachable in production |
 | P6-04 | End-to-end API journey and fixes | coordinator | TODO | — | |
 | P6-05 | Backend: packaging and operations guide | backend-dev | TODO | — | From P0-04: `SettingsRegistryTest` reads `docs/product/BUSINESS_RULES.md`; an image build that runs tests needs that path (D-036) |
 | P6-06 | Mobile: build configuration and device run guide | mobile-dev | TODO | — | From P0-05: `mobile/assets/images/` still holds Expo template icon and splash placeholders (D-037) |
