@@ -34,6 +34,7 @@ class DevProfileIT {
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
         SharedPostgres.register(registry);
+        com.gezgin.support.TestMediaDirectory.register(registry);
     }
 
     private HttpResponse<String> call(HttpRequest.Builder request) throws Exception {

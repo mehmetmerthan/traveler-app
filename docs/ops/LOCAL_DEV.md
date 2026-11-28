@@ -117,6 +117,41 @@ Tests need Docker running (Testcontainers) but not the Compose stack.
 
 Backend gate: `bash scripts/verify-backend.sh` (see "Verification" below).
 
+
+## Media files (uploaded images)
+
+Uploaded images (`POST /api/media`) are stored by the local-disk adapter of the `MediaStorage` port in the `dev` profile.
+
+| What | Where |
+|---|---|
+| Directory | `backend/.local-data/media/` (relative to the working directory of `bootRun`, which is `backend/`; override with `GEZGIN_MEDIA_STORAGE_DIRECTORY`). Git-ignored. |
+| Layout | One sub-directory per first two characters of the random key, one file per key (a display version and a thumbnail per upload, both JPEG) |
+| Tests | Never use this directory: tests write to a temporary directory that is removed when the test JVM exits |
+
+Unattached uploads older than 24 hours are removed (rows and files) when the backend starts and then every hour. To reset
+the media of a development machine, stop the backend, delete the directory and clear the table, or reset the database:
+
+```bash
+rm -rf backend/.local-data/media
+bash scripts/dev-down.sh --reset   # also deletes the database, so no row points at a missing file
+```
+
+Deleting only the directory leaves rows that point at missing files (their downloads answer 404); deleting only the
+database leaves files nobody can reach. Do both together. Quick check against a running backend (the admin of the `dev`
+profile, see above):
+
+```bash
+TOKEN=$(curl -s -X POST http://127.0.0.1:58080/graphql -H 'Content-Type: application/json' \
+  -d '{"query":"mutation { login(input: {login: \"gezgin.admin\", password: \"DevAdmin-Local-1\"}) { accessToken } }"}' \
+  | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
+curl -s -X POST http://127.0.0.1:58080/api/media -H "Authorization: Bearer $TOKEN" -F "file=@mobile/assets/images/icon.png"
+```
+
+Downloads need the same bearer token (`curl -H "Authorization: Bearer $TOKEN" <url>`), see API_CONTRACT section 8.
+
+If the backend fails with "Port 58080 was already in use" while nothing seems to listen (a Windows excluded or reserved
+port range, or another program), start it on another port with `SERVER_PORT=58180 bash scripts/backend-run.sh`.
+
 ## Mobile app
 
 The Expo app lives in `mobile/` (see `mobile/README.md` for scripts and environment
@@ -164,6 +199,12 @@ half on this machine.
 
 ## Production notes
 
+- **Public media URL (required).** Set `GEZGIN_MEDIA_PUBLIC_BASE_URL` to the absolute public URL of the API, for example
+  `https://api.example.com` (property `gezgin.media.public-base-url`). Outside the `dev` and `test` profiles the backend
+  refuses to start without it, because behind a TLS-terminating proxy the server would otherwise hand out internal
+  `http://` URLs and the client would send its token to them. Also set `SERVER_FORWARD_HEADERS_STRATEGY` as described below.
+- **Image processing memory.** At most `gezgin.media.image.max-concurrent` (default 2) images are decoded at once, each
+  up to `gezgin.media.image.max-pixels` (default 16,000,000, about 64 MB of pixels plus working copies); size the heap for that.
 - **Client address behind a reverse proxy.** Per-address rate limits (sign-in, code requests, registration) use the
   TCP peer address. Forwarding headers are ignored by default because a client can forge them. When the backend runs
   behind a trusted proxy that sets `X-Forwarded-For`, set the property `server.forward-headers-strategy` to `native`

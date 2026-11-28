@@ -1,0 +1,30 @@
+title: Gizlilik Politikası
+updated: 2026-11-28T22:00:00Z
+
+# YER TUTUCU METİN - YASAL GEÇERLİLİĞİ YOKTUR
+
+Bu metin yalnızca geliştirme ve test amacıyla yazılmış geçici bir yer tutucudur. Bir hukuk danışmanı tarafından hazırlanmış ve onaylanmış bir gizlilik politikası değildir. Uygulama yayımlanmadan önce uygulama sahibi nihai metni sağlamalıdır (HUMAN_TODO H-009).
+
+# Hangi verileri işliyoruz?
+
+Hesap bilgileriniz (ad, soyad, kullanıcı adı, e-posta adresi), profil bilgileriniz, check-in'leriniz ve fotoğraflarınız, takip ilişkileriniz, bildirim tercihleriniz ve gönderdiğiniz geri bildirimler.
+
+# Konum verisi
+
+Check-in sırasında cihazınızın konumu, yalnızca check-in'in geçerliliğini doğrulamak için kullanılır. Kesin cihaz konumu başka kullanıcılara gösterilmez.
+
+# Fotoğraflar
+
+Yüklenen fotoğraflardan konum ve cihaz bilgisi gibi gömülü veriler kaldırılır.
+
+# Gizli hesaplar
+
+Hesabınızı gizli yaparsanız check-in'leriniz, rozetleriniz ve istatistikleriniz yalnızca onaylı takipçilerinize gösterilir.
+
+# Hesabınızı silme
+
+Ayarlar bölümünden hesabınızı ve ona bağlı verileri kalıcı olarak silebilirsiniz.
+
+# Yer tutucu metin
+
+Bu bölümün nihai içeriği uygulama sahibi tarafından sağlanacaktır.

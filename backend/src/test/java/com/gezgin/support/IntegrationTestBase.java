@@ -73,6 +73,7 @@ public abstract class IntegrationTestBase {
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
         SharedPostgres.register(registry);
+        TestMediaDirectory.register(registry);
     }
 
     @BeforeEach

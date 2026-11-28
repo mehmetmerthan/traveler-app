@@ -132,9 +132,14 @@ message for every code and a generic fallback for unknown ones (BR-23).
 | 401 | `UNAUTHENTICATED`: missing, invalid or expired token (REST answers the HTTP status, unlike GraphQL). |
 | 413 | `MEDIA_TOO_LARGE` with `maxBytes` (the effective limit). |
 | 429 | `RATE_LIMITED` with `retryAfterSeconds` and a `Retry-After` header. |
-| Stub (P2-04) | Every call by an authenticated caller answers 501 `{ "code": "NOT_IMPLEMENTED" }`; anonymous callers get 401 `{ "code": "UNAUTHENTICATED" }`. |
-| Download | `GET /api/media/files/{key}`: `url` and `thumbnailUrl` of a `Photo` point to this path, where `{key}` is an unguessable random key, different for the display version and the thumbnail. Clients use the URL exactly as returned and never build or parse it. The URL may be absolute or relative to the API base URL. Whether the download additionally requires a bearer token is decided by P2-05 (ARCHITECTURE §6) and recorded in §11; the mobile client sends its token on media requests either way. Unknown key: 404 `{ "code": "NOT_FOUND" }`. |
-| Security chain | Exactly `POST /api/media` and `GET /api/media/files/*` are opened; they answer their own 401. Every other path stays denied. |
+| Download | `GET /api/media/files/{key}` (implemented in P2-05). `url` and `thumbnailUrl` of a `Photo` point to this path, where `{key}` is a random 256-bit key (43 URL-safe characters), different for the display version and the thumbnail. Clients use the URL exactly as returned and never build or parse it. The URL is absolute: `gezgin.media.public-base-url` (environment variable `GEZGIN_MEDIA_PUBLIC_BASE_URL`, required outside the `dev` and `test` profiles, startup fails without it), in `dev` and `test` otherwise the origin the client used for the GraphQL request. **A bearer token is required** (JSON 401 otherwise) and **the visibility of the owning content is checked on every request** (decision below). The answer is 200 with `Content-Type: image/jpeg`, `X-Content-Type-Options: nosniff`, `Content-Disposition: inline`, `Cache-Control: private, max-age=86400` and `Content-Length`. A key that is unknown, belongs to an object the caller may not see, or whose file is missing answers 404 `{ "code": "NOT_FOUND" }` (the three cases are indistinguishable). |
+| Processing | The real type is detected from the leading bytes, not from the declared type or name: JPEG, PNG and WebP are accepted, everything else is `MEDIA_INVALID`. A genuine PNG named `.jpg` is a PNG and passes. Images with more than `gezgin.media.image.max-pixels` (default 16,000,000, which fits a 12 megapixel phone photo; the client resizes before upload, BR-17.1) pixels are refused from the header before decoding, for JPEG, PNG and WebP alike. At most `gezgin.media.image.max-concurrent` (default 2) images are processed at once; a request that finds no free slot within one second answers 429 `RATE_LIMITED` with `retryAfterSeconds`. The EXIF orientation of a JPEG is applied, transparency is flattened onto white, and two new JPEG files are written from the pixels alone, so no EXIF, GPS, XMP, ICC or comment survives: a display version (long edge at most `gezgin.media.image.display-max-edge`, default 1600, never enlarged, quality 0.85) and a thumbnail (long edge at most 320, quality 0.8). `width` and `height` of the response describe the display version. |
+| Size limits | The image file may have at most `media.maxUploadBytes` (BR-2, default 5 MiB). A declared `Content-Length` larger than that plus 64 KiB of multipart framing is refused with 413 before the body is read. A body of unknown length (chunked) is stopped by the multipart ceiling `spring.servlet.multipart.max-request-size` (6 MB by default), which also caps the effective limit: `maxBytes` in the 413 body is the smaller of the setting and the ceiling minus the framing allowance. |
+| Rate limit | 60 uploads per user and 200 per client address per hour (`gezgin.media.upload.*`, family `media` of the in-memory limiter, the address counted first, D-050). |
+| Cleanup | An upload that nothing used within 24 hours (`gezgin.media.cleanup.unattached-ttl`) is deleted with its files by a job that runs at startup and then hourly (BR-17.3). Replacing or clearing an avatar or cover deletes the old image at once. |
+| Security chain | Exactly `POST /api/media` and `GET /api/media/files/*` are opened and both need a bearer token: the chain answers 401 `{ "code": "UNAUTHENTICATED" }` before any body is read. Every other path stays denied. |
+
+**Download access decision (P2-05, ARCHITECTURE section 6, BR-17.5).** URLs are only ever returned inside authorized GraphQL responses and keys are unguessable, and in addition every download needs a bearer token and passes the visibility policy: the owner always may; nobody else sees an unattached upload; an avatar or cover is basic profile (BR-12.7) and is visible whenever the owner is visible (not suspended); a check-in photo is content and is visible only when the visibility policy shows the owner's content to the caller. The decision is re-evaluated on each request, so a URL that a follower or a stranger obtained while the account was public stops working the moment the account turns private or the follower is removed; only copies that a device already cached remain (they are sent with `private` cache headers). The mobile client sends its token on media requests.
 
 ## 9. Changing the contract
 
@@ -186,8 +191,8 @@ codeTtlMinutes), `SuccessPayload` (success), `DeviceInput` (label?, platform?), 
 (`USER`, `ADMIN`) and `DevicePlatform` (`IOS`, `ANDROID`). `RATE_LIMITED` always carries
 `retryAfterSeconds`; `VALIDATION_FAILED` carries `fields`.
 
-**Profile, settings and media** (contract final since P2-04; P2-05 implements the resolvers, none is
-implemented yet: every one answers `NOT_IMPLEMENTED` to an authenticated caller). Schema files:
+**Profile, settings and media** *(implemented in P2-05; contract final since P2-04.)* Notes: §11, "Profile,
+media and settings implementation notes (P2-05)". Schema files:
 `profile.graphqls` (`User`, `Province`, `SocialLink`, profile operations), `settings.graphqls`
 (notification preferences, static pages, feedback), `media.graphqls` (`Photo`); additive field
 `Account.profile: User!` in `identity.graphqls`. REST media: §8.
@@ -215,7 +220,7 @@ pushEnabled), `StaticPage` (slug, title, body, updatedAt), enums `ViewerRelation
 `FOLLOWING`, `REQUESTED`, `NONE`), `SocialPlatform` (`INSTAGRAM`, `X`, `FACEBOOK`, `TIKTOK`, `YOUTUBE`,
 `LINKEDIN`, `WEBSITE`), `NotificationType` (the eight of BR-15.1), `StaticPageSlug`.
 
-Input rules (enforced by P2-05, `VALIDATION_FAILED` with `fields`): names 1 to 50 after trimming;
+Input rules (enforced, `VALIDATION_FAILED` with `fields`): names 1 to 50 after trimming;
 username as D-046; bio at most 160 characters after trimming (empty clears); social link URL
 `https` only, a host, no credentials or whitespace, at most 200 characters, at most one link per
 platform; feedback text 1 to 2000 after trimming, `appVersion` 1 to 32; an omitted or null
@@ -275,7 +280,7 @@ update, `adminConfig` and update, `adminUpdatePlace`, `adminReports`, `adminReso
   `gezgin.graphql.max-complexity`). Introspection and GraphiQL exist only in the `dev` profile.
 - **Denied HTTP paths:** everything except `POST /graphql`, `GET /actuator/health`, `POST /api/media`,
   `GET /api/media/files/*` and (dev only) `/graphiql` answers 401, including unknown paths. The two media
-  paths are open at the chain only so their controller can answer a JSON 401 body (section 8).
+  paths need a bearer token like everything else and answer a JSON 401 body (section 8).
 
 ### Identity decisions (P2-01)
 
@@ -359,3 +364,47 @@ update, `adminConfig` and update, `adminUpdatePlace`, `adminReports`, `adminReso
   concerns only content.
 - **Media REST:** see section 8. Success is HTTP 201. Download path `GET /api/media/files/{key}`; the download
   access decision (bearer required or not) is P2-05's, per ARCHITECTURE section 6.
+
+### Profile, media and settings implementation notes (P2-05)
+
+No schema change: the contract of P2-04 is implemented as it was committed.
+
+- **One visibility policy.** `com.gezgin.social.VisibilityPolicy.of(viewerId, targetId)` returns the relationship
+  (`SELF` or `NONE` today) and whether content is hidden, or empty when the target does not exist for the viewer
+  (unknown, suspended, not yet verified; Phase 4 adds blocked). `user`, `Account.profile` and `User.socialLinks` use
+  only its answer; `socialLinks` is not even queried when the policy hides content. Phase 4 fills the follow lookup and
+  the block lookup inside the policy, resolvers stay as they are. Media downloads use it too (section 8).
+- **`user(id | username)`:** exactly one argument, otherwise `VALIDATION_FAILED` (`field: id`, `rule: ExactlyOneOfIdAndUsername`);
+  a malformed id is `VALIDATION_FAILED` (`rule: Format`); unknown, suspended and unverified users are `NOT_FOUND`. A username
+  is matched case-insensitively.
+- **`Account.profile`** always describes the account itself (the viewer is the account), also inside the payload of
+  `login` or `verifyEmail`.
+- **`updateProfile`** is one transaction with the profile row locked: when any part fails (taken username, foreign media
+  id) nothing changes. Violations are collected (`fields` lists every wrong input). Rules and rule names: names `NotBlank` /
+  `Size`; username `Size` / `Pattern` / `Reserved`; bio `Size`; both a media id and its clear flag `Conflict`; a NUL
+  character `InvalidCharacters`. Names and bio are trimmed, an empty bio clears it.
+- **Avatar and cover.** The media must belong to the caller and be unattached (`MEDIA_INVALID` otherwise, also for a
+  malformed id). Attaching is one atomic statement, so a cleanup and an attach cannot both win. The replaced or cleared
+  image is deleted at once (row now, files after commit) so its URL stops working immediately. Sending the id of the
+  image that is already the current avatar is a no-op, so a retry after a lost response is safe.
+- **`setProfilePrivacy`** stores the flag. The BR-12.6 effect (accepting all pending follow requests when the account goes
+  public) arrives with the follow requests of Phase 4; there are none to accept before that.
+- **`setHometown`:** a code is validated against the `province` table (`VALIDATION_FAILED`, `field: provinceCode`,
+  `rule: Unknown`); null or an omitted code clears it.
+- **`setSocialLinks`** replaces the whole set in one transaction; `VALIDATION_FAILED` rules per link: `Scheme`, `Host`,
+  `Credentials`, `Whitespace`, `Size`, `Format`, `NotBlank`, `Duplicate` (a second link of one platform). Links come back
+  in the order of the `SocialPlatform` enum. The URL is stored as sent (trimmed).
+- **`setLanguage`** stores `user_profile.language`, which `Account.language` shows and the mail language uses.
+- **Notification preferences:** only overrides are stored; the list always has the eight types in the order of the
+  `NotificationType` enum, defaults on.
+- **`sendFeedback`:** text and version are trimmed; limits 2000 and 32 characters. Rate limit: 5 per user and 30 per client
+  address per hour (`gezgin.feedback.*`), counted before validation, address first; the error is `RATE_LIMITED` with
+  `retryAfterSeconds`.
+- **`staticPage`:** the language is the first supported language of `Accept-Language`, else the default (Turkish). The texts
+  are plain files `backend/src/main/resources/static-pages/<slug>.<tr|en>.txt` (`help`, `privacy-policy`, `terms-of-use`),
+  loaded and checked at startup. The privacy policy and terms are clearly marked placeholders (HUMAN_TODO H-009: the owner
+  replaces the files; `updated:` in the header becomes `updatedAt`).
+- **Media URLs** are absolute (section 8). The mobile client may still treat them as opaque strings.
+- **REST media errors:** `MEDIA_INVALID` 400, `MEDIA_TOO_LARGE` 413 (`maxBytes`), `RATE_LIMITED` 429 (`retryAfterSeconds`,
+  `Retry-After`), `UNAUTHENTICATED` 401, `NOT_FOUND` 404; an unexpected failure is 500 `{ "code": "INTERNAL_ERROR",
+  "correlationId": ... }`.

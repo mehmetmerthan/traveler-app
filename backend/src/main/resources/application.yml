@@ -15,6 +15,12 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+  servlet:
+    multipart:
+      # Fixed ceiling for the whole body of POST /api/media, also for chunked bodies of unknown length
+      # (MediaUploadLimits). It must exceed media.maxUploadBytes (5 MiB by default) plus the multipart framing.
+      max-file-size: 6MB
+      max-request-size: 6MB
   graphql:
     path: /graphql
     schema:
@@ -53,3 +59,11 @@ gezgin:
     issuer: gezgin
     # Blank means every bearer token is rejected. Set GEZGIN_TOKEN_SECRET in production.
     secret: ${GEZGIN_TOKEN_SECRET:}
+  media:
+    # Typed media settings: see MediaProperties. The upload size limit itself is the runtime setting
+    # media.maxUploadBytes (BR-2); spring.servlet.multipart.max-request-size bounds the body of any upload.
+    storage:
+      directory: .local-data/media
+  feedback:
+    per-user-per-hour: 5
+    per-address-per-hour: 30

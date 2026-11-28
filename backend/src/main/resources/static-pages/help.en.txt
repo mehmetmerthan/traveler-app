@@ -1,0 +1,26 @@
+title: Help
+updated: 2026-11-28T22:00:00Z
+
+# Welcome to Gezgin
+
+Gezgin is a travel app where you check in at the places you visit, share them with your followers and earn points, badges and challenge rewards.
+
+# How do I check in?
+
+Pick a place near you from the Explore or Check-in tab. To check in you must allow location access and be close enough to the place. You can add a caption and up to five photos.
+
+# Points, badges and challenges
+
+Every valid check-in earns points. New places, new cities and streaks move your badges and challenges forward. You can see the details under Badges and Statistics on your profile.
+
+# Privacy
+
+You can make your account private under Settings > Privacy. Only followers you approve can see the check-ins of a private account.
+
+# Help and feedback
+
+If something is not working or you have an idea, use Settings > Send feedback.
+
+# Placeholder text
+
+This help text is a temporary placeholder. The final help content will be supplied by the app owner.

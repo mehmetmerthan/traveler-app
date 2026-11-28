@@ -171,6 +171,11 @@ class IdentityRepository {
                 .param("id", userId).param("hash", hash).param("now", timestamp(now)).update();
     }
 
+    void setUsername(UUID userId, String normalizedUsername, Instant now) {
+        jdbc.sql("UPDATE user_account SET username = :username, updated_at = :now WHERE id = :id")
+                .param("id", userId).param("username", normalizedUsername).param("now", timestamp(now)).update();
+    }
+
     void setRole(UUID userId, Role role, Instant now) {
         jdbc.sql("UPDATE user_account SET role = :role, updated_at = :now WHERE id = :id")
                 .param("id", userId).param("role", role.name()).param("now", timestamp(now)).update();

@@ -227,9 +227,16 @@ The schema files in the backend are the single source of truth for the contract.
 - **Secrets:** only via environment variables; `.env` files are git-ignored; an `.env.example`
   with placeholders is committed (TECH-4, C-22).
 - **Passwords:** adaptive hashing; never logged.
-- **Media:** unguessable object keys; metadata stripped; URLs are only handed out through
-  authorized API responses (BR-17.5). Decide in P2-05 whether downloads are additionally
-  access-checked and record it.
+- **Media:** unguessable object keys (256-bit random, different for the display version and
+  the thumbnail); every upload is re-encoded to JPEG from its pixels, so EXIF, GPS and other
+  metadata never reach storage; images over a pixel limit are refused from the header before
+  decoding. URLs are returned only inside authorized API responses, and downloads also need a
+  valid bearer token and are authorized on every request (decided in P2-05, D-054): the owner
+  always, an avatar or cover for any signed-in user while the owner is visible, a check-in
+  photo only when the visibility policy shows the owner's content to the caller, an unattached
+  upload only to its owner. A URL seen while content was visible therefore stops working when
+  the content becomes hidden; only copies already cached on a device remain (`private` cache
+  headers). Unknown, hidden and missing files answer the same 404.
 - **Location privacy:** the device position used for validation is never exposed (BR-3.11).
 - **Logging:** structured, no tokens, passwords, codes or precise device positions.
 - **Admin:** role-gated, fully audited (BR-20.4).

@@ -87,7 +87,7 @@
 - Needed for: privacy policy, terms of use and data-protection notices in Turkish and English.
 - What works without it: placeholder texts clearly marked as placeholders.
 - What the owner must do: provide final texts.
-- Where it plugs in: to be filled by P2-05.
+- Where it plugs in: `backend/src/main/resources/static-pages/privacy-policy.{tr,en}.txt` and `terms-of-use.{tr,en}.txt` (the `help.{tr,en}.txt` files are placeholders too). Format: header lines `title:` and `updated:` (ISO-8601 instant, shown as the last-updated date), a blank line, then plain text with blank-line paragraphs and `# ` headings; the files are validated at startup (from P2-05, D-054). Rebuild and restart the backend after replacing them.
 - Added by: planning session
 
 ## H-010 — Confirm app identity

@@ -1,0 +1,22 @@
+title: Terms of Use
+updated: 2026-11-28T22:00:00Z
+
+# PLACEHOLDER TEXT - NOT LEGALLY VALID
+
+This text is a temporary placeholder written for development and testing only. It is not terms of use prepared or approved by legal counsel. The app owner must supply the final text before the app is released (HUMAN_TODO H-009).
+
+# Your account
+
+You are responsible for giving accurate information and for the security of your account.
+
+# Acceptable use
+
+Do not share content that harasses others, is unlawful or misleading, and do not try to fake your location. Content that breaks the rules may be removed and accounts may be suspended.
+
+# Your content
+
+You are responsible for the content you share.
+
+# Placeholder text
+
+The final content of this section will be supplied by the app owner.

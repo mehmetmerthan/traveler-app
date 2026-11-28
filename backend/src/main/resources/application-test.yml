@@ -1,4 +1,10 @@
 # Automated tests. The datasource is supplied by the Testcontainers PostgreSQL container.
+spring:
+  servlet:
+    multipart:
+      # A small ceiling so tests can exceed it with small bodies (effective file limit = 1 MiB - 64 KiB).
+      max-file-size: 1MB
+      max-request-size: 1MB
 gezgin:
   token:
     # Test-only signing key (at least 32 bytes).
@@ -13,3 +19,7 @@ gezgin:
       memory-kib: 64
       iterations: 1
       parallelism: 1
+  media:
+    cleanup:
+      # The scheduled run never fires during a test; tests call the cleanup themselves with the controlled clock.
+      interval: PT24H

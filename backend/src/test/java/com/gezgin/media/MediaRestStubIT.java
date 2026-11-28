@@ -2,82 +2,53 @@ package com.gezgin.media;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.gezgin.support.IntegrationTestBase;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
+import com.gezgin.support.MediaTestBase;
 import org.junit.jupiter.api.Test;
 
 /**
- * The REST media contract stubs (API_CONTRACT section 8): 401 with a JSON body without a token,
- * 501 NOT_IMPLEMENTED with one, and no other media path is open.
+ * The security surface of the REST media paths (API_CONTRACT sections 8 and 11): exactly {@code POST /api/media} and
+ * {@code GET /api/media/files/{key}} are opened, both need a token, and no other media path is reachable.
+ * (The class kept its P2-04 name; the 501 stubs it asserted are gone, the behaviour is in the other media tests.)
  */
-class MediaRestStubIT extends IntegrationTestBase {
+class MediaRestStubIT extends MediaTestBase {
 
-    private static final HttpClient HTTP = HttpClient.newHttpClient();
-    private static final String BOUNDARY = "gezgin-boundary";
+    @Test
+    void uploadWithoutATokenIsUnauthenticatedWithAJsonBody() {
+        Rest response = post(null, "multipart/form-data; boundary=" + BOUNDARY, multipart(), true);
 
-    private HttpResponse<String> upload(String token) throws Exception {
-        String body = "--" + BOUNDARY + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.jpg\"\r\n"
-                + "Content-Type: image/jpeg\r\n\r\nnot-really-an-image\r\n--" + BOUNDARY + "--\r\n";
-        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(baseUrl() + "/api/media"))
-                .header("Content-Type", "multipart/form-data; boundary=" + BOUNDARY)
-                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
-        if (token != null) {
-            request.header("Authorization", "Bearer " + token);
-        }
-        return HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
-    }
-
-    private HttpResponse<String> download(String token) throws Exception {
-        HttpRequest.Builder request =
-                HttpRequest.newBuilder(URI.create(baseUrl() + "/api/media/files/abc123")).GET();
-        if (token != null) {
-            request.header("Authorization", "Bearer " + token);
-        }
-        return HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(response.status()).isEqualTo(401);
+        assertThat(response.header("Content-Type")).startsWith("application/json");
+        assertThat(response.text()).isEqualTo("{\"code\":\"UNAUTHENTICATED\"}");
     }
 
     @Test
-    void uploadWithoutTokenIsUnauthenticatedWithAJsonBody() throws Exception {
-        HttpResponse<String> response = upload(null);
-
-        assertThat(response.statusCode()).isEqualTo(401);
-        assertThat(response.headers().firstValue("Content-Type").orElse("")).startsWith("application/json");
-        assertThat(response.body()).contains("\"code\":\"UNAUTHENTICATED\"");
+    void uploadWithAnInvalidTokenIsUnauthenticated() {
+        assertThat(post("garbage", "multipart/form-data; boundary=" + BOUNDARY, multipart(), true).status()).isEqualTo(401);
     }
 
     @Test
-    void uploadWithAnInvalidTokenIsUnauthenticated() throws Exception {
-        assertThat(upload("garbage").statusCode()).isEqualTo(401);
+    void aSuspendedUsersTokenStopsWorkingForMedia() {
+        TestUser user = createSignedInUser();
+        jdbc.update("UPDATE user_account SET suspended_at = now() WHERE id = ?", user.id());
+
+        assertThat(uploadJpeg(user.accessToken()).status()).isEqualTo(401);
     }
 
     @Test
-    void uploadWithTokenIsNotImplemented() throws Exception {
-        HttpResponse<String> response = upload(createSignedInUser().accessToken());
+    void downloadWithoutATokenIsUnauthenticatedWithAJsonBody() {
+        Rest anonymous = download(null, "/api/media/files/abc123");
 
-        assertThat(response.statusCode()).isEqualTo(501);
-        assertThat(response.body()).contains("\"code\":\"NOT_IMPLEMENTED\"");
+        assertThat(anonymous.status()).isEqualTo(401);
+        assertThat(anonymous.text()).isEqualTo("{\"code\":\"UNAUTHENTICATED\"}");
     }
 
     @Test
-    void downloadWithoutTokenIsUnauthenticatedAndWithTokenNotImplemented() throws Exception {
-        HttpResponse<String> anonymous = download(null);
-        assertThat(anonymous.statusCode()).isEqualTo(401);
-        assertThat(anonymous.body()).contains("\"code\":\"UNAUTHENTICATED\"");
-
-        HttpResponse<String> response = download(createSignedInUser().accessToken());
-        assertThat(response.statusCode()).isEqualTo(501);
-        assertThat(response.body()).contains("\"code\":\"NOT_IMPLEMENTED\"");
-    }
-
-    @Test
-    void otherMediaPathsStayDenied() {
+    void otherMediaPathsAndMethodsStayDenied() {
         assertThat(get("/api/media").status()).isEqualTo(401);
         assertThat(get("/api/media/files").status()).isEqualTo(401);
         assertThat(get("/api/media/files/a/b").status()).isEqualTo(401);
         assertThat(get("/api/media/other").status()).isEqualTo(401);
+        TestUser user = createSignedInUser();
+        assertThat(post(user.accessToken(), "application/json", new byte[0], true).status()).isEqualTo(400);
     }
 }

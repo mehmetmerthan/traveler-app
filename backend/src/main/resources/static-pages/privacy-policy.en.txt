@@ -1,0 +1,30 @@
+title: Privacy Policy
+updated: 2026-11-28T22:00:00Z
+
+# PLACEHOLDER TEXT - NOT LEGALLY VALID
+
+This text is a temporary placeholder written for development and testing only. It is not a privacy policy prepared or approved by legal counsel. The app owner must supply the final text before the app is released (HUMAN_TODO H-009).
+
+# What data do we process?
+
+Your account details (first name, last name, username, email address), your profile details, your check-ins and photos, your follow relationships, your notification preferences and the feedback you send.
+
+# Location data
+
+Your device location during a check-in is used only to verify that the check-in is valid. The precise device location is never shown to other users.
+
+# Photos
+
+Embedded data such as location and device information is removed from uploaded photos.
+
+# Private accounts
+
+If you make your account private, your check-ins, badges and statistics are shown only to your approved followers.
+
+# Deleting your account
+
+You can permanently delete your account and the data linked to it from Settings.
+
+# Placeholder text
+
+The final content of this section will be supplied by the app owner.

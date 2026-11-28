@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P2 — Identity and profile
-- **Next task:** P2-05 and P2-06 (parallel)
-- **In flight:** P2-05 (reviewer)
-- **Notes:** P2-06 done (D-053). P2-05 backend profile, media and settings is in review. Then P2-GATE (first API smoke).
-- **Last updated:** 2026-11-29 01:35 by the Coordinator
+- **Next task:** P2-GATE
+- **In flight:** none
+- **Notes:** All Phase 2 implementation tasks are done (P2-01 to P2-06). Next: P2-GATE with the first API smoke (script delegated to backend-dev).
+- **Last updated:** 2026-11-29 01:56 by the Coordinator
 
 ## Tasks
 
@@ -47,7 +47,7 @@
 | P2-02 | Backend: identity | backend-dev | DONE | 2026-11-29 00:29 | 197 backend tests; review APPROVE after 2 fix rounds (ReDoS and limiter-DoS MAJORs fixed) |
 | P2-03 | Mobile: authentication flows | mobile-dev | DONE | 2026-11-29 00:37 | Signed-out flows and real session; 603 mobile tests; 1 fix round (flaky tests fixed at the cause) |
 | P2-04 | Contract: profile, media and settings | backend-dev | DONE | 2026-11-29 00:50 | profile, settings and media schemas with stubs; REST media definition; 231 backend tests |
-| P2-05 | Backend: profile, media and settings | backend-dev | IN_REVIEW | 2026-11-29 01:28 | Gate passed (349 tests); in review. From P2-02 review (deferred MINORs): `RequestSizeLimitFilter` must fall back to UTF-8 for an unknown request charset; add a chunked-body boundary test (64 KiB accepted, 64 KiB + 1 rejected) and an inline-fragment case for the root-field limit. Add `AccountDataEraser` beans for media and profile data (D-049). From P2-04 (D-052): replace the Object-typed stubs; extend `IntegrationTestBase.cleanDatabase`; one visibility component decides `User` fields (BR-12.8); add a request-size limit for `/api/media` |
+| P2-05 | Backend: profile, media and settings | backend-dev | DONE | 2026-11-29 01:56 | 366 backend tests; review CHANGES_REQUIRED (encoded-path MAJOR) fixed in 1 round, verified by regression tests |
 | P2-06 | Mobile: profile, edit profile and settings | mobile-dev | DONE | 2026-11-29 01:35 | Own profile, edit profile, hometown, all SET-1 screens; 699 mobile tests; 1 fix round |
 | P2-GATE | Phase 2 gate and first API smoke | coordinator | TODO | — | |
 
@@ -57,7 +57,7 @@
 |---|---|---|---|---|---|
 | P3-01 | Contract: places and check-ins | backend-dev | TODO | — | |
 | P3-02 | Backend: places | backend-dev | TODO | — | |
-| P3-03 | Backend: check-in lifecycle | backend-dev | TODO | — | |
+| P3-03 | Backend: check-in lifecycle | backend-dev | TODO | — | From P2-05 review: wire `createCheckIn.mediaIds` to `MediaService.attach` (`AttachmentType.CHECKIN`); `MediaService.photos(ids)` does no visibility check, so every caller must gate on `VisibilityPolicy` first; add an `AccountDataEraser` for check-ins (D-049) |
 | P3-04 | Mobile: check-in flow | mobile-dev | TODO | — | |
 | P3-05 | Mobile: place detail | mobile-dev | TODO | — | |
 | P3-06 | Mobile: check-in history, detail and editing | mobile-dev | TODO | — | |
@@ -70,9 +70,9 @@
 | ID | Title | Owner | Status | Updated | Notes |
 |---|---|---|---|---|---|
 | P4-01 | Contract: social, feed, discovery, notifications and moderation | backend-dev | TODO | — | |
-| P4-02 | Backend: follow, privacy and blocking | backend-dev | TODO | — | |
+| P4-02 | Backend: follow, privacy and blocking | backend-dev | TODO | — | From P2-05 review: fill `VisibilityPolicy` follow-edge and block lookups (the decision table is already tested), add a batch form for lists and feeds (avoid N+1), add the BR-12.6 auto-accept of pending requests to `setPrivacy` |
 | P4-03 | Backend: feed, likes and comments | backend-dev | TODO | — | |
-| P4-04 | Backend: notifications and push | backend-dev | TODO | — | |
+| P4-04 | Backend: notifications and push | backend-dev | TODO | — | From P2-05: `NotificationPreferenceService.isPushEnabled` is ready for the push sender |
 | P4-05 | Backend: search, explore, reports and feedback | backend-dev | TODO | — | |
 | P4-06 | Mobile: home feed, likes and comments | mobile-dev | TODO | — | |
 | P4-07 | Mobile: user profiles and follow flows | mobile-dev | TODO | — | |
@@ -106,7 +106,7 @@
 | P6-02 | Security and privacy audit | coordinator | TODO | — | |
 | P6-03 | Mobile: completeness and consistency pass | mobile-dev | TODO | — | From P1-02 (D-043): BottomSheet has no swipe-to-dismiss (decide from device-QA expectations); confirm `/dev/gallery` stays unreachable in production. From P2-06 (D-053): consider adopting `account.language` on first sign-in when no local choice exists |
 | P6-04 | End-to-end API journey and fixes | coordinator | TODO | — | |
-| P6-05 | Backend: packaging and operations guide | backend-dev | TODO | — | From P0-04: `SettingsRegistryTest` reads `docs/product/BUSINESS_RULES.md`; an image build that runs tests needs that path (D-036). From P2-02 (D-050): document `SERVER_FORWARD_HEADERS_STRATEGY` for proxies, a shared limiter store for more than one instance, raising `gezgin.rate-limit.max-keys-per-family` when scaling; fail fast on a blank production token secret. From P2-05 planning: implement the production `MediaStorage` adapter (Google Cloud Storage or Firebase Storage, D-005, D-006) with unit tests against a fake, switched on by configuration (H-007) |
+| P6-05 | Backend: packaging and operations guide | backend-dev | TODO | — | From P0-04: `SettingsRegistryTest` reads `docs/product/BUSINESS_RULES.md`; an image build that runs tests needs that path (D-036). From P2-02 (D-050): document `SERVER_FORWARD_HEADERS_STRATEGY` for proxies, a shared limiter store for more than one instance, raising `gezgin.rate-limit.max-keys-per-family` when scaling; fail fast on a blank production token secret. From P2-05 planning: implement the production `MediaStorage` adapter (Google Cloud Storage or Firebase Storage, D-005, D-006) with unit tests against a fake, switched on by configuration (H-007). From P2-05 (D-054): `GEZGIN_MEDIA_PUBLIC_BASE_URL` is required in production; Windows may reserve port 58080 dynamically (excluded port ranges), so scripts must not assume it |
 | P6-06 | Mobile: build configuration and device run guide | mobile-dev | TODO | — | From P0-05: `mobile/assets/images/` still holds Expo template icon and splash placeholders (D-037). From P1-04 (D-045): config-plugin permission texts are English only |
 | P6-07 | Final review and handoff | coordinator | TODO | — | |
 

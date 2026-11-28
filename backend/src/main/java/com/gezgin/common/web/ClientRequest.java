@@ -50,6 +50,24 @@ public final class ClientRequest {
         }
     }
 
+    /**
+     * The origin the client used to reach this server, for example {@code http://10.0.2.2:58080}: scheme, host and
+     * port without a trailing slash. Behind a proxy, enable Spring's forwarded-header handling so the scheme and
+     * host are already corrected (see {@link #address()}).
+     */
+    public static Optional<String> origin() {
+        return current().map(request -> {
+            int port = request.getServerPort();
+            boolean defaultPort = port <= 0 || ("http".equals(request.getScheme()) && port == 80)
+                    || ("https".equals(request.getScheme()) && port == 443);
+            String host = request.getServerName();
+            if (host.indexOf(':') >= 0 && !host.startsWith("[")) {
+                host = "[" + host + "]";
+            }
+            return request.getScheme() + "://" + host + (defaultPort ? "" : ":" + port);
+        });
+    }
+
     /** The first language of {@code Accept-Language} that the app supports, if any. */
     public static Optional<Language> preferredLanguage() {
         return current().map(request -> request.getHeader("Accept-Language")).flatMap(ClientRequest::parse);

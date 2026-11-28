@@ -41,7 +41,7 @@ class RequestSizeLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !"/graphql".equals(request.getRequestURI());
+        return !"/graphql".equals(RequestPaths.routed(request));
     }
 
     @Override
@@ -70,6 +70,18 @@ class RequestSizeLimitFilter extends OncePerRequestFilter {
         response.setCharacterEncoding("UTF-8");
         response.getOutputStream().write(("{\"errors\":[{\"message\":\"Request too large\","
                 + "\"extensions\":{\"code\":\"VALIDATION_FAILED\"}}]}").getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** The declared charset, or UTF-8 when it is missing, malformed or unknown to this JVM (never an exception). */
+    static Charset charsetOf(String name) {
+        if (name == null) {
+            return StandardCharsets.UTF_8;
+        }
+        try {
+            return Charset.forName(name);
+        } catch (IllegalArgumentException e) {
+            return StandardCharsets.UTF_8;
+        }
     }
 
     /** Serves an already read body through both the stream and the reader. */
@@ -116,7 +128,7 @@ class RequestSizeLimitFilter extends OncePerRequestFilter {
         @Override
         public BufferedReader getReader() {
             String encoding = getCharacterEncoding();
-            Charset charset = encoding == null ? StandardCharsets.UTF_8 : Charset.forName(encoding);
+            Charset charset = charsetOf(encoding);
             InputStream stream = new ByteArrayInputStream(body);
             return new BufferedReader(new InputStreamReader(stream, charset));
         }

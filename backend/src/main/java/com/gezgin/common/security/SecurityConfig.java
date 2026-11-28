@@ -5,7 +5,6 @@ import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderNotFoundException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -13,12 +12,11 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 
 /**
- * Stateless HTTP security. Only {@code /graphql}, the health endpoint and the media REST paths
- * (which answer 401 themselves) are reachable without a token; every other path is denied until a later task opens it deliberately. Authorization of
+ * Stateless HTTP security. Only {@code /graphql} and the health endpoint are reachable without a token; the two media REST paths need one
+ * and every other path is denied until a later task opens it deliberately. Authorization of
  * GraphQL operations happens one layer down (deny by default, see {@code DenyByDefaultInstrumentation}).
  */
 @Configuration(proxyBeanMethods = false)
@@ -57,17 +55,17 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .exceptionHandling(e -> e.authenticationEntryPoint(new ApiAuthenticationEntryPoint()))
                 .addFilterBefore(new BearerTokenFilter(verifier), BasicAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/graphql").permitAll()
                         // The development tools page; the page itself is only served in the dev profile.
                         .requestMatchers(HttpMethod.GET, "/graphiql", "/graphiql/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
-                        // Media REST (API_CONTRACT section 8). Open at the chain so the controller answers with the
-                        // JSON error body the contract defines (401 UNAUTHENTICATED without a token).
-                        .requestMatchers(HttpMethod.POST, "/api/media").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/media/files/*").permitAll()
+                        // Media REST (API_CONTRACT section 8): a bearer token is required for both paths. An anonymous call is
+                        // refused here, before any multipart body is read, with a JSON 401 body (ApiAuthenticationEntryPoint).
+                        .requestMatchers(HttpMethod.POST, "/api/media").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/media/files/*").authenticated()
                         .anyRequest().denyAll())
                 .build();
     }

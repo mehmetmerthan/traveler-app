@@ -1,0 +1,22 @@
+title: Kullanım Koşulları
+updated: 2026-11-28T22:00:00Z
+
+# YER TUTUCU METİN - YASAL GEÇERLİLİĞİ YOKTUR
+
+Bu metin yalnızca geliştirme ve test amacıyla yazılmış geçici bir yer tutucudur. Bir hukuk danışmanı tarafından hazırlanmış ve onaylanmış kullanım koşulları değildir. Uygulama yayımlanmadan önce uygulama sahibi nihai metni sağlamalıdır (HUMAN_TODO H-009).
+
+# Hesap
+
+Doğru bilgi vermekten ve hesabınızın güvenliğinden siz sorumlusunuz.
+
+# Kabul edilebilir kullanım
+
+Başkalarını rahatsız eden, yasa dışı veya yanıltıcı içerik paylaşmamalı, konumunuzu sahte göstermeye çalışmamalısınız. Kurallara aykırı içerikler kaldırılabilir ve hesaplar askıya alınabilir.
+
+# İçeriğiniz
+
+Paylaştığınız içeriklerin sorumluluğu size aittir.
+
+# Yer tutucu metin
+
+Bu bölümün nihai içeriği uygulama sahibi tarafından sağlanacaktır.

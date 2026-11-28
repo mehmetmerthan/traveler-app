@@ -11,10 +11,9 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * The profile, settings and static page contract (P2-04, API_CONTRACT section 10): which
- * operations are public, that every new operation is mapped and answers NOT_IMPLEMENTED for an
- * authenticated caller until P2-05 implements it, and that anonymous callers never reach a resolver.
- * P2-05 replaces the NOT_IMPLEMENTED expectations with behaviour tests.
+ * The profile, settings and static page contract (P2-04, API_CONTRACT section 10): which operations are public, that every
+ * operation is mapped and answers a schema-valid document without errors for a signed-in caller (P2-05 implemented them),
+ * and that anonymous callers never reach a resolver. The behaviour is tested in the other tests of this package.
  */
 class ProfileContractIT extends IntegrationTestBase {
 
@@ -26,7 +25,7 @@ class ProfileContractIT extends IntegrationTestBase {
 
     private static final String PROFILE_PAYLOAD = "{ user { " + USER_FIELDS + " } account { id username language } }";
 
-    /** Every new operation that needs a token, with a schema-valid document. */
+    /** Every operation that needs a token, with a schema-valid document and a hint of whether it changes state. */
     static Stream<Arguments> authenticatedOperations() {
         return Stream.of(
                 Arguments.of("user by id",
@@ -37,8 +36,7 @@ class ProfileContractIT extends IntegrationTestBase {
                 Arguments.of("Account.profile", "{ me { profile { id } } }"),
                 Arguments.of("updateProfile", """
                         mutation { updateProfile(input: { firstName: "Ada", lastName: "Y", username: "ada_y",
-                          bio: "Hi", avatarMediaId: "3f2c1b9e-5d44-4c63-9f1a-0a1b2c3d4e5f", clearCover: true })
-                          %s }""".formatted(PROFILE_PAYLOAD)),
+                          bio: "Hi", clearAvatar: true, clearCover: true }) %s }""".formatted(PROFILE_PAYLOAD)),
                 Arguments.of("setProfilePrivacy",
                         "mutation { setProfilePrivacy(input: { isPrivate: true }) %s }".formatted(PROFILE_PAYLOAD)),
                 Arguments.of("setHometown",
@@ -55,10 +53,6 @@ class ProfileContractIT extends IntegrationTestBase {
                         "mutation { sendFeedback(input: { text: \"Nice app\", appVersion: \"1.0.0\" }) { success } }"));
     }
 
-    static Stream<String> slugs() {
-        return Stream.of("HELP", "PRIVACY_POLICY", "TERMS_OF_USE");
-    }
-
     @ParameterizedTest(name = "{0} requires a token")
     @MethodSource("authenticatedOperations")
     void authenticatedOperationRejectsAnonymousCallers(String name, String document) {
@@ -68,26 +62,30 @@ class ProfileContractIT extends IntegrationTestBase {
         assertThat(response.errorCode()).isEqualTo("UNAUTHENTICATED");
     }
 
-    @ParameterizedTest(name = "{0} is mapped and not implemented yet")
+    @ParameterizedTest(name = "{0} is mapped to a real resolver")
     @MethodSource("authenticatedOperations")
-    void authenticatedOperationIsMappedAndNotImplemented(String name, String document) {
+    void authenticatedOperationIsMappedAndNoLongerAStub(String name, String document) {
         TestUser user = createSignedInUser();
 
         GraphQlResponse response = graphql(document, user.accessToken());
 
         assertThat(response.status()).isEqualTo(200);
-        // A schema or binding problem would answer VALIDATION_FAILED or INTERNAL_ERROR instead.
-        assertThat(response.errorCode()).isEqualTo("NOT_IMPLEMENTED");
+        // A schema or binding problem would answer VALIDATION_FAILED or INTERNAL_ERROR; a stub NOT_IMPLEMENTED.
+        // The only accepted error is NOT_FOUND of the two user lookups of an id or a name nobody has.
+        Object code = response.value("$.errors") == null ? null : response.errorCode();
+        assertThat(code).isIn((Object) null, "NOT_FOUND");
+        if (code != null) {
+            assertThat(name).startsWith("user by");
+        }
     }
 
-    @ParameterizedTest(name = "staticPage {0} is public")
-    @MethodSource("slugs")
-    void staticPageIsPublicAndMapped(String slug) {
-        GraphQlResponse response = graphql("{ staticPage(slug: %s) { slug title body updatedAt } }".formatted(slug));
+    @Test
+    void staticPageIsTheOnlyPublicOperationOfTheContract() {
+        GraphQlResponse response = graphql("{ staticPage(slug: HELP) { slug title body updatedAt } }");
 
         assertThat(response.status()).isEqualTo(200);
-        // Reaching the resolver anonymously proves the operation is public.
-        assertThat(response.errorCode()).isEqualTo("NOT_IMPLEMENTED");
+        assertThat(response.value("$.errors")).isNull();
+        assertThat(response.<String>path("$.data.staticPage.slug")).isEqualTo("HELP");
     }
 
     @Test
@@ -106,13 +104,13 @@ class ProfileContractIT extends IntegrationTestBase {
             String document = """
                     mutation { updateNotificationPreference(input: { type: %s, pushEnabled: true })
                       { preferences { type } } }""".formatted(type);
-            assertThat(graphql(document, user.accessToken()).errorCode()).as(type).isEqualTo("NOT_IMPLEMENTED");
+            assertThat(graphql(document, user.accessToken()).value("$.errors")).as(type).isNull();
         }
         for (String platform : new String[] {"INSTAGRAM", "X", "FACEBOOK", "TIKTOK", "YOUTUBE", "LINKEDIN", "WEBSITE"}) {
             String document = """
                     mutation { setSocialLinks(input: { links: [{ platform: %s, url: "https://example.com" }] })
                       { user { id } } }""".formatted(platform);
-            assertThat(graphql(document, user.accessToken()).errorCode()).as(platform).isEqualTo("NOT_IMPLEMENTED");
+            assertThat(graphql(document, user.accessToken()).value("$.errors")).as(platform).isNull();
         }
     }
 }

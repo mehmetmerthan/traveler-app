@@ -1,0 +1,26 @@
+title: Yardım
+updated: 2026-11-28T22:00:00Z
+
+# Gezgin'e hoş geldiniz
+
+Gezgin, gittiğiniz yerlere check-in yaptığınız, takipçilerinizle paylaştığınız ve puan, rozet ve görev ödülleri kazandığınız bir seyahat uygulamasıdır.
+
+# Check-in nasıl yapılır?
+
+Keşfet veya Check-in sekmesinden yakınınızdaki bir mekânı seçin. Check-in yapabilmek için konum izni vermeniz ve mekâna yeterince yakın olmanız gerekir. İsterseniz bir açıklama ve en fazla beş fotoğraf ekleyebilirsiniz.
+
+# Puanlar, rozetler ve görevler
+
+Geçerli her check-in puan kazandırır. Yeni mekânlar, şehirler ve seriler rozet ve görev ilerlemesi sağlar. Ayrıntılar profilinizdeki Rozetler ve İstatistikler bölümlerinde yer alır.
+
+# Gizlilik
+
+Ayarlar > Gizlilik bölümünden hesabınızı gizli yapabilirsiniz. Gizli bir hesabın check-in'lerini yalnızca onayladığınız takipçiler görebilir.
+
+# Yardım ve geri bildirim
+
+Bir sorunla karşılaştıysanız veya önerinizi iletmek istiyorsanız Ayarlar > Geri bildirim gönder bölümünü kullanın.
+
+# Yer tutucu metin
+
+Bu yardım metni geçici bir yer tutucudur. Nihai yardım içeriği uygulama sahibi tarafından sağlanacaktır.

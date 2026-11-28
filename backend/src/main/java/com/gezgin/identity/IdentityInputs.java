@@ -46,7 +46,7 @@ final class IdentityInputs {
     record RegisterInput(
             @NotBlank @Size(max = 50, groups = Length.class) String firstName,
             @NotBlank @Size(max = 50, groups = Length.class) String lastName,
-            @NotNull @Size(max = 64, groups = Length.class) @Pattern(regexp = "[a-z0-9._]{3,20}") String username,
+            @NotNull @Size(max = 64, groups = Length.class) @Pattern(regexp = AccountDirectory.USERNAME_REGEX) String username,
             @NotNull @Size(max = 254, groups = Length.class) @Pattern(regexp = EMAIL_REGEX) String email,
             @NotNull @Size(min = 8, max = 128, groups = Length.class) @Pattern(regexp = PASSWORD_RULE) String password,
             @NotNull @Size(max = 128, groups = Length.class) String passwordConfirmation) {

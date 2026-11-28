@@ -117,6 +117,9 @@ Migrations are Flyway SQL files in `backend/src/main/resources/db/migration`; Hi
 |---|---|---|
 | V1 | `V1__baseline_app_config.sql` | `app_config` (key PK, value, updated_by UUID without a foreign key yet, updated_at `timestamptz`) |
 | V2 | `V2__identity.sql` | `user_account`, `user_profile`, `user_stats`, `verification_code`, `user_session`; foreign key `app_config.updated_by` to `user_account` (`ON DELETE SET NULL`) |
+| V3 | `V3__media_object.sql` | `media_object` (owner, two random storage keys, dimensions, attachment, `created_at`) with the partial index the cleanup job scans |
+| V4 | `V4__profile.sql` | `province` (the 81 rows of SEED_CATALOG section 4), the remaining `user_profile` columns (`bio`, `avatar_media_id`, `cover_media_id`, `is_private`, `hometown_province_code`) with their foreign keys, `social_link` |
+| V5 | `V5__settings_feedback.sql` | `notification_preference`, `feedback` |
 
 - `app_config` holds only overrides. A missing row means the default declared in code
   (`com.gezgin.common.settings.Settings`, one entry per BR-2 key) applies. Reads go through
@@ -129,8 +132,8 @@ Migrations are Flyway SQL files in `backend/src/main/resources/db/migration`; Hi
   unique indexes `uq_user_account_email` and `uq_user_account_username` on `lower(...)`, the final guard against
   concurrent duplicate registrations (mapped to `EMAIL_TAKEN` / `USERNAME_TAKEN`). `role` is `USER` or `ADMIN`
   (check constraint). `password_hash` holds an Argon2id hash with its parameters embedded.
-- `user_profile` has only the columns identity needs (first and last name, language); the other profile columns of
-  section 1 are added by the profile tasks. `user_stats` has every counter of section 1, all `0`. Both rows are
+- `user_profile` had only the columns identity needs (first and last name, language) in V2; V4 added the other profile columns of
+  section 1. `user_stats` has every counter of section 1, all `0`. Both rows are
   created with the account in one transaction (BR-16.5) and cascade on delete.
 - `verification_code`: one row per (user, purpose), enforced by `uq_verification_code_user_purpose`; issuing a code
   replaces it (new HMAC-SHA-256 hash keyed with the server secret, `attempts = 0`, `consumed_at = null`). A code
@@ -150,3 +153,22 @@ implementing `erase(UUID userId)`. `deleteAccount` verifies the password, calls 
 transaction (a failure rolls everything back), then deletes the `user_account` row; identity's own tables follow by
 cascade. Rows that section 9 keeps with the user reference cleared are handled by the owning module's eraser.
 A module that stores files removes them after commit, not inside `erase`.
+
+### Profile, media and settings tables (V3 to V5, P2-05)
+
+- `province`: `code` is `CHAR(2)` with a check for `01` to `81`; names are unique; `artwork_key` is `hometown-<code>`. Seeded by the
+  migration itself (idempotent by being a migration); a test compares the table with SEED_CATALOG section 4.
+  `user_profile.hometown_province_code` references it with `ON DELETE SET NULL`.
+- `user_profile.bio` is `VARCHAR(160)`, null when empty; `is_private` defaults to false. `avatar_media_id` and `cover_media_id`
+  reference `media_object` with `ON DELETE SET NULL`.
+- `media_object`: `storage_key` and `thumb_key` are unique random 256-bit keys (43 URL-safe characters); `bytes` is the size of the
+  display version; `content_type` is always `image/jpeg` (D-023). `attached_to_type` is `AVATAR`, `COVER` or `CHECKIN` and
+  `attached_to_id` the user id or the check-in id; both are null while the object is unattached (a check constraint ties them
+  together). `owner_id` cascades on account deletion, and the media eraser also removes the files. Replacing or clearing an
+  avatar or cover deletes the old row at once; only never-used uploads wait for the 24 hour cleanup.
+- `social_link`: unique (user, platform), `url` at most 200 characters, platform checked against the seven values.
+- `notification_preference`: primary key (user, type); only overrides are stored, a missing row means push is on.
+- `feedback`: `body` at most 2000, `app_version` at most 32. Section 9 does not list feedback; it is deleted with the account
+  (free text may contain personal data) through its eraser, and the foreign key cascades as a backstop.
+- Account deletion erasers (`@Order`): media 10 (rows now, files after commit), profile 20 (social links), notification 30,
+  moderation 40 (feedback).
