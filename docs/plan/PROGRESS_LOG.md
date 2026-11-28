@@ -69,3 +69,11 @@
 - Decisions: D-037 · Human to-do: H-002 and H-010 updated (where they plug in)
 - Device QA: launch a development build to the "Gezgin" status screen with no red screen; with the backend running, the screen shows "Server replied: pong" and the server version (on a phone set `EXPO_PUBLIC_API_URL` to the host's LAN address); Android cleartext HTTP to the dev backend works in the dev build; stop the backend → error state and "Try again", restart → retry recovers; device language Turkish / English / another (Turkish unless the device is English); readable at large font scale and in dark mode; icon, name "Gezgin" and splash on both platforms.
 - Follow-ups: STATE rows P1-01 (migrate sample screen styles to tokens; pin expo-doctor), P1-04 (sample screen offline state), P6-06 (template icon and splash placeholders). CLAUDE.md "Regenerate mobile GraphQL code" filled.
+
+## 2026-11-28 21:51 — P0-06 — DONE
+- Owner: coordinator · Fix rounds: 0 · Review: none
+- Summary: `scripts/verify-backend.sh` (Docker check, `./gradlew cleanTest check`, test summary from JUnit XML, last line `VERIFY-BACKEND: PASS|FAIL`), `scripts/verify-mobile.sh` (`npm ci` when needed, `npm run verify`, bundle cleanup, last line `VERIFY-MOBILE: PASS|FAIL`), `scripts/verify-all.sh` (both gates always, last line exactly `VERIFY-ALL: PASS|FAIL`, matching exit code). CLAUDE.md "Commands" gate rows, TESTING §7 and `docs/ops/LOCAL_DEV.md` ("Mobile app", "Verification") filled.
+- Key paths: `scripts/verify-backend.sh`, `scripts/verify-mobile.sh`, `scripts/verify-all.sh`
+- Verification: `bash scripts/verify-all.sh` → exit 0, last line `VERIFY-ALL: PASS` (backend 79 run / 0 failed; mobile 10 tests, codegen and i18n OK, expo-doctor 20/20, bundles) in 1m23s. Failure path: changed one expectation in `ErrorCodeTest` (30L → 31L) → `VERIFY-BACKEND: FAIL`, mobile still ran and passed, last line `VERIFY-ALL: FAIL`, exit code 1; the edit was reverted by hand and `git diff` on the file is empty.
+- Decisions: D-038 · Human to-do: none
+- Follow-ups: none

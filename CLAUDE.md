@@ -80,9 +80,9 @@ Repository layout: `backend/` (Spring Boot), `mobile/` (Expo), `infra/` (Docker 
 | Progress summary | `bash scripts/status.sh` |
 | Start local services | `bash scripts/dev-up.sh` (PostgreSQL on 127.0.0.1:55432, Mailpit SMTP 51025, UI/API 58025) |
 | Stop local services | `bash scripts/dev-down.sh` (add `--reset` to delete the database volume) |
-| Backend gate | TBD (P0-06) |
-| Mobile gate | TBD (P0-06) |
-| Full gate | TBD (P0-06) |
+| Backend gate | `bash scripts/verify-backend.sh` (`./gradlew cleanTest check` in `backend/`; Docker must be running; last line `VERIFY-BACKEND: PASS` or `FAIL`) |
+| Mobile gate | `bash scripts/verify-mobile.sh` (`npm ci` when needed, then `npm run verify` in `mobile/`; last line `VERIFY-MOBILE: PASS` or `FAIL`) |
+| Full gate | `bash scripts/verify-all.sh` (both gates; last line exactly `VERIFY-ALL: PASS` or `VERIFY-ALL: FAIL`) |
 | API smoke | TBD (P2-GATE) |
 | Run backend locally | `bash scripts/dev-up.sh` then `bash scripts/backend-run.sh` (dev profile, http://127.0.0.1:58080/graphql, GraphiQL at /graphiql, health at /actuator/health) |
 | Regenerate mobile GraphQL code | `cd mobile && npm run codegen` (reads `backend/src/main/resources/graphql/**/*.graphqls`, writes `mobile/src/graphql/`; commit the result) |

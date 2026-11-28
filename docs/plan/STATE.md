@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P0 — Bootstrap
-- **Next task:** P0-06
+- **Next task:** P0-GATE
 - **In flight:** none
-- **Notes:** Backend skeleton (P0-04, 79 tests) and mobile skeleton (P0-05, Expo SDK 58, 10 tests) exist. Next: gate scripts (P0-06).
-- **Last updated:** 2026-11-28 21:46 by the Coordinator
+- **Notes:** Gates exist (P0-06): `bash scripts/verify-all.sh` passes (backend 79 tests, mobile 10 tests). Next: Phase 0 gate.
+- **Last updated:** 2026-11-28 21:51 by the Coordinator
 
 ## Tasks
 
@@ -26,7 +26,7 @@
 | P0-03 | Local infrastructure | backend-dev | DONE | 2026-11-28 18:42 | Compose stack, dev-up/dev-down, docs/ops/LOCAL_DEV.md |
 | P0-04 | Backend skeleton | backend-dev | DONE | 2026-11-28 21:31 | 79 tests; first worker cut off by an API error, continuation completed |
 | P0-05 | Mobile skeleton | mobile-dev | DONE | 2026-11-28 21:46 | Expo SDK 58 app, `npm run verify` (10 tests) |
-| P0-06 | Verification scripts and command reference | coordinator | TODO | — | |
+| P0-06 | Verification scripts and command reference | coordinator | DONE | 2026-11-28 21:51 | verify-backend/-mobile/-all; failure path proven |
 | P0-GATE | Phase 0 gate | coordinator | TODO | — | |
 
 ### Phase 1 — Design system and app shell

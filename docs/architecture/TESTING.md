@@ -160,4 +160,20 @@ Every row must appear in the final handoff with exact steps for the owner.
 
 *(Filled in by P0-04 to P0-06 and kept current.)*
 
-- TBD
+| Purpose | Command | Notes |
+|---|---|---|
+| Backend gate (§1.1) | `bash scripts/verify-backend.sh` | `./gradlew cleanTest check` in `backend/`; tests always re-run; needs Docker (Testcontainers, `postgres:18.7-trixie`), not the Compose stack. Prints a test summary; last line `VERIFY-BACKEND: PASS` / `FAIL`. |
+| Mobile gate (§1.2) | `bash scripts/verify-mobile.sh` | `npm ci` when `node_modules` is missing or older than `package-lock.json`, then `npm run verify` in `mobile/` (typecheck → lint → test → codegen:check → i18n:check → doctor → bundle:check). Last line `VERIFY-MOBILE: PASS` / `FAIL`. |
+| Full gate (§1.3) | `bash scripts/verify-all.sh` | Runs both gates (always both); last line exactly `VERIFY-ALL: PASS` / `VERIFY-ALL: FAIL`, exit code matches. About 1.5 minutes at the end of Phase 0. |
+| API smoke (§1.4) | `bash scripts/api-smoke.sh` | Created in P2-GATE. |
+| Targeted backend tests | `cd backend && ./gradlew test --tests '<class or pattern>'` | For iteration; the gate still runs before commit. |
+| Targeted mobile checks | `cd mobile && npx jest <path>` or `npm run <typecheck\|lint\|test\|codegen:check\|i18n:check\|doctor\|bundle:check>` | For iteration. |
+| Mobile code generation | `cd mobile && npm run codegen` | Reads `backend/src/main/resources/graphql/**/*.graphqls`, writes the committed `mobile/src/graphql/`. |
+| Local services | `bash scripts/dev-up.sh` / `bash scripts/dev-down.sh [--reset]` | PostgreSQL 127.0.0.1:55432, Mailpit SMTP 51025 and UI/API 58025. |
+| Backend locally | `bash scripts/backend-run.sh` | `dev` profile on http://127.0.0.1:58080 (needs the local services). |
+
+Test infrastructure facts: backend integration tests extend
+`backend/src/test/java/com/gezgin/support/IntegrationTestBase.java` (random port, real HTTP,
+shared Testcontainers database, mutable test clock reset per test); test-only GraphQL fields
+live in `backend/src/test/resources/graphql-test/` behind the `probe` profile. Mobile tests use
+`jest-expo` with React Native Testing Library 14 (`await render(...)`) and Apollo's `MockLink`.

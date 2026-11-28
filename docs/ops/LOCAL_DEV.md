@@ -115,4 +115,32 @@ The `dev` and `test` profiles contain development-only token signing keys that a
 Without a key every bearer token is rejected, which is what production does until P6-05.
 Tests need Docker running (Testcontainers) but not the Compose stack.
 
-Backend gate: `cd backend && ./gradlew check` (the `scripts/verify-backend.sh` wrapper arrives with P0-06).
+Backend gate: `bash scripts/verify-backend.sh` (see "Verification" below).
+
+## Mobile app
+
+The Expo app lives in `mobile/` (see `mobile/README.md` for scripts and environment
+variables). Install dependencies with `cd mobile && npm ci`. The app is never run on a
+device, emulator or simulator during this project; the owner does that afterwards with a
+development build. To regenerate the typed GraphQL code after a schema change, run
+`cd mobile && npm run codegen` and commit the result.
+
+## Verification
+
+Every gate is a single Bash command that exits non-zero on failure and ends with a
+`PASS`/`FAIL` line (docs/architecture/TESTING.md §1):
+
+| Gate | Command | What it runs | Last line |
+|---|---|---|---|
+| Backend | `bash scripts/verify-backend.sh` | `./gradlew cleanTest check` in `backend/` (tests always re-run; needs Docker for Testcontainers, not the Compose stack) | `VERIFY-BACKEND: PASS` / `FAIL` |
+| Mobile | `bash scripts/verify-mobile.sh` | `npm ci` when `node_modules` is missing or older than the lockfile, then `npm run verify` in `mobile/` (typecheck, lint, tests, codegen drift, i18n parity, expo-doctor, Android and iOS bundles); removes `mobile/dist` afterwards | `VERIFY-MOBILE: PASS` / `FAIL` |
+| Full | `bash scripts/verify-all.sh` | both gates, always both | `VERIFY-ALL: PASS` / `FAIL` |
+
+While iterating, run targeted checks instead of the full gate:
+
+- one backend test class: `cd backend && ./gradlew test --tests 'com.gezgin.common.error.ErrorCodeTest'`
+- one mobile test file: `cd mobile && npx jest src/lib/config.test.ts`
+- a single mobile step: `cd mobile && npm run typecheck` (or `lint`, `test`, `codegen:check`, `i18n:check`, `doctor`, `bundle:check`)
+
+`expo-doctor` needs network access on first use. A full run takes about a minute and a
+half on this machine.
