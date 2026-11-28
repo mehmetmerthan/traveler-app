@@ -56,6 +56,10 @@ export { RankMedal } from './rank-medal';
 export type { RankMedalProps, RankMedalSize } from './rank-medal';
 export { Tabs } from './tabs';
 export type { TabItem, TabsProps } from './tabs';
+export { TabBar } from './tab-bar';
+export type { TabBarItem, TabBarProps } from './tab-bar';
+export { ScreenHeader } from './screen-header';
+export type { ScreenHeaderProps } from './screen-header';
 
 // Feedback
 export { Skeleton, SkeletonGroup } from './skeleton';

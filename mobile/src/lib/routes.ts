@@ -1,0 +1,73 @@
+import type { Href } from 'expo-router';
+
+const href = (path: string) => path as Href;
+const enc = encodeURIComponent;
+
+/**
+ * Every navigable path of the app in one place (DESIGN_SYSTEM section 10). Group folders such as
+ * `(auth)` and `(app)` never appear in a URL. Dynamic ids are encoded here so callers cannot
+ * build a malformed path. The route files under `app/` are the source of truth; the route-map
+ * test fails if a path here has no file.
+ */
+export const routes = {
+  // Signed out
+  intro: href('/intro'),
+  signIn: href('/sign-in'),
+  register: href('/register'),
+  verifyEmail: href('/verify-email'),
+  forgotPassword: href('/forgot-password'),
+  resetPassword: href('/reset-password'),
+  // Tabs
+  home: href('/'),
+  explore: href('/explore'),
+  leaderboard: href('/leaderboard'),
+  profile: href('/profile'),
+  // Check-in flow (modal stack) and check-in screens
+  newCheckIn: href('/new-check-in'),
+  compose: (placeId: string) => href(`/new-check-in/compose?placeId=${enc(placeId)}`),
+  checkInResult: (checkInId: string) => href(`/new-check-in/result?checkInId=${enc(checkInId)}`),
+  checkIn: (checkInId: string) => href(`/check-in/${enc(checkInId)}`),
+  checkInEdit: (checkInId: string) => href(`/check-in/${enc(checkInId)}/edit`),
+  checkInLikers: (checkInId: string) => href(`/check-in/${enc(checkInId)}/likers`),
+  checkInPhotos: (checkInId: string) => href(`/check-in/${enc(checkInId)}/photos`),
+  // Places
+  place: (placeId: string) => href(`/place/${enc(placeId)}`),
+  city: (cityCode: string) => href(`/city/${enc(cityCode)}`),
+  search: (query?: string) => href(query ? `/search?q=${enc(query)}` : '/search'),
+  // Profiles
+  user: (userId: string) => href(`/user/${enc(userId)}`),
+  followers: (userId: string) => href(`/user/${enc(userId)}/followers`),
+  following: (userId: string) => href(`/user/${enc(userId)}/following`),
+  visitMap: (userId: string) => href(`/user/${enc(userId)}/map`),
+  statistics: (userId: string) => href(`/user/${enc(userId)}/statistics`),
+  editProfile: href('/profile/edit'),
+  hometown: href('/profile/hometown'),
+  followRequests: href('/follow-requests'),
+  // Gamification
+  badges: href('/badges'),
+  badge: (badgeId: string) => href(`/badge/${enc(badgeId)}`),
+  challenges: href('/challenges'),
+  leaderboardFilters: href('/leaderboard-filters'),
+  // Notifications
+  notifications: href('/notifications'),
+  // Settings
+  settings: href('/settings'),
+  settingsAccount: href('/settings/account'),
+  settingsPassword: href('/settings/password'),
+  settingsPrivacy: href('/settings/privacy'),
+  settingsNotifications: href('/settings/notifications'),
+  settingsLanguage: href('/settings/language'),
+  settingsBlocked: href('/settings/blocked-users'),
+  settingsHelp: href('/settings/help'),
+  settingsFeedback: href('/settings/feedback'),
+  settingsPrivacyPolicy: href('/settings/privacy-policy'),
+  settingsTerms: href('/settings/terms'),
+  settingsDeleteAccount: href('/settings/delete-account'),
+  // Safety (modal routes)
+  report: (targetType: string, targetId: string) =>
+    href(`/report?targetType=${enc(targetType)}&targetId=${enc(targetId)}`),
+  block: (userId: string) => href(`/block/${enc(userId)}`),
+  // Development only
+  devGallery: href('/dev/gallery'),
+  devStatus: href('/dev/status'),
+} as const;

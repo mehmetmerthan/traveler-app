@@ -720,6 +720,8 @@ over the library without any disables.
 | `CounterBadge` | Count bubble: `accentSoft`, `onAccentSoft` text, `accent` hairline. | Caps at `max` (default 99, display only) as `99+`; hidden at zero unless `showZero`. | Announces "n new". Kept soft so the check-in button stays the one loud accent. |
 | `RankMedal` | Leaderboard rank. | Ranks 1 to 3: `gold`, `silver`, `bronze` disc with a 2 pt `onRank` ring, an inner hairline ring (the stamp motif) and the number in `onRank`. Other ranks: number on `sunken`. Sizes `sm`, `md`, `lg`. | Rank colors fail 3:1 against `surface`, so the ink ring and visible number carry the meaning. Labelled "Rank n". |
 | `Tabs` | In-screen tabs with an underline. The caller renders the panel. | Selected (`primary` text, 2 pt underline), unselected (`textSecondary`), optional count. | Tablist and tab roles with `selected`; 44 pt tall. |
+| `TabBar` | Bottom navigation bar of the signed-in app: up to five equal items (icon over caption) on `surface` with a `hairline` top border and `mid` elevation. One item may be `emphasis`: the check-in action, a `checkInButton` accent disc with the `ring` border in `surface` and the `high` shadow, raised above the bar. | Item focused (`primary` filled glyph and caption) or not (`textSecondary` outline glyph); optional `badgeCount`; the emphasized item has no caption and is never focused. | Bar is a tablist; items are tabs with `selected`; the action is a button with its localized label. The disc stays inside the bar's own bounds (the bar is taller than its content by the part of the disc that rises) so Android delivers its touches. Bottom safe-area inset added. `tabBarHeight`, `checkInButton`, `borderWidths.ring`. |
+| `ScreenHeader` | Title row of tab screens, which have no native header: title (`title1`, or `display` for the Home wordmark) left, actions right (icon buttons). | Static. | Title is a header; the row is at least `touchTarget` high. |
 
 ### 9.5 Feedback
 
@@ -752,7 +754,7 @@ Inventory for later tasks; each is composed from the components above.
 `app/dev/gallery.tsx` (route `/dev/gallery`, screen in `src/features/dev/gallery-screen.tsx`)
 renders every component in every state for visual review. It exists only in development: with
 `__DEV__` false the route redirects to `/`, and the only link to it (the "Component gallery
-(dev)" button on the sample status screen) renders nothing. Its copy is English because it is
+(dev)" button on the sample status screen at `/dev/status`) renders nothing. Its copy is English because it is
 not part of the product.
 
 ## 10. Screen inventory
@@ -773,10 +775,137 @@ requirement stays reachable; record such changes here.
 | Settings | Settings home, Account info, Change password, Privacy, Notification preferences, Language, Blocked users, Help and support, Send feedback, Privacy policy, Terms of use, Delete account | §25 |
 | Safety | Report dialog, Block confirmation | §27 |
 
-*(P1-03: add the actual route path for every screen.)*
+### 10.1 Route map (P1-03)
 
-**Development-only route (P1-02):** `/dev/gallery` (`app/dev/gallery.tsx`) is the component
-gallery of section 9.7. It is not a product screen: in production builds it redirects to `/`.
+Route files in `mobile/app/` are thin: each re-exports (or wraps) a screen from
+`mobile/src/features/<feature>/`. Folder names in parentheses are route groups and never appear
+in a URL. `mobile/src/lib/routes.ts` holds every path as a typed builder; the route-map test
+(`src/features/shell/route-map.test.tsx`) opens every path below. Deep links use the scheme
+`gezgin://` plus the path (`gezgin://place/<placeId>`). A signed-out user opening a signed-in
+link lands on Intro; a signed-in user opening an auth link lands on Home.
+
+**Signed out** (`app/(auth)/`, Stack, header hidden on Intro):
+
+| Screen | Path | File | Feature screen |
+|---|---|---|---|
+| Intro | `/intro` | `(auth)/intro.tsx` | `auth/intro-screen` |
+| Sign in | `/sign-in` | `(auth)/sign-in.tsx` | `auth/auth-screens` |
+| Register | `/register` | `(auth)/register.tsx` | `auth/auth-screens` |
+| Verify email | `/verify-email` | `(auth)/verify-email.tsx` | `auth/auth-screens` |
+| Forgot password | `/forgot-password` | `(auth)/forgot-password.tsx` | `auth/auth-screens` |
+| Reset password | `/reset-password` (token in the query) | `(auth)/reset-password.tsx` | `auth/auth-screens` |
+
+**Tabs** (`app/(app)/(tabs)/`, JavaScript `Tabs` with the `TabBar` component):
+
+| Screen | Path | File | Feature screen |
+|---|---|---|---|
+| Home feed | `/` | `(tabs)/index.tsx` | `feed/home-screen` (wordmark, notification bell, Challenges entry) |
+| Explore | `/explore` | `(tabs)/explore.tsx` | `explore/explore-screen` |
+| Check-in (action) | `/check-in` redirects to `/new-check-in`; the bar opens the flow directly | `(tabs)/check-in.tsx` | none (action) |
+| Leaderboard | `/leaderboard` | `(tabs)/leaderboard.tsx` | `leaderboard/leaderboard-screen` |
+| Profile (own: Overview, Check-ins) | `/profile` | `(tabs)/profile.tsx` | `profile/profile-screen` |
+
+**Check-in** (modal stack `app/(app)/new-check-in/`, layout `checkin/check-in-flow-layout`; the
+close button dismisses the whole modal):
+
+| Screen | Path | File |
+|---|---|---|
+| Nearby places and search | `/new-check-in` | `new-check-in/index.tsx` |
+| Compose | `/new-check-in/compose?placeId=` | `new-check-in/compose.tsx` |
+| Result and celebration | `/new-check-in/result?checkInId=` | `new-check-in/result.tsx` |
+| Check-in detail with comments | `/check-in/[checkInId]` | `check-in/[checkInId]/index.tsx` |
+| Edit check-in | `/check-in/[checkInId]/edit` | `check-in/[checkInId]/edit.tsx` |
+| Likers | `/check-in/[checkInId]/likers` | `check-in/[checkInId]/likers.tsx` |
+| Photo viewer | `/check-in/[checkInId]/photos` | `check-in/[checkInId]/photos.tsx` |
+
+**Places**
+
+| Screen | Path | File |
+|---|---|---|
+| Place detail | `/place/[placeId]` | `place/[placeId].tsx` |
+| City page | `/city/[cityCode]` | `city/[cityCode].tsx` |
+| Search results (users, places, cities) | `/search?q=` | `search.tsx` |
+
+**Profile**
+
+| Screen | Path | File |
+|---|---|---|
+| Profile of another user | `/user/[userId]` | `user/[userId]/index.tsx` |
+| Edit profile | `/profile/edit` | `profile/edit.tsx` |
+| Hometown picker | `/profile/hometown` | `profile/hometown.tsx` |
+| Followers | `/user/[userId]/followers` | `user/[userId]/followers.tsx` |
+| Following | `/user/[userId]/following` | `user/[userId]/following.tsx` |
+| Follow requests | `/follow-requests` | `follow-requests.tsx` |
+| Visit map | `/user/[userId]/map` | `user/[userId]/map.tsx` |
+| Statistics | `/user/[userId]/statistics` | `user/[userId]/statistics.tsx` |
+
+**Gamification and notifications**
+
+| Screen | Path | File |
+|---|---|---|
+| Badge collection | `/badges` | `badges.tsx` |
+| Badge detail | `/badge/[badgeId]` | `badge/[badgeId].tsx` |
+| Challenges (Active, Completed, Past in-screen tabs) | `/challenges` | `challenges.tsx` |
+| Leaderboard filters (modal) | `/leaderboard-filters` | `leaderboard-filters.tsx` |
+| Notification center | `/notifications` | `notifications.tsx` |
+
+**Settings** (files under `app/(app)/settings/`)
+
+| Screen | Path |
+|---|---|
+| Settings home | `/settings` (`index.tsx`) |
+| Account info | `/settings/account` |
+| Change password | `/settings/password` |
+| Privacy | `/settings/privacy` |
+| Notification preferences | `/settings/notifications` |
+| Language | `/settings/language` |
+| Blocked users | `/settings/blocked-users` |
+| Help and support | `/settings/help` |
+| Send feedback | `/settings/feedback` |
+| Privacy policy | `/settings/privacy-policy` |
+| Terms of use | `/settings/terms` |
+| Delete account | `/settings/delete-account` |
+
+**Safety** (modal routes in `app/(app)/`, closed with the header close button)
+
+| Screen | Path | File |
+|---|---|---|
+| Report dialog | `/report?targetType=&targetId=` | `report.tsx` |
+| Block confirmation | `/block/[userId]` | `block/[userId].tsx` |
+
+Decisions recorded here:
+
+- **Tabs.** JavaScript `Tabs` with a custom `tabBar`, not native tabs: native tab bars cannot
+  render a raised center action with the accent disc and `surface` ring on both platforms. The
+  center slot is an action: it pushes `/new-check-in` and is never a selected tab.
+- **Report and Block** are modal routes (deep-linkable, testable, one close behavior), opened
+  from the more menu (`ActionSheet`) of another user's profile and of a check-in. Their bodies
+  (reasons, confirmation `Dialog`) arrive with the safety task.
+- **Merged or split.** Profile Overview and Check-ins are in-screen `Tabs` of one route; the
+  Challenges Active, Completed and Past views are in-screen `Tabs` of one route. Visit map,
+  Statistics, Followers and Following are user-scoped (`/user/[userId]/...`) so they can show
+  any visible profile; the own-profile entries pass the session user id.
+- **Entry points.** Routes that show one entity (place, city, check-in, badge, user, Compose,
+  Result) have no in-app link yet because no data exists to link from; the feature tasks add
+  their entry points. They are reachable by deep link today.
+- **Auth gate.** `Stack.Protected` in the root layout: `(auth)` exists only while the session is
+  `signedOut`, `(app)` only while `signedIn`; `loading` renders nothing and the splash screen
+  stays. The session store is `features/auth/session-store` (`useSession()` with `signIn` and
+  `signOut`); its source is a stub until P2-03. In development only, Intro offers "Continue as
+  test user".
+- **Headers.** Pushed screens use the native stack header styled from tokens (canvas background,
+  `title3` display title, `primary` back chevron); tab screens draw `ScreenHeader` themselves.
+- **Placeholder bodies.** Every screen whose feature has not landed shows an `EmptyState` with a
+  truthful description (`screens.<id>` in the locale files) through `PlaceholderScreen`; the
+  owning feature task replaces the body and keeps the route file.
+
+**Development-only routes** (`Stack.Protected guard={__DEV__}`; the route files also redirect to
+`/` when `__DEV__` is false):
+
+| Route | File | Purpose |
+|---|---|---|
+| `/dev/gallery` | `app/dev/gallery.tsx` | Component gallery of section 9.7 |
+| `/dev/status` | `app/dev/status.tsx` | Sample server status screen (`ping` query) |
 
 ## 11. Badge artwork system
 

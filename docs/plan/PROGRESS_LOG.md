@@ -104,3 +104,12 @@
 - Decisions: D-043 · Human to-do: none
 - Device QA: 12 items added to HANDOFF §4 (gallery walkthrough, keyboard, press feedback, Dialog, sheets, Toast, Skeleton and reduce motion, large fonts, Switch, no-shadow Android, photos, sunlight).
 - Follow-ups: STATE rows P1-04 (toast over `Modal`, connectivity for `OfflineBanner`, Reanimated) and P6-03 (sheet swipe-to-dismiss, gallery unreachable in production).
+
+## 2026-11-28 22:58 — P1-03 — DONE
+- Owner: mobile-dev · Fix rounds: 0 · Review: none
+- Summary: Route groups `(auth)` (Intro, Sign in, Register, Verify email, Forgot and Reset password) and `(app)` with `(tabs)` (Home, Explore, Check-in action, Leaderboard, Profile) and every pushed or modal screen of DESIGN_SYSTEM §10 — 6 signed-out and 43 signed-in paths, typed builders in `src/lib/routes.ts`, deep links through `gezgin://`. Custom `TabBar` with the dominant center action opening the `/new-check-in` modal flow; `ScreenHeader`; Home bell to the Notification center; Challenges reachable from Home and Profile; settings home reaches all 11 settings screens. Auth gate with `Stack.Protected` over a Zustand session store (`useSession()`, `SessionSource` stub for P2-03). Placeholder screens use real components with truthful empty states. The `ping` sample moved to the development-only `/dev/status`. DESIGN_SYSTEM §10.1 lists every route path and file.
+- Key paths: `mobile/app/(auth)/`, `mobile/app/(app)/`, `mobile/src/features/*`, `mobile/src/lib/routes.ts`, `mobile/src/ui/components/tab-bar.tsx`, DESIGN_SYSTEM §10.1
+- Verification (Coordinator run): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (22 suites, 405 tests; codegen OK; i18n 177 keys each; expo-doctor 20/20; bundles). No style-guard disables; the §10 task note is replaced by the route map.
+- Decisions: D-044 · Human to-do: none
+- Device QA: 10 items added to HANDOFF §4 (tab bar and center disc, icons, modal presentation, Android back, cold-start redirect, deep links, native header, Home header, Profile tabs, Explore search key).
+- Follow-ups: STATE row P2-03 (replace the stub session source).

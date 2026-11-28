@@ -83,6 +83,18 @@ the list above.)*
 - [ ] Avatar and CoverImage with real photos once screens use them: loading, failed state and the title scrim.
 - [ ] Sunlight legibility of helper text, placeholders and the soft Tag colors.
 
+**P1-03 — Navigation shell and route map**
+- [ ] Tab bar: the check-in disc rises above the bar with its `surface` ring; the whole disc is tappable on Android (including the raised part); labels are not clipped at the largest font size; the bar clears the home indicator and gesture bar.
+- [ ] All MaterialCommunityIcons glyphs used for tabs, settings rows and the intro render (names are type-checked, rendering is unseen).
+- [ ] Modals (`new-check-in`, `report`, `block`, `leaderboard-filters`): iOS presents them as sheets that close with a swipe down; Android shows them full screen and the back button closes them; the flow's close button dismisses the whole flow from every step.
+- [ ] Android back: from a tab, to the previous tab or out of the app sensibly; from a pushed screen, back to where it came from; on Intro, exits the app.
+- [ ] Cold start shows no flash of the wrong area (the splash holds until the session is known); signing in and out switches areas cleanly with no back-stack leak.
+- [ ] Deep links `gezgin://place/abc`, `gezgin://settings/privacy`, `gezgin://reset-password?token=x` open the right screens when signed in; signed out they land on Intro.
+- [ ] Native header: display-font title, `primary` back chevron on the canvas background; acceptable back label on Android.
+- [ ] Home header: wordmark and bell layout (and later the unread badge position over the bell).
+- [ ] Profile: the Overview/Check-ins tabs and the entry cards; the user-menu ActionSheet sits correctly over the native header.
+- [ ] Explore: the search field's submit key opens the search results.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

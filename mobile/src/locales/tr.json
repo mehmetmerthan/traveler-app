@@ -40,5 +40,264 @@
     "tab": "{{label}}, {{count}}",
     "avatar": "{{name}}, profil fotoğrafı",
     "imageFailed": "Görsel yüklenemedi"
+  },
+  "nav": {
+    "home": "Ana sayfa",
+    "explore": "Keşfet",
+    "checkIn": "Check-in yap",
+    "leaderboard": "Liderlik",
+    "profile": "Profil",
+    "close": "Kapat"
+  },
+  "shell": {
+    "notifications": "Bildirimler",
+    "notificationsUnread": "Bildirimler, {{count}} okunmamış",
+    "challenges": "Meydan okumalar",
+    "challengesHint": "Meydan okumalara katıl, ödüller kazan",
+    "searchPlaceholder": "Mekan, şehir ve kişi ara",
+    "filters": "Filtreler",
+    "settings": "Ayarlar",
+    "tabOverview": "Genel bakış",
+    "tabCheckIns": "Check-in'ler",
+    "badges": "Rozetler",
+    "visitMap": "Ziyaret haritası",
+    "statistics": "İstatistikler",
+    "followers": "Takipçiler",
+    "following": "Takip edilenler",
+    "followRequests": "Takip istekleri",
+    "editProfile": "Profili düzenle",
+    "hometown": "Memleket",
+    "moreActions": "Diğer işlemler",
+    "report": "Bildir",
+    "block": "Engelle",
+    "cancel": "Vazgeç",
+    "discoverPlaces": "Mekanları keşfet",
+    "signOut": "Çıkış yap"
+  },
+  "settingsGroups": {
+    "you": "Hesabın",
+    "app": "Uygulama",
+    "about": "Hakkında",
+    "danger": "Tehlikeli bölge"
+  },
+  "intro": {
+    "title": "Check-in yap. Yerleri topla.",
+    "body": "Gittiğin yerleri işaretle, arkadaşlarınla paylaş ve yol boyunca rozetler kazan.",
+    "signIn": "Giriş yap",
+    "register": "Hesap oluştur",
+    "devSignIn": "Test kullanıcısı olarak devam et (geliştirme)"
+  },
+  "authLinks": {
+    "toRegister": "Hesap oluştur",
+    "toSignIn": "Zaten hesabım var",
+    "toForgot": "Şifremi unuttum",
+    "toVerify": "E-postanı doğrula"
+  },
+  "screens": {
+    "signIn": {
+      "title": "Giriş yap",
+      "body": "E-posta ve şifreyle giriş burada olacak."
+    },
+    "register": {
+      "title": "Hesap oluştur",
+      "body": "Hesap oluşturma burada olacak."
+    },
+    "verifyEmail": {
+      "title": "E-postanı doğrula",
+      "body": "Doğrulama kodunu gireceğin ekran burada olacak."
+    },
+    "forgotPassword": {
+      "title": "Şifremi unuttum",
+      "body": "Şifre sıfırlama bağlantısı isteme burada olacak."
+    },
+    "resetPassword": {
+      "title": "Şifreyi sıfırla",
+      "body": "Yeni şifre belirleme burada olacak."
+    },
+    "home": {
+      "title": "Akışın yolda",
+      "body": "Takip ettiklerinin check-in'leri burada görünecek."
+    },
+    "explore": {
+      "title": "Keşfet",
+      "body": "Mekanları, şehirleri ve insanları ara; yakındaki popüler yerleri gör."
+    },
+    "leaderboard": {
+      "title": "Liderlik",
+      "body": "Gezginlerin puana göre sıralaması burada görünecek."
+    },
+    "profileOverview": {
+      "title": "Henüz profil yok",
+      "body": "İstatistiklerin ve rozetlerin burada görünecek."
+    },
+    "profileCheckIns": {
+      "title": "Henüz check-in yok",
+      "body": "Check-in'lerin burada, en yeniden eskiye görünecek."
+    },
+    "nearby": {
+      "title": "Check-in yap",
+      "body": "Yakınındaki mekanlar ve mekan araması burada görünecek."
+    },
+    "compose": {
+      "title": "Yeni check-in",
+      "body": "Check-in'ini paylaşmadan önce not ve fotoğraf ekleyeceksin."
+    },
+    "result": {
+      "title": "Check-in paylaşıldı",
+      "body": "Kazandığın puanlar ve yeni rozetler burada görünecek."
+    },
+    "checkInDetail": {
+      "title": "Check-in",
+      "body": "Check-in, fotoğrafları ve yorumlar burada görünecek."
+    },
+    "checkInEdit": {
+      "title": "Check-in'i düzenle",
+      "body": "Notunu ve fotoğraflarını değiştirme burada olacak."
+    },
+    "likers": {
+      "title": "Beğenenler",
+      "body": "Bu check-in'i beğenen kişiler burada görünecek."
+    },
+    "photoViewer": {
+      "title": "Fotoğraflar",
+      "body": "Check-in fotoğrafları burada tam ekran açılacak."
+    },
+    "place": {
+      "title": "Mekan",
+      "body": "Bu mekanın ayrıntıları, son check-in'leri ve haritası burada görünecek."
+    },
+    "city": {
+      "title": "Şehir",
+      "body": "Bu şehirdeki mekanlar, popüler yerler ve ziyaretlerin burada görünecek."
+    },
+    "search": {
+      "title": "Arama sonuçları",
+      "body": "Eşleşen kişiler, mekanlar ve şehirler burada görünecek."
+    },
+    "user": {
+      "title": "Profil",
+      "body": "Bu gezginin profili ve check-in'leri burada görünecek."
+    },
+    "editProfile": {
+      "title": "Profili düzenle",
+      "body": "Adını, fotoğrafını ve biyografini değiştirme burada olacak."
+    },
+    "hometown": {
+      "title": "Memleket",
+      "body": "Memleketini seçme burada olacak."
+    },
+    "followers": {
+      "title": "Takipçiler",
+      "body": "Bu gezgini takip edenler burada görünecek."
+    },
+    "following": {
+      "title": "Takip edilenler",
+      "body": "Bu gezginin takip ettikleri burada görünecek."
+    },
+    "followRequests": {
+      "title": "Takip istekleri",
+      "body": "Gizli hesabını takip etme istekleri burada görünecek."
+    },
+    "visitMap": {
+      "title": "Ziyaret haritası",
+      "body": "Ziyaret edilen yerlerin haritası burada görünecek."
+    },
+    "statistics": {
+      "title": "İstatistikler",
+      "body": "Seyahat sayıları ve eğilimler burada görünecek."
+    },
+    "badges": {
+      "title": "Rozetler",
+      "body": "Kazandığın ve kilitli rozetlerin burada görünecek."
+    },
+    "badge": {
+      "title": "Rozet",
+      "body": "Bu rozetin nasıl kazanıldığı ve ilerlemen burada görünecek."
+    },
+    "challenges": {
+      "title": "Meydan okumalar",
+      "body": "Katılabileceğin meydan okumalar burada görünecek."
+    },
+    "challengesActive": {
+      "title": "Aktif meydan okuma yok",
+      "body": "Katıldığın meydan okumalar burada görünecek."
+    },
+    "challengesCompleted": {
+      "title": "Henüz tamamlanan yok",
+      "body": "Tamamladığın meydan okumalar burada görünecek."
+    },
+    "challengesPast": {
+      "title": "Geçmiş meydan okuma yok",
+      "body": "Sona ermiş meydan okumalar burada görünecek."
+    },
+    "leaderboardFilters": {
+      "title": "Liderlik filtreleri",
+      "body": "Dönemi ve kimlerle kıyaslanacağını seçme burada olacak."
+    },
+    "notifications": {
+      "title": "Bildirimler",
+      "body": "Beğeniler, yorumlar, takipler ve rozetler burada görünecek."
+    },
+    "settings": {
+      "title": "Ayarlar",
+      "body": "Hesap, gizlilik, bildirimler ve daha fazlası."
+    },
+    "settingsAccount": {
+      "title": "Hesap bilgileri",
+      "body": "E-postan ve hesap bilgilerin burada görünecek."
+    },
+    "settingsPassword": {
+      "title": "Şifreyi değiştir",
+      "body": "Şifreni değiştirme burada olacak."
+    },
+    "settingsPrivacy": {
+      "title": "Gizlilik",
+      "body": "Profilini ve check-in'lerini kimin görebileceğini seçme burada olacak."
+    },
+    "settingsNotifications": {
+      "title": "Bildirim tercihleri",
+      "body": "Hangi bildirimleri alacağını seçme burada olacak."
+    },
+    "settingsLanguage": {
+      "title": "Dil",
+      "body": "Uygulama dilini seçme burada olacak."
+    },
+    "settingsBlocked": {
+      "title": "Engellenen kullanıcılar",
+      "body": "Engellediğin kişiler burada görünecek."
+    },
+    "settingsHelp": {
+      "title": "Yardım ve destek",
+      "body": "Sık sorulan sorular ve bize ulaşma yolları burada olacak."
+    },
+    "settingsFeedback": {
+      "title": "Geri bildirim gönder",
+      "body": "Fikirlerini ve sorunlarını bize iletme burada olacak."
+    },
+    "settingsPrivacyPolicy": {
+      "title": "Gizlilik politikası",
+      "body": "Gizlilik politikası burada görünecek."
+    },
+    "settingsTerms": {
+      "title": "Kullanım koşulları",
+      "body": "Kullanım koşulları burada görünecek."
+    },
+    "settingsDeleteAccount": {
+      "title": "Hesabı sil",
+      "body": "Hesabını ve verilerini silme burada olacak."
+    },
+    "report": {
+      "title": "Bildir",
+      "body": "Bir neden seçip bildirim gönderme burada olacak."
+    },
+    "block": {
+      "title": "Kullanıcıyı engelle",
+      "body": "Bu kişiyi engellemeyi onaylama burada olacak."
+    }
+  },
+  "challenges": {
+    "active": "Aktif",
+    "completed": "Tamamlanan",
+    "past": "Geçmiş"
   }
 }

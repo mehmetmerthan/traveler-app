@@ -40,5 +40,264 @@
     "tab": "{{label}}, {{count}}",
     "avatar": "{{name}}, profile photo",
     "imageFailed": "Image could not be loaded"
+  },
+  "nav": {
+    "home": "Home",
+    "explore": "Explore",
+    "checkIn": "Check in",
+    "leaderboard": "Leaderboard",
+    "profile": "Profile",
+    "close": "Close"
+  },
+  "shell": {
+    "notifications": "Notifications",
+    "notificationsUnread": "Notifications, {{count}} unread",
+    "challenges": "Challenges",
+    "challengesHint": "Join challenges and earn rewards",
+    "searchPlaceholder": "Search places, cities and people",
+    "filters": "Filters",
+    "settings": "Settings",
+    "tabOverview": "Overview",
+    "tabCheckIns": "Check-ins",
+    "badges": "Badges",
+    "visitMap": "Visit map",
+    "statistics": "Statistics",
+    "followers": "Followers",
+    "following": "Following",
+    "followRequests": "Follow requests",
+    "editProfile": "Edit profile",
+    "hometown": "Hometown",
+    "moreActions": "More actions",
+    "report": "Report",
+    "block": "Block",
+    "cancel": "Cancel",
+    "discoverPlaces": "Discover places",
+    "signOut": "Sign out"
+  },
+  "settingsGroups": {
+    "you": "Your account",
+    "app": "App",
+    "about": "About",
+    "danger": "Danger zone"
+  },
+  "intro": {
+    "title": "Check in. Collect places.",
+    "body": "Mark the places you visit, share them with friends and earn badges along the way.",
+    "signIn": "Sign in",
+    "register": "Create account",
+    "devSignIn": "Continue as test user (dev)"
+  },
+  "authLinks": {
+    "toRegister": "Create an account",
+    "toSignIn": "I already have an account",
+    "toForgot": "Forgot password",
+    "toVerify": "Verify your email"
+  },
+  "screens": {
+    "signIn": {
+      "title": "Sign in",
+      "body": "Email and password sign-in will be here."
+    },
+    "register": {
+      "title": "Create account",
+      "body": "Account creation will be here."
+    },
+    "verifyEmail": {
+      "title": "Verify your email",
+      "body": "Entering your verification code will be here."
+    },
+    "forgotPassword": {
+      "title": "Forgot password",
+      "body": "Requesting a password reset link will be here."
+    },
+    "resetPassword": {
+      "title": "Reset password",
+      "body": "Choosing a new password will be here."
+    },
+    "home": {
+      "title": "Your feed is on its way",
+      "body": "Check-ins from people you follow will appear here."
+    },
+    "explore": {
+      "title": "Explore",
+      "body": "Search places, cities and people, and see what is popular nearby."
+    },
+    "leaderboard": {
+      "title": "Leaderboard",
+      "body": "Rankings of travelers by points will appear here."
+    },
+    "profileOverview": {
+      "title": "No profile yet",
+      "body": "Your stats and badges will appear here."
+    },
+    "profileCheckIns": {
+      "title": "No check-ins yet",
+      "body": "Your check-ins will appear here, newest first."
+    },
+    "nearby": {
+      "title": "Check in",
+      "body": "Places near you and place search will appear here."
+    },
+    "compose": {
+      "title": "New check-in",
+      "body": "Add a note and photos before you share your check-in."
+    },
+    "result": {
+      "title": "Check-in shared",
+      "body": "Your points and any new badges will appear here."
+    },
+    "checkInDetail": {
+      "title": "Check-in",
+      "body": "The check-in, its photos and comments will appear here."
+    },
+    "checkInEdit": {
+      "title": "Edit check-in",
+      "body": "Changing your note and photos will be here."
+    },
+    "likers": {
+      "title": "Likes",
+      "body": "People who liked this check-in will appear here."
+    },
+    "photoViewer": {
+      "title": "Photos",
+      "body": "Check-in photos will open full screen here."
+    },
+    "place": {
+      "title": "Place",
+      "body": "Details, recent check-ins and a map of this place will appear here."
+    },
+    "city": {
+      "title": "City",
+      "body": "Places, popular spots and your visits in this city will appear here."
+    },
+    "search": {
+      "title": "Search results",
+      "body": "Matching people, places and cities will appear here."
+    },
+    "user": {
+      "title": "Profile",
+      "body": "This traveler's profile and check-ins will appear here."
+    },
+    "editProfile": {
+      "title": "Edit profile",
+      "body": "Changing your name, photo and bio will be here."
+    },
+    "hometown": {
+      "title": "Hometown",
+      "body": "Choosing your hometown will be here."
+    },
+    "followers": {
+      "title": "Followers",
+      "body": "People who follow this traveler will appear here."
+    },
+    "following": {
+      "title": "Following",
+      "body": "People this traveler follows will appear here."
+    },
+    "followRequests": {
+      "title": "Follow requests",
+      "body": "Requests to follow your private account will appear here."
+    },
+    "visitMap": {
+      "title": "Visit map",
+      "body": "A map of the places visited will appear here."
+    },
+    "statistics": {
+      "title": "Statistics",
+      "body": "Travel numbers and trends will appear here."
+    },
+    "badges": {
+      "title": "Badges",
+      "body": "Your badge collection, earned and locked, will appear here."
+    },
+    "badge": {
+      "title": "Badge",
+      "body": "How to earn this badge and your progress will appear here."
+    },
+    "challenges": {
+      "title": "Challenges",
+      "body": "Challenges you can join will appear here."
+    },
+    "challengesActive": {
+      "title": "No active challenges",
+      "body": "Challenges you have joined will appear here."
+    },
+    "challengesCompleted": {
+      "title": "Nothing completed yet",
+      "body": "Challenges you finish will appear here."
+    },
+    "challengesPast": {
+      "title": "No past challenges",
+      "body": "Challenges that have ended will appear here."
+    },
+    "leaderboardFilters": {
+      "title": "Leaderboard filters",
+      "body": "Choosing the period and who to compare with will be here."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "body": "Likes, comments, follows and badges will appear here."
+    },
+    "settings": {
+      "title": "Settings",
+      "body": "Account, privacy, notifications and more."
+    },
+    "settingsAccount": {
+      "title": "Account info",
+      "body": "Your email and account details will appear here."
+    },
+    "settingsPassword": {
+      "title": "Change password",
+      "body": "Changing your password will be here."
+    },
+    "settingsPrivacy": {
+      "title": "Privacy",
+      "body": "Choosing who can see your profile and check-ins will be here."
+    },
+    "settingsNotifications": {
+      "title": "Notification preferences",
+      "body": "Choosing which notifications you get will be here."
+    },
+    "settingsLanguage": {
+      "title": "Language",
+      "body": "Choosing the app language will be here."
+    },
+    "settingsBlocked": {
+      "title": "Blocked users",
+      "body": "People you have blocked will appear here."
+    },
+    "settingsHelp": {
+      "title": "Help and support",
+      "body": "Answers to common questions and ways to reach us will be here."
+    },
+    "settingsFeedback": {
+      "title": "Send feedback",
+      "body": "Sending us your ideas and problems will be here."
+    },
+    "settingsPrivacyPolicy": {
+      "title": "Privacy policy",
+      "body": "The privacy policy will appear here."
+    },
+    "settingsTerms": {
+      "title": "Terms of use",
+      "body": "The terms of use will appear here."
+    },
+    "settingsDeleteAccount": {
+      "title": "Delete account",
+      "body": "Deleting your account and data will be here."
+    },
+    "report": {
+      "title": "Report",
+      "body": "Choosing a reason and sending a report will be here."
+    },
+    "block": {
+      "title": "Block user",
+      "body": "Confirming that you want to block this person will be here."
+    }
+  },
+  "challenges": {
+    "active": "Active",
+    "completed": "Completed",
+    "past": "Past"
   }
 }
