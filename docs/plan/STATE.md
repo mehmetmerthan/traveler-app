@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P0 — Bootstrap
-- **Next task:** P0-03
+- **Next task:** P0-04
 - **In flight:** none
 - **Notes:** Stack pinned (P0-02): Spring Boot 4.2.0 on Java 25, Gradle 9.9.3, PostgreSQL 18.7, Expo SDK 58. No application code yet.
-- **Last updated:** 2026-11-28 18:36 by the Coordinator
+- **Last updated:** 2026-11-28 18:42 by the Coordinator
 
 ## Tasks
 
@@ -23,7 +23,7 @@
 |---|---|---|---|---|---|
 | P0-01 | Repository bootstrap | coordinator | DONE | 2026-11-28 18:22 | Toolchain verified; no jq and no global Gradle (not needed) |
 | P0-02 | Stack confirmation and version pinning | coordinator | DONE | 2026-11-28 18:36 | Versions pinned in ARCHITECTURE §2, sources in §9; D-019 to D-032 |
-| P0-03 | Local infrastructure | backend-dev | TODO | — | |
+| P0-03 | Local infrastructure | backend-dev | DONE | 2026-11-28 18:42 | Compose stack, dev-up/dev-down, docs/ops/LOCAL_DEV.md |
 | P0-04 | Backend skeleton | backend-dev | TODO | — | |
 | P0-05 | Mobile skeleton | mobile-dev | TODO | — | |
 | P0-06 | Verification scripts and command reference | coordinator | TODO | — | |

@@ -1,0 +1,44 @@
+# Gezgin local development stack: PostgreSQL + Mailpit (development mail catcher).
+# Start with `bash scripts/dev-up.sh`. All values come from infra/.env (see .env.example).
+name: gezgin
+
+services:
+  postgres:
+    image: postgres:18.7-trixie
+    container_name: gezgin-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-gezgin}
+      POSTGRES_USER: ${POSTGRES_USER:-gezgin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infra/.env}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-55432}:5432"
+    volumes:
+      # PostgreSQL 18+ keeps data in /var/lib/postgresql/18/docker, so mount the parent.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    container_name: gezgin-mailpit
+    restart: unless-stopped
+    environment:
+      # No persistence: messages live in memory and vanish when the container is recreated.
+      MP_MAX_MESSAGES: "500"
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_HOST_PORT:-51025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_HOST_PORT:-58025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 3s
+
+volumes:
+  postgres-data:

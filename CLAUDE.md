@@ -78,8 +78,8 @@ Repository layout: `backend/` (Spring Boot), `mobile/` (Expo), `infra/` (Docker 
 | Purpose | Command |
 |---|---|
 | Progress summary | `bash scripts/status.sh` |
-| Start local services | TBD (P0-03) |
-| Stop local services | TBD (P0-03) |
+| Start local services | `bash scripts/dev-up.sh` (PostgreSQL on 127.0.0.1:55432, Mailpit SMTP 51025, UI/API 58025) |
+| Stop local services | `bash scripts/dev-down.sh` (add `--reset` to delete the database volume) |
 | Backend gate | TBD (P0-06) |
 | Mobile gate | TBD (P0-06) |
 | Full gate | TBD (P0-06) |

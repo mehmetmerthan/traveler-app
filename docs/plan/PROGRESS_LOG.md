@@ -39,3 +39,11 @@
 - Verification: no "TBD" left in ARCHITECTURE.md; every version cites its source in §9; no AWS dependency; ARCHITECTURE §7 keeps a local adapter for every external service.
 - Decisions: D-019 to D-032 · Human to-do: none
 - Follow-ups: P0-04 must confirm Testcontainers 2.0.5 works with Docker Engine 29.9.2 on this machine (TESTING §1.1 fallback otherwise). The PostgreSQL 18 image keeps data under `/var/lib/postgresql/18/docker` (volume mounted at `/var/lib/postgresql`), noted in ARCHITECTURE §2.3 for P0-03.
+
+## 2026-11-28 18:42 — P0-03 — DONE
+- Owner: backend-dev · Fix rounds: 0 · Review: none
+- Summary: Docker Compose stack in `infra/` (project `gezgin`): PostgreSQL `postgres:18.7-trixie` with the named volume at `/var/lib/postgresql` and a `pg_isready` health check; Mailpit `axllent/mailpit:v1.34.0` in memory with a `readyz` health check; host ports on 127.0.0.1 only (55432, 51025, 58025). `infra/.env.example` holds local-only defaults; the real `infra/.env` is git-ignored and created by the scripts. `scripts/dev-up.sh` waits for health and prints `docker compose ps`; `scripts/dev-down.sh` stops, `--reset` also removes the volume. Guide in `docs/ops/LOCAL_DEV.md`.
+- Key paths: `infra/docker-compose.yml`, `infra/.env.example`, `scripts/dev-up.sh`, `scripts/dev-down.sh`, `docs/ops/LOCAL_DEV.md`
+- Verification (Coordinator run): dev-up ended with both services `(healthy)`; `psql` in the container returned `PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5)`; Mailpit API `/api/v1/info` answered v1.34.0; dev-down removed everything (0 containers running); `git check-ignore` confirms `infra/.env` is ignored. The worker also verified that `--reset` yields an empty database on the next start.
+- Decisions: D-033 · Human to-do: none
+- Follow-ups: `infra/.gitkeep` remains (harmless; the worker's `rm` was blocked by its sandbox and the Coordinator did not delete it on the worker's behalf). CLAUDE.md "Start/Stop local services" rows filled.

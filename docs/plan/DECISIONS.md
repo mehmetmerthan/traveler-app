@@ -276,3 +276,11 @@ owner accepted without comment; the Coordinator may supersede them with a good r
 - Decision: TypeScript ~6.0.3 and `@types/react` ~19.3.0 (as in the SDK 58 default template); ESLint 9.39.5 with `eslint-config-expo` ~58.0.4 (its `eslint-plugin-react` and `eslint-plugin-import` dependencies support ESLint only up to 9); Prettier 3.10.1 with `eslint-config-prettier`; Jest 30.5.2 with `jest-expo` ~58.0.16; React Native Testing Library 14.1.0 with its required peer `test-renderer` 1.3.1, installed with `npx expo install` as in the Expo unit-testing guide.
 - Alternatives: Adopt TypeScript 7 and ESLint 10 now (untested with the Expo SDK 58 lint and type tooling).
 - Consequences: Revisit with the next Expo SDK upgrade.
+
+## D-033 — Local stack conventions
+- Date: 2026-11-28 · By: coordinator (proposed by backend-dev) · Task: P0-03
+- Status: ACTIVE
+- Context: The Compose stack needed ports, naming and data-lifetime rules.
+- Decision: Compose project `gezgin` with fixed container names `gezgin-postgres` and `gezgin-mailpit`; host ports bound to 127.0.0.1 only: PostgreSQL 55432, Mailpit SMTP 51025, Mailpit UI and API 58025 (all overridable in `infra/.env`). Mailpit keeps mail in memory only. The database lives in the named volume `postgres-data`; `bash scripts/dev-down.sh --reset` is the one way to wipe it. Both scripts create `infra/.env` from `infra/.env.example` when it is missing.
+- Alternatives: Default ports (clash with services already on a developer machine); generated container names (less readable in scripts and docs); persistent Mailpit storage (no value for tests or the smoke).
+- Consequences: A second checkout of the repository on the same machine would clash on container names and ports unless `infra/.env` and the names are changed. Changing database credentials in `infra/.env` has no effect on an existing volume until it is reset.
