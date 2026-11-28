@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(bash scripts/*)",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(./gradlew *)",
+      "Bash(docker compose *)",
+      "Bash(npm ci *)",
+      "Bash(npm run *)",
+      "Bash(npm test *)"
+    ],
+    "deny": [
+      "Bash(git push *)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Bash(git rebase *)",
+      "Bash(git commit --amend *)",
+      "Bash(eas *)",
+      "Bash(npx eas *)",
+      "Bash(npx eas-cli *)",
+      "PowerShell(git push *)",
+      "PowerShell(git reset --hard *)",
+      "PowerShell(git clean *)",
+      "PowerShell(git rebase *)",
+      "PowerShell(git commit --amend *)",
+      "PowerShell(eas *)",
+      "PowerShell(npx eas *)",
+      "PowerShell(npx eas-cli *)"
+    ]
+  }
+}

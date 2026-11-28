@@ -1,0 +1,113 @@
+# Data Model
+
+> **Status: BASELINE → LIVING.** This is the logical model the schema must express. Table and
+> column names are suggestions; the invariants are binding. The backend developer owns the
+> physical schema (Flyway migrations) and keeps this file in sync with it. Structural
+> deviations need a DECISIONS entry.
+
+Conventions: UUID primary keys; `created_at` / `updated_at` as UTC instants; soft delete only
+where stated; foreign keys with explicit `ON DELETE` behavior; unique constraints are the
+enforcement mechanism for idempotency (BR-22).
+
+The "PRD name" column maps to the model names in PRD §28 (DATA-2).
+
+---
+
+## 1. Identity and profile
+
+| Entity | PRD name | Key fields | Invariants |
+|---|---|---|---|
+| `user_account` | User | id, email, username, password_hash, role, email_verified_at, suspended_at, created_at | email unique (case-insensitive); username unique (case-insensitive) |
+| `user_profile` | User | user_id (PK, FK), first_name, last_name, bio, avatar_media_id, cover_media_id, is_private, hometown_province_code, language | exactly one per account, created in the same transaction (BR-16.5) |
+| `user_stats` | User | user_id (PK), total_points, points_last_changed_at, checkin_count, unique_place_count, city_count, country_count, badge_count, follower_count, following_count, challenge_completed_count | one per account; all start at 0 (AUTH-6) |
+| `social_link` | SocialLink | id, user_id, platform, url | unique (user, platform) |
+| `verification_code` | — | id, user_id, purpose (EMAIL_VERIFY, PASSWORD_RESET), code_hash, expires_at, attempts, consumed_at, last_sent_at | one active code per (user, purpose) |
+| `user_session` | — | id, user_id, refresh_token_hash, family_id, device_label, push_token, platform, created_at, last_used_at, revoked_at | refresh hash unique; reuse revokes the family (BR-16.8) |
+| `notification_preference` | — | user_id, type, push_enabled | unique (user, type) |
+
+## 2. Places
+
+| Entity | PRD name | Key fields | Invariants |
+|---|---|---|---|
+| `place_category` | — | code (PK), name_tr, name_en, checkin_radius_m | 16 seeded rows |
+| `province` | HometownBadge | code (PK, `01`–`81`), name, artwork_key | 81 seeded rows |
+| `place` | Place | id, provider, external_id, name, category_code, lat, lng, address, locality, admin_area, province_code, country_code, photo_ref, checkin_radius_m (override), last_synced_at, checkin_count_30d | unique (provider, external_id) where external_id is not null (BR-18.1); spatial or lat/lng index |
+
+## 3. Check-ins
+
+| Entity | PRD name | Key fields | Invariants |
+|---|---|---|---|
+| `checkin` | CheckIn | id, user_id, place_id, caption, client_request_id, device_lat, device_lng, device_accuracy_m, distance_m, scoring_eligible, ineligible_reason, like_count, comment_count, created_at, deleted_at | unique (user_id, client_request_id); device_* never exposed (BR-3.11) |
+| `checkin_photo` | CheckInPhoto | id, checkin_id, media_id, position | ≤ 5 per check-in; unique (checkin, position) |
+| `user_place_visit` | — | user_id, place_id, visit_count, first_visit_at, last_visit_at | PK (user, place); visit_count counts non-deleted valid check-ins |
+| `media_object` | CheckInPhoto | id, owner_id, storage_key, thumb_key, content_type, width, height, bytes, attached_to_type, attached_to_id, created_at | unattached objects expire (BR-17.3) |
+
+Indexes needed at minimum: check-ins by (user, created_at desc), by (place, created_at
+desc), and a feed-friendly index on created_at.
+
+## 4. Social
+
+| Entity | PRD name | Key fields | Invariants |
+|---|---|---|---|
+| `user_follow` | UserFollow | follower_id, followee_id, created_at | PK (follower, followee); follower ≠ followee |
+| `follow_request` | FollowRequest | requester_id, target_id, created_at | PK (requester, target); never coexists with a follow for the same pair |
+| `user_block` | BlockedUser | blocker_id, blocked_id, created_at | PK (blocker, blocked); blocker ≠ blocked |
+| `checkin_like` | Like | user_id, checkin_id, created_at | PK (user, checkin) |
+| `comment` | Comment | id, checkin_id, author_id, body, created_at, deleted_at | body non-empty, ≤ limit |
+
+## 5. Notifications
+
+| Entity | PRD name | Key fields | Invariants |
+|---|---|---|---|
+| `notification` | Notification | id, recipient_id, type, actor_id, target_type, target_id, data (json), created_at, read_at | recipient ≠ actor; index (recipient, created_at desc) and on unread |
+
+## 6. Gamification
+
+| Entity | PRD name | Key fields | Invariants |
+|---|---|---|---|
+| `point_rule` | — | code (PK), amount | seeded (SEED_CATALOG §2) |
+| `point_transaction` | PointTransaction | id, user_id, amount, reason, source_type, source_id, month, reverses_id, created_at | unique (user, reason, source_type, source_id); append-only |
+| `user_monthly_points` | MonthlyLeaderboard | user_id, month, points, last_changed_at | PK (user, month) |
+| `badge` | Badge | id, code, group, tier, rule_type, rule_params (json), reward_points, artwork_key, in_collection, active, names and descriptions per language | code unique |
+| `earned_badge` | EarnedBadge, MonthlyWinnerBadge | id, user_id, badge_id, month (null except monthly badges), earned_at, source_checkin_id | unique (user, badge, month) with null-safe semantics |
+| `challenge_template` | Challenge | id, code, rule_type, rule_params, target, reward_points, reward_badge_id, recurrence, active, names and descriptions per language | code unique |
+| `challenge` (instance) | Challenge | id, template_id, period_key, title per language, starts_at, ends_at, rule snapshot, reward snapshot | unique (template, period_key) |
+| `user_challenge` | UserChallenge | user_id, challenge_id, progress, target, status, completed_at | PK (user, challenge); completed at most once |
+| `monthly_close` | MonthlyLeaderboard | month (PK), finalized_at | at most one row per month (BR-11.3) |
+| `monthly_leaderboard_entry` | MonthlyLeaderboard | month, rank, user_id (nullable after account deletion), points | PK (month, rank) |
+
+## 7. Moderation and administration
+
+| Entity | PRD name | Key fields | Invariants |
+|---|---|---|---|
+| `report` | Report | id, reporter_id, target_type, target_id, reason, note, status, resolved_by, resolved_at, created_at | one OPEN report per (reporter, target) |
+| `feedback` | — | id, user_id, body, app_version, created_at | — |
+| `app_config` | — | key (PK), value, updated_by, updated_at | typed access with defaults (BR-2) |
+| `admin_audit_log` | — | id, admin_id, action, entity_type, entity_id, before (json), after (json), created_at | append-only |
+
+## 8. Relationship summary
+
+```
+user_account 1─1 user_profile 1─1 user_stats
+user_account 1─* checkin *─1 place *─1 place_category
+checkin 1─* checkin_photo *─1 media_object
+checkin 1─* checkin_like, comment
+user_account *─* user_account   via user_follow, follow_request, user_block
+user_account 1─* point_transaction, earned_badge, user_challenge, notification
+badge 1─* earned_badge        challenge_template 1─* challenge 1─* user_challenge
+place *─1 province (Turkey only)      user_profile *─1 province (hometown)
+```
+
+## 9. Account deletion effects (BR-16.11)
+
+Delete: profile, stats, sessions, codes, preferences, social links, check-ins with photos and
+media, likes, comments, follows, requests, blocks, notifications (as recipient or actor),
+point transactions, monthly points, earned badges, user challenges, reports filed by the user.
+Keep with the user reference cleared: finalized `monthly_leaderboard_entry` rows, audit log
+rows. Counters on other users and on check-ins are corrected in the same operation.
+
+## 10. Current schema notes
+
+*(Maintained by the backend developer: migration list, deviations from the baseline, index notes.)*
+
+- TBD

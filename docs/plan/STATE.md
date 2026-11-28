@@ -1,0 +1,117 @@
+# STATE — status board
+
+> **Status: LIVING.** The single source of truth for progress. Only the Coordinator edits it.
+> Task definitions are in `ROADMAP.md`; rules for using this file are in
+> `docs/process/WORKFLOW.md` §3 and §7.1. Keep the table format intact:
+> `scripts/status.sh` parses the first column (ID) and the fourth column (Status).
+>
+> Allowed statuses: `TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`, `BLOCKED`, `SKIPPED`.
+
+## Now
+
+- **Current phase:** P0 — Bootstrap
+- **Next task:** P0-02
+- **In flight:** none
+- **Notes:** Repository initialized on `main` (P0-01). No application code yet.
+- **Last updated:** 2026-11-28 18:22 by the Coordinator
+
+## Tasks
+
+### Phase 0 — Bootstrap
+
+| ID | Title | Owner | Status | Updated | Notes |
+|---|---|---|---|---|---|
+| P0-01 | Repository bootstrap | coordinator | DONE | 2026-11-28 18:22 | Toolchain verified; no jq and no global Gradle (not needed) |
+| P0-02 | Stack confirmation and version pinning | coordinator | TODO | — | |
+| P0-03 | Local infrastructure | backend-dev | TODO | — | |
+| P0-04 | Backend skeleton | backend-dev | TODO | — | |
+| P0-05 | Mobile skeleton | mobile-dev | TODO | — | |
+| P0-06 | Verification scripts and command reference | coordinator | TODO | — | |
+| P0-GATE | Phase 0 gate | coordinator | TODO | — | |
+
+### Phase 1 — Design system and app shell
+
+| ID | Title | Owner | Status | Updated | Notes |
+|---|---|---|---|---|---|
+| P1-01 | Design direction and theme tokens | mobile-dev | TODO | — | |
+| P1-02 | Core component library | mobile-dev | TODO | — | |
+| P1-03 | Navigation shell and route map | mobile-dev | TODO | — | |
+| P1-04 | Application infrastructure | mobile-dev | TODO | — | |
+| P1-GATE | Phase 1 gate | coordinator | TODO | — | |
+
+### Phase 2 — Identity and profile
+
+| ID | Title | Owner | Status | Updated | Notes |
+|---|---|---|---|---|---|
+| P2-01 | Contract: identity | backend-dev | TODO | — | |
+| P2-02 | Backend: identity | backend-dev | TODO | — | |
+| P2-03 | Mobile: authentication flows | mobile-dev | TODO | — | |
+| P2-04 | Contract: profile, media and settings | backend-dev | TODO | — | |
+| P2-05 | Backend: profile, media and settings | backend-dev | TODO | — | |
+| P2-06 | Mobile: profile, edit profile and settings | mobile-dev | TODO | — | |
+| P2-GATE | Phase 2 gate and first API smoke | coordinator | TODO | — | |
+
+### Phase 3 — Places, check-ins and the personal map
+
+| ID | Title | Owner | Status | Updated | Notes |
+|---|---|---|---|---|---|
+| P3-01 | Contract: places and check-ins | backend-dev | TODO | — | |
+| P3-02 | Backend: places | backend-dev | TODO | — | |
+| P3-03 | Backend: check-in lifecycle | backend-dev | TODO | — | |
+| P3-04 | Mobile: check-in flow | mobile-dev | TODO | — | |
+| P3-05 | Mobile: place detail | mobile-dev | TODO | — | |
+| P3-06 | Mobile: check-in history, detail and editing | mobile-dev | TODO | — | |
+| P3-07 | Backend: visited places and regions | backend-dev | TODO | — | |
+| P3-08 | Mobile: personal visit map | mobile-dev | TODO | — | |
+| P3-GATE | Phase 3 gate | coordinator | TODO | — | |
+
+### Phase 4 — Social
+
+| ID | Title | Owner | Status | Updated | Notes |
+|---|---|---|---|---|---|
+| P4-01 | Contract: social, feed, discovery, notifications and moderation | backend-dev | TODO | — | |
+| P4-02 | Backend: follow, privacy and blocking | backend-dev | TODO | — | |
+| P4-03 | Backend: feed, likes and comments | backend-dev | TODO | — | |
+| P4-04 | Backend: notifications and push | backend-dev | TODO | — | |
+| P4-05 | Backend: search, explore, reports and feedback | backend-dev | TODO | — | |
+| P4-06 | Mobile: home feed, likes and comments | mobile-dev | TODO | — | |
+| P4-07 | Mobile: user profiles and follow flows | mobile-dev | TODO | — | |
+| P4-08 | Mobile: explore and search | mobile-dev | TODO | — | |
+| P4-09 | Mobile: notification center and push registration | mobile-dev | TODO | — | |
+| P4-10 | Mobile: blocking, reporting and privacy controls | mobile-dev | TODO | — | |
+| P4-GATE | Phase 4 gate | coordinator | TODO | — | |
+
+### Phase 5 — Gamification
+
+| ID | Title | Owner | Status | Updated | Notes |
+|---|---|---|---|---|---|
+| P5-01 | Contract: gamification | backend-dev | TODO | — | |
+| P5-02 | Backend: points engine | backend-dev | TODO | — | |
+| P5-03 | Backend: badge engine and catalog | backend-dev | TODO | — | |
+| P5-04 | Backend: challenge engine | backend-dev | TODO | — | |
+| P5-05 | Backend: leaderboards and monthly close | backend-dev | TODO | — | |
+| P5-06 | Backend: statistics | backend-dev | TODO | — | |
+| P5-07 | Mobile: badge artwork system | mobile-dev | TODO | — | |
+| P5-08 | Mobile: check-in result and celebration | mobile-dev | TODO | — | |
+| P5-09 | Mobile: badges, hometown, statistics and profile overview | mobile-dev | TODO | — | |
+| P5-10 | Mobile: challenges | mobile-dev | TODO | — | |
+| P5-11 | Mobile: leaderboard | mobile-dev | TODO | — | |
+| P5-GATE | Phase 5 gate | coordinator | TODO | — | |
+
+### Phase 6 — Administration, hardening and handoff
+
+| ID | Title | Owner | Status | Updated | Notes |
+|---|---|---|---|---|---|
+| P6-01 | Backend: admin API | backend-dev | TODO | — | |
+| P6-02 | Security and privacy audit | coordinator | TODO | — | |
+| P6-03 | Mobile: completeness and consistency pass | mobile-dev | TODO | — | |
+| P6-04 | End-to-end API journey and fixes | coordinator | TODO | — | |
+| P6-05 | Backend: packaging and operations guide | backend-dev | TODO | — | |
+| P6-06 | Mobile: build configuration and device run guide | mobile-dev | TODO | — | |
+| P6-07 | Final review and handoff | coordinator | TODO | — | |
+
+## Added tasks
+
+*(When the Coordinator adds a task (WORKFLOW §16), insert its row in the right phase table above and list its id here with the reason.)*
+
+- none

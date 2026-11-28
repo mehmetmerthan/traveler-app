@@ -1,0 +1,123 @@
+# Human To-Do
+
+> **Status: LIVING.** Only the Coordinator edits this file. It lists everything that needs
+> the project owner. Agents never wait for these items: they build behind a port or a
+> placeholder, add or update the item here, and continue.
+>
+> Item template:
+>
+> ```
+> ## H-0NN — <title>
+> - Status: OPEN | DONE
+> - Needed for: <feature>
+> - What works without it: <local adapter or placeholder behavior>
+> - What the owner must do: <steps>
+> - Where it plugs in: <environment variable, file, document section> (filled when known)
+> - Added by: <task id or planning session>
+> ```
+
+---
+
+## H-001 — Google Places API key for the backend
+- Status: OPEN
+- Needed for: real nearby and text place search.
+- What works without it: places come from the seeded landmarks and from places already stored.
+- What the owner must do: create a Google Cloud project with billing, enable the Places API, create a server-side API key restricted to that API.
+- Where it plugs in: to be filled by P3-02 and P6-05.
+- Added by: planning session
+
+## H-002 — Google Maps SDK keys for Android and iOS
+- Status: OPEN
+- Needed for: map display in the app.
+- What works without it: everything except map tiles; map screens cannot be verified.
+- What the owner must do: enable Maps SDK for Android and Maps SDK for iOS; create one key per platform, restricted to the app identifiers.
+- Where it plugs in: to be filled by P0-05 and P6-06.
+- Added by: planning session
+
+## H-003 — Expo account and project
+- Status: OPEN
+- Needed for: development builds in the cloud and the Expo push service.
+- What works without it: all automated checks; local native builds if Android Studio is installed.
+- What the owner must do: create an Expo account and link the project when asked in `docs/ops/MOBILE_RUN.md`.
+- Where it plugs in: to be filled by P6-06.
+- Added by: planning session
+
+## H-004 — Firebase project for Android push
+- Status: OPEN
+- Needed for: push notifications on Android.
+- What works without it: in-app notifications; push is logged instead of sent.
+- What the owner must do: create a Firebase project, add the Android app with the package from D-008, provide the credentials as documented.
+- Where it plugs in: to be filled by P4-04 and P6-06.
+- Added by: planning session
+
+## H-005 — Apple Developer account
+- Status: OPEN
+- Needed for: iOS builds on devices, iOS push, App Store release. iOS builds also need macOS or a cloud build service.
+- What works without it: Android path; all automated checks.
+- What the owner must do: enroll, then follow `docs/ops/MOBILE_RUN.md`.
+- Where it plugs in: to be filled by P6-06.
+- Added by: planning session
+
+## H-006 — SMTP provider
+- Status: OPEN
+- Needed for: real verification and password-reset emails.
+- What works without it: emails are captured by the development mail catcher.
+- What the owner must do: choose an email provider and supply SMTP host, port, user, password and sender address.
+- Where it plugs in: to be filled by P2-02 and P6-05.
+- Added by: planning session
+
+## H-007 — Cloud bucket for photos
+- Status: OPEN
+- Needed for: storing media in production.
+- What works without it: photos are stored on local disk.
+- What the owner must do: create a Google Cloud Storage or Firebase Storage bucket and a service account with access to it.
+- Where it plugs in: to be filled by P2-05 and P6-05.
+- Added by: planning session
+
+## H-008 — Device QA
+- Status: OPEN
+- Needed for: confirming how the app looks and behaves; nothing was run on a device.
+- What works without it: all automated checks.
+- What the owner must do: follow the device QA checklist in `docs/plan/HANDOFF.md` and report what needs changing.
+- Where it plugs in: `docs/plan/HANDOFF.md`.
+- Added by: planning session
+
+## H-009 — Legal texts
+- Status: OPEN
+- Needed for: privacy policy, terms of use and data-protection notices in Turkish and English.
+- What works without it: placeholder texts clearly marked as placeholders.
+- What the owner must do: provide final texts.
+- Where it plugs in: to be filled by P2-05.
+- Added by: planning session
+
+## H-010 — Confirm app identity
+- Status: OPEN
+- Needed for: store release. Identifiers cannot change after publication.
+- What works without it: defaults from DECISIONS D-008.
+- What the owner must do: confirm or change the display name, package and bundle identifiers.
+- Where it plugs in: mobile app config (path to be filled by P0-05).
+- Added by: planning session
+
+## H-011 — Optional: custom badge artwork
+- Status: OPEN
+- Needed for: illustrated badges instead of generated ones.
+- What works without it: generated artwork for all badges.
+- What the owner must do: supply artwork per badge code and province code if desired.
+- Where it plugs in: to be filled by P5-07.
+- Added by: planning session
+
+## H-012 — Optional: git remote
+- Status: OPEN
+- Needed for: off-machine backup of the repository.
+- What works without it: local history only.
+- What the owner must do: create a private repository, add it as a remote and push; remove the push deny rules from `.claude/settings.json` if agents should push in future runs.
+- Where it plugs in: git configuration.
+- Added by: planning session
+
+## H-013 — Production admin credentials and secrets
+- Status: OPEN
+- Needed for: production deployment (token signing key, admin bootstrap, database password).
+- What works without it: development defaults that must never be used in production.
+- What the owner must do: generate strong values and set them as environment variables.
+- Where it plugs in: to be filled by P6-05.
+- Added by: planning session

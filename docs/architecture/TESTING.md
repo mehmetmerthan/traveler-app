@@ -1,0 +1,163 @@
+# Testing and Verification
+
+> **Status: BASELINE → LIVING.** The gates and the Definition of Done are binding. Commands
+> are finalized in P0-04 to P0-06 and kept current here and in `CLAUDE.md`.
+
+Nobody will look at this app on a device during the run, and nobody will answer questions.
+Automated verification is therefore the only evidence that work is correct. A task whose
+gate does not pass is not done, whatever the report says.
+
+---
+
+## 1. Gates
+
+Each gate is a single command that exits non-zero on any failure. Scripts live in
+`scripts/` and run in Git Bash.
+
+### 1.1 Backend gate — `bash scripts/verify-backend.sh`
+
+Runs the Gradle `check` lifecycle in `backend/`:
+
+- compilation with warnings reviewed;
+- unit tests (pure domain rules, no Spring context);
+- integration tests against a real PostgreSQL started by Testcontainers (migrations applied
+  from scratch, GraphQL operations executed over HTTP with real security);
+- a test that the application context starts and every schema field is mapped;
+- any static checks the team adopts (formatting, module-boundary rules).
+
+If Testcontainers cannot reach Docker on this machine, fall back to a dedicated test
+database in the Compose stack, record the decision, and keep tests isolated and repeatable.
+
+### 1.2 Mobile gate — `bash scripts/verify-mobile.sh`
+
+Runs in `mobile/`, in this order:
+
+1. `typecheck` — TypeScript with no errors;
+2. `lint` — ESLint with no errors (includes the no-raw-style-values rule);
+3. `test` — Jest unit and component tests;
+4. `codegen:check` — generated GraphQL code matches the backend schema (API_CONTRACT §9);
+5. `i18n:check` — Turkish and English key sets are identical;
+6. `doctor` — `expo-doctor` reports no blocking problem;
+7. `bundle:check` — a production JavaScript bundle is produced for Android and for iOS
+   (catches unresolved imports and bundler configuration errors without a device).
+
+The exact non-interactive commands for steps 6 and 7 are taken from current Expo
+documentation or the Expo skills when P0-05 is implemented.
+
+### 1.3 Full gate — `bash scripts/verify-all.sh`
+
+Runs both gates. Its **last output line** is exactly `VERIFY-ALL: PASS` on success or
+`VERIFY-ALL: FAIL` otherwise, and the exit code matches. The Coordinator runs it before
+every commit that closes a task and at every phase gate.
+
+### 1.4 API smoke — `bash scripts/api-smoke.sh` (from P2-GATE on)
+
+Starts the Compose services and the backend with the development profile, then runs a
+scripted user journey through the public API using the mobile app's own generated documents
+or equivalent requests, and stops everything afterwards. It grows with each phase:
+register → verify (code read from the mail catcher or a development-only hook) → sign in →
+edit profile → check in at a seeded landmark → feed → like → comment → follow flows →
+points, badge and challenge results → leaderboard. Last line `API-SMOKE: PASS` or `API-SMOKE: FAIL`.
+
+## 2. Definition of Done (every task)
+
+A task may be marked `DONE` only when all of these are true:
+
+1. Every acceptance criterion in the roadmap entry is met.
+2. New behavior has tests; business rules cite their rule id (for example `BR-4.4`) in the test name or a comment.
+3. The relevant gate passes — run by the Coordinator, not only by the worker.
+4. No dead ends: no placeholder buttons, no `TODO` left in delivered code, no disabled tests.
+   Anything deliberately deferred is recorded in `STATE.md` notes and in a follow-up task.
+5. Documentation touched by the change is updated in the same commit (ARCHITECTURE,
+   DATA_MODEL, API_CONTRACT, DESIGN_SYSTEM, ops docs).
+6. Review findings of severity `BLOCKER` and `MAJOR` are fixed (for tasks marked "Review: required").
+7. The work is committed with the task id in the message, and `STATE.md` and
+   `PROGRESS_LOG.md` are updated.
+
+## 3. Mandatory backend test catalog
+
+These scenarios must exist as automated tests by the end of the listed task. Add more freely.
+
+**Identity (P2-02)**
+- Registration creates account, profile and zeroed stats atomically, exactly once (BR-16.5); duplicates rejected (BR-16.2, BR-16.3).
+- Verification code: correct, wrong, expired, too many attempts, resend cooldown (BR-16.6).
+- Sign-in blocked before verification; refresh rotation; reuse of an old refresh token revokes the family (BR-16.8).
+- Password reset revokes other sessions (BR-16.10). Account deletion removes everything listed in DATA_MODEL §9.
+
+**Check-in (P3-03)**
+- Each validation step BR-3.1 to BR-3.10 with boundary values (exactly at the radius, just outside).
+- Idempotent replay returns the same result and creates nothing (BR-3.2).
+- Cooldown and implausible travel produce saved but non-eligible check-ins.
+- Edit and delete permissions (BR-6.1); deleted check-ins vanish from reads but count for cooldown (BR-6.2).
+- Device position never appears in any response (BR-3.11).
+
+**Privacy and social (P4-02, P4-03)**
+- The full visibility matrix BR-12.7: every data row × every relationship column.
+- Private content unreachable through every query that could expose it: profile, check-in
+  by id, lists, feed, place check-ins, likers, comments, search, map, statistics, badges (PRV-4, PRV-5).
+- Follow, request, accept, reject, cancel, unfollow, self-follow, duplicates (BR-12.2 to BR-12.5).
+- Privacy switch effects (BR-12.6). Blocking effects in both directions (BR-12.9).
+- Likes: uniqueness, counts, no self-notification (BR-14.1, BR-14.2). Comments: empty, too long, rate limit, delete rights (BR-14.3 to BR-14.5).
+
+**Points (P5-02)**
+- Each award in BR-4.4 alone and combined; nothing for non-eligible check-ins.
+- Ledger uniqueness under concurrent duplicate requests (BR-4.3, BR-22.4).
+- Reversal on delete, including first-visit bonuses and the finalized-month rule (BR-6.3, BR-6.4).
+- Totals always equal the sum of the ledger.
+
+**Badges (P5-03)**
+- Each rule type earns at the threshold and not before; earned once only (BR-7.3 to BR-7.5).
+- Landmark zone boundaries; city badge on first visit; progress values (BR-7.6).
+- Badges survive check-in deletion (BR-6.5). Exactly 50 collection badges are seeded.
+
+**Challenges (P5-04)**
+- Each rule type; hour windows that wrap midnight; consecutive days versus same-day check-ins (CHL-5).
+- Completion exactly once with reward (BR-9.4); expiry (BR-9.5); listing sections (BR-9.6).
+- Instance generation is idempotent and catches up at startup (BR-9.1).
+- Recompute after check-in deletion (BR-6.6).
+
+**Leaderboards and monthly close (P5-05)**
+- All four views; friends scope; tie-break order (BR-10.4); viewer row (BR-10.6); exclusions (BR-10.7).
+- Month rollover with a controlled clock; close is idempotent; winners get badges once; catch-up for missed months (BR-11).
+
+**Admin and hardening (P6-01, P6-02)**
+- Every admin operation rejects non-admins. Audit rows are written.
+- Query depth and complexity limits; rate limits; a non-admin cannot change points by any operation (ABU-8).
+
+## 4. Mobile testing expectations
+
+- **Logic first:** hooks, formatters, validators, the API client (token attach, refresh
+  once, sign-out on failure), error-code mapping, image constraints, clustering.
+- **Components:** each shared component renders its variants and states; accessibility labels present.
+- **Screens:** each screen renders loading, empty, error and loaded states from mocked API
+  data; primary actions call the right mutation with the right variables.
+- **Guards:** no raw style values outside the theme; no missing translation keys.
+- Tests never need a device, network or real backend.
+
+## 5. What cannot be verified in this run
+
+| Area | Why | Mitigation |
+|---|---|---|
+| Actual rendering and layout | No device | Conventional layouts, component tests, bundle check, device QA checklist in HANDOFF |
+| Native modules (maps, camera, location, notifications, secure store) | No device | Use Expo-supported modules only; follow the Expo skills exactly; wrap each behind a small module with a mockable interface |
+| Google Maps and Places | No keys | Provider port with local adapter; adapter unit tests; HUMAN_TODO |
+| Push delivery | No credentials, no device | Port with logging adapter; HUMAN_TODO |
+| Email delivery to real inboxes | No SMTP credentials | Dev mail catcher; HUMAN_TODO |
+| App store builds | No accounts | Build configuration prepared and documented only |
+
+Every row must appear in the final handoff with exact steps for the owner.
+
+## 6. Conventions
+
+- Tests control time through the injected clock; no sleeping, no dependence on the wall clock or the machine timezone.
+- Tests create their own data through builders or fixtures; no reliance on demo seed data.
+- A failing test is fixed or the code is fixed. Tests are never deleted, skipped or weakened to get a gate green.
+- Flaky tests are treated as bugs and fixed at the cause.
+- Long-running processes started for checks (backend, bundler, containers started by scripts)
+  are stopped before the task ends.
+
+## 7. Current commands
+
+*(Filled in by P0-04 to P0-06 and kept current.)*
+
+- TBD
