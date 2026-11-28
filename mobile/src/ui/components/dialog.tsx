@@ -6,6 +6,7 @@ import { useTheme } from '../theme/theme-provider';
 import { Button } from './button';
 import { Surface } from './surface';
 import { Text } from './text';
+import { OverlayToast } from './toast';
 
 export type DialogProps = {
   visible: boolean;
@@ -113,6 +114,7 @@ export function Dialog({
             />
           </View>
         </Surface>
+        <OverlayToast />
       </View>
     </Modal>
   );

@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '../theme/theme-provider';
 import { Text } from './text';
+import { OverlayToast } from './toast';
 import { useInsets } from './use-insets';
 import { useReduceMotion } from './use-reduce-motion';
 
@@ -138,6 +139,7 @@ export function BottomSheet({ visible, onClose, title, children, testID }: Botto
             {children}
           </ScrollView>
         </Animated.View>
+        <OverlayToast />
       </KeyboardAvoidingView>
     </Modal>
   );

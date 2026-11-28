@@ -54,6 +54,32 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     ['expo-localization', { supportedLocales: { ios: ['tr', 'en'], android: ['tr', 'en'] } }],
+    // Tokens only (TECH-1). Face ID is not used, so no usage text is declared.
+    'expo-secure-store',
+    // Foreground location only (PERM-3): no background modes on either platform. Default
+    // permission texts in English; the full bilingual native strings are P6-06.
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'Gezgin uses your location while the app is open to find nearby places and to confirm you are there when you check in.',
+        isIosBackgroundLocationEnabled: false,
+        isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: false,
+      },
+    ],
+    // Camera for check-in photos; the photo picker needs no library permission on modern systems.
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          'Gezgin needs access to your photos so you can add pictures to your check-ins.',
+        cameraPermission: 'Gezgin uses your camera to take photos for your check-ins.',
+        microphonePermission: false,
+      },
+    ],
+    // Permission only; registering for push tokens is P4-09.
+    'expo-notifications',
   ],
   experiments: { typedRoutes: true },
 });

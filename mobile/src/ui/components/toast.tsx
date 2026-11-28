@@ -3,6 +3,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -45,9 +46,25 @@ type ActiveToast = ToastOptions & { id: number };
 
 const ToastContext = createContext<ToastApi | null>(null);
 
+/**
+ * What the overlay layers need from the provider. A React Native `Modal` draws in its own native
+ * window above everything else, so a toast rendered at the root is hidden while a Dialog or
+ * sheet is open (D-043). Each overlay therefore mounts an `OverlayToast` inside its own
+ * `Modal`; the most recently opened overlay shows the toast and the root stays quiet.
+ */
+type ToastHost = {
+  active: ActiveToast | null;
+  topOverlay: string | null;
+  registerOverlay: (id: string) => () => void;
+  dismiss: () => void;
+};
+
+const ToastHostContext = createContext<ToastHost | null>(null);
+
 /** Shows toasts through `useToast()`. One toast at a time: a new one replaces the current one. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<ActiveToast | null>(null);
+  const [overlays, setOverlays] = useState<readonly string[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const counter = useRef(0);
 
@@ -79,12 +96,40 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo<ToastApi>(() => ({ show, dismiss }), [show, dismiss]);
 
+  const registerOverlay = useCallback((id: string) => {
+    setOverlays((current) => [...current, id]);
+    return () => setOverlays((current) => current.filter((other) => other !== id));
+  }, []);
+
+  const topOverlay = overlays.length > 0 ? overlays[overlays.length - 1] : null;
+  const host = useMemo<ToastHost>(
+    () => ({ active, topOverlay, registerOverlay, dismiss }),
+    [active, topOverlay, registerOverlay, dismiss],
+  );
+
   return (
     <ToastContext value={api}>
-      {children}
-      {active ? <ToastView key={active.id} toast={active} onDismiss={dismiss} /> : null}
+      <ToastHostContext value={host}>
+        {children}
+        {active && topOverlay === null ? (
+          <ToastView key={active.id} toast={active} onDismiss={dismiss} />
+        ) : null}
+      </ToastHostContext>
     </ToastContext>
   );
+}
+
+/**
+ * Place once inside every `Modal`-based overlay. Shows the active toast above that overlay
+ * while it is the topmost one; renders nothing otherwise (and without a ToastProvider).
+ */
+export function OverlayToast() {
+  const host = use(ToastHostContext);
+  const id = useId();
+  const register = host?.registerOverlay;
+  useEffect(() => register?.(id), [register, id]);
+  if (!host?.active || host.topOverlay !== id) return null;
+  return <ToastView key={host.active.id} toast={host.active} onDismiss={host.dismiss} />;
 }
 
 /** Imperative toast API for event handlers and effects. Requires a ToastProvider above. */

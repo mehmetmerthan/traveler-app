@@ -27,7 +27,8 @@
     "sheetHandle": "Alt sayfayı kapat",
     "offline": {
       "title": "Çevrimdışısın",
-      "body": "Kayıtlı içerik gösteriliyor. Değişiklikler internete bağlanınca gönderilir."
+      "body": "Kayıtlı içerik gösteriliyor. Değişiklikler internete bağlanınca gönderilir.",
+      "retryBody": "Bunu yüklemek için internete bağlan, sonra yeniden dene."
     },
     "error": {
       "title": "Bir sorun oluştu",
@@ -39,7 +40,10 @@
     },
     "tab": "{{label}}, {{count}}",
     "avatar": "{{name}}, profil fotoğrafı",
-    "imageFailed": "Görsel yüklenemedi"
+    "imageFailed": "Görsel yüklenemedi",
+    "celebration": {
+      "dismiss": "Devam"
+    }
   },
   "nav": {
     "home": "Ana sayfa",
@@ -299,5 +303,124 @@
     "active": "Aktif",
     "completed": "Tamamlanan",
     "past": "Geçmiş"
+  },
+  "errors": {
+    "UNAUTHENTICATED": "Oturumun sona erdi. Lütfen yeniden giriş yap.",
+    "INVALID_CREDENTIALS": "E-posta, kullanıcı adı veya şifre hatalı.",
+    "EMAIL_NOT_VERIFIED": "Giriş yapmadan önce e-posta adresini doğrulaman gerekiyor.",
+    "ACCOUNT_SUSPENDED": "Bu hesap askıya alınmış.",
+    "FORBIDDEN": "Bu işlemi yapmana izin verilmiyor.",
+    "NOT_FOUND": "Aradığını bulamadık. Kaldırılmış olabilir ya da sana görünmüyor.",
+    "VALIDATION_FAILED": "Girdiğin bilgilerin bir kısmı geçerli değil. Kontrol edip yeniden dene.",
+    "USERNAME_TAKEN": "Bu kullanıcı adı alınmış. Başka bir tane dene.",
+    "EMAIL_TAKEN": "Bu e-posta adresiyle zaten bir hesap var.",
+    "INVALID_CODE": "Kod doğru değil. Kontrol edip yeniden dene.",
+    "CODE_EXPIRED": "Kodun süresi dolmuş. Yeni bir kod iste.",
+    "TOO_MANY_ATTEMPTS": "Çok fazla deneme yaptın. Biraz bekleyip yeniden dene.",
+    "RATE_LIMITED": "Bu işlemi çok sık yapıyorsun. Biraz bekleyip yeniden dene.",
+    "RATE_LIMITED_WAIT": {
+      "one": "Bu işlemi çok sık yapıyorsun. {{seconds}} saniye sonra yeniden dene.",
+      "other": "Bu işlemi çok sık yapıyorsun. {{seconds}} saniye sonra yeniden dene."
+    },
+    "LOCATION_REQUIRED": "Check-in yapabilmek için konumuna ihtiyacımız var. Konum erişimini açıp yeniden dene.",
+    "LOCATION_INACCURATE": "Konumun henüz yeterince hassas değil. Açık bir alana geçip yeniden dene.",
+    "LOCATION_INACCURATE_DETAIL": "Konumun henüz yeterince hassas değil. En fazla {{meters}} sapma olmalı. Açık bir alana geçip yeniden dene.",
+    "TOO_FAR_FROM_PLACE": "Check-in yapmak için bu mekana yeterince yakın değilsin.",
+    "TOO_FAR_FROM_PLACE_DETAIL": "Bu mekana {{distance}} uzaklıktasın. Check-in için en fazla {{allowed}} uzakta olmalısın.",
+    "PLACE_NOT_FOUND": "Bu mekanı bulamadık.",
+    "MEDIA_INVALID": "Bu fotoğraf kullanılamıyor. Başka bir görsel seç.",
+    "MEDIA_TOO_LARGE": "Bu fotoğraf çok büyük. Daha küçük bir tane seç.",
+    "MEDIA_TOO_LARGE_DETAIL": "Bu fotoğraf çok büyük. Fotoğraflar en fazla {{size}} olabilir.",
+    "NOT_IMPLEMENTED": "Bu özellik henüz kullanılamıyor.",
+    "INTERNAL_ERROR": "Bizim tarafımızda bir sorun oluştu. Birazdan yeniden dene.",
+    "NETWORK_ERROR": "Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip yeniden dene.",
+    "UNKNOWN": "Bir şeyler ters gitti. Lütfen yeniden dene.",
+    "fallback": "Bir şeyler ters gitti. Lütfen yeniden dene."
+  },
+  "format": {
+    "dateTime": "{{date}}, {{time}}",
+    "relative": {
+      "now": "şimdi",
+      "minute": {
+        "one": "{{count}} dakika önce",
+        "other": "{{count}} dakika önce"
+      },
+      "hour": {
+        "one": "{{count}} saat önce",
+        "other": "{{count}} saat önce"
+      },
+      "day": {
+        "one": "{{count}} gün önce",
+        "other": "{{count}} gün önce"
+      },
+      "week": {
+        "one": "{{count}} hafta önce",
+        "other": "{{count}} hafta önce"
+      }
+    },
+    "units": {
+      "checkIns": {
+        "one": "{{count}} check-in",
+        "other": "{{count}} check-in"
+      },
+      "places": {
+        "one": "{{count}} mekan",
+        "other": "{{count}} mekan"
+      },
+      "followers": {
+        "one": "{{count}} takipçi",
+        "other": "{{count}} takipçi"
+      },
+      "following": {
+        "one": "{{count}} takip",
+        "other": "{{count}} takip"
+      },
+      "points": {
+        "one": "{{count}} puan",
+        "other": "{{count}} puan"
+      },
+      "likes": {
+        "one": "{{count}} beğeni",
+        "other": "{{count}} beğeni"
+      },
+      "comments": {
+        "one": "{{count}} yorum",
+        "other": "{{count}} yorum"
+      }
+    }
+  },
+  "boundary": {
+    "title": "Bir şeyler ters gitti",
+    "body": "Uygulama beklenmedik bir sorunla karşılaştı. Yeniden dene; sorun sürerse uygulamayı kapatıp aç."
+  },
+  "permissions": {
+    "allow": "Devam et",
+    "tryAgain": "Yeniden dene",
+    "openSettings": "Ayarları aç",
+    "notNow": "Şimdi değil",
+    "location": {
+      "title": "Konum erişimi",
+      "rationale": "Gezgin konumunu yalnızca uygulama açıkken kullanır; çevrendeki mekanları bulmak ve check-in yaparken gerçekten orada olduğunu doğrulamak için.",
+      "denied": "Konum erişimi olmadan check-in yapamazsın ama diğer her şey çalışmaya devam eder. Hazır olduğunda izin verebilirsin.",
+      "blocked": "Gezgin için konum erişimi kapalı. Check-in yapmak için telefonunun ayarlarından aç. Diğer her şey onsuz da çalışır."
+    },
+    "camera": {
+      "title": "Kamera erişimi",
+      "rationale": "Gezgin, check-in'lerin için fotoğraf çekebilmek üzere kameranı kullanır. Fotoğraf yalnızca sen istediğinde çekilir.",
+      "denied": "Kamera erişimi olmadan burada fotoğraf çekemezsin. Yine de galerinden fotoğraf seçebilirsin.",
+      "blocked": "Gezgin için kamera erişimi kapalı. Fotoğraf çekmek için telefonunun ayarlarından aç ya da galerinden fotoğraf seç."
+    },
+    "photos": {
+      "title": "Fotoğraf erişimi",
+      "rationale": "Check-in'lerine resim ekleyebilmen için Gezgin'in fotoğraflarına erişmesi gerekiyor.",
+      "denied": "Fotoğraf erişimi olmadan galerinden resim ekleyemezsin. Yine de kamerayla yeni fotoğraf çekebilirsin.",
+      "blocked": "Gezgin için fotoğraf erişimi kapalı. Galerinden resim eklemek için telefonunun ayarlarından aç."
+    },
+    "notifications": {
+      "title": "Bildirimler",
+      "rationale": "Yeni takipçiler, beğeniler, yorumlar ve ödüller olduğunda haberdar olmak için bildirimleri aç.",
+      "denied": "Bildirimler kapalı; uygulamayı açana kadar olanlardan haberin olmaz. İstediğin zaman açabilirsin.",
+      "blocked": "Gezgin için bildirimler kapalı. Uygulamada değilken güncellemeleri almak için telefonunun ayarlarından aç."
+    }
   }
 }

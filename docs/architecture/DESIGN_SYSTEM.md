@@ -440,8 +440,9 @@ top where supported.
 ## 7. Motion
 
 Motion explains a change; it is never decoration. Tokens are plain data in
-`mobile/src/ui/theme/motion.ts`; the P1-02 components animate with React Native `Animated`
-and these values; Reanimated arrives with the celebration in P1-04 and consumes the same tokens.
+`mobile/src/ui/theme/motion.ts`. The P1-02 components animate with React Native `Animated`;
+the celebration and its confetti (P1-04) use Reanimated (`react-native-reanimated` 4.7.1 with
+`react-native-worklets` 0.13.0) and consume the same tokens.
 
 ### 7.1 Durations
 
@@ -507,8 +508,9 @@ Cubic-bezier control points (x1, y1, x2, y2).
 
 ### 7.4 Celebration choreography
 
-Used for badge earned, challenge completed and monthly win (UX-3). The confetti itself is
-built in P1-04 (D-030); this is its contract. Times are milliseconds from the start.
+Used for badge earned, challenge completed and monthly win (UX-3). Implemented in P1-04
+(`celebration.tsx`, `confetti.tsx`; D-030); this is its contract. Times are milliseconds from
+the start.
 
 | Step | Delay | Duration | What happens |
 |---|---|---|---|
@@ -526,13 +528,40 @@ built in P1-04 (D-030); this is its contract. Times are milliseconds from the st
 | `confettiGravity` | 900 | Gravity in points per second squared |
 | `haptic` | success | One success haptic at the `emblem` step |
 
+#### 7.4b Implementation
+
+- **API.** `CelebrationProvider` (mounted in the root layout inside `ToastProvider`) and
+  `useCelebration()` returning `show({ title, subtitle?, value?, art?, dismissLabel?, onDismiss? })`
+  and `dismiss()`. `art` is the slot for badge art, `value` a hero number ("+120") in
+  `numeralHero` over the scrim. Calls queue: celebrations play one after another in call order
+  and `onDismiss` runs when each one closes.
+- **Surface.** A transparent `Modal` over the whole app (so it also covers sheets and dialogs);
+  `OverlayToast` inside it keeps toasts visible. Android back and the VoiceOver escape gesture
+  dismiss at any time; the dismiss button becomes tappable at the `settle` step (immediately
+  under reduce motion).
+- **Choreography.** The scrim, emblem, title and dismiss values are Reanimated shared values
+  started with the `celebration.steps` delays and durations; the emblem uses the `bouncy`
+  spring and the title rises by `listEntrance.translateY`. One success haptic fires at the
+  `emblem` step through `src/lib/haptics.ts`.
+- **Confetti.** `Confetti` renders `confettiCount` pieces (plain `View`s, no extra native
+  module). A seeded generator (`generateConfetti`, mulberry32) gives each piece a launch
+  velocity in an upward fan, a spin and a color from `primary`, `accent`, `gold`, `surface`;
+  one shared progress value (0 to 1 over `durations.celebration`, linear) drives every piece
+  with `position = velocity * t + gravity * t^2 / 2` using `confettiGravity`, and the pieces
+  fade out over the last 30 % of their life. Piece sizes are `spacing.xs` to `spacing.md`. The
+  layer never takes touches and is hidden from assistive technology. The burst origin is the
+  horizontal center, 35 % down the window, above the emblem.
+- **Unverified.** Smoothness of 60 pieces on low-end Android, and how the burst looks, can only
+  be judged on a device (see the P1-04 device QA items).
+
 ### 7.5 Reduce motion
 
 When the system "reduce motion" setting is on (`AccessibilityInfo.isReduceMotionEnabled`, and
 Reanimated's `ReduceMotion.System`): scale, translate, spring and stagger effects are replaced
 by a `fast` cross-fade; confetti is not drawn; the celebration shows the scrim, the emblem at
 full size and the text at once, and the haptic still fires. Information is never conveyed by
-motion alone.
+motion alone. In code the setting is `useReduceMotion()` (and `useReduceMotionState()`, which is
+`null` until the platform answered, so the celebration never flashes motion first).
 
 ## 8. Iconography and imagery
 
@@ -730,8 +759,12 @@ over the library without any disables.
 | `Skeleton`, `SkeletonGroup` | Placeholder shapes on `sunken`; the group announces one busy "Loading". | Shapes `line`, `circle`, `block`; `width` and `height` override. Pulses between opacity 1 and 0.5 over two `slow` steps; static under reduce motion. | Shapes are hidden from assistive technology. |
 | `EmptyState` | Section 8.3: soft circle with an `iconXl` glyph, `title3`, `body` line, one action. | Tones `primary`, `accent`, `danger`, `neutral`; optional action button. | Title is a header. |
 | `ErrorState` | `EmptyState` for failures with a retry button. | Error (danger tone), `offline`, `retrying` (button busy); localized defaults. | Every data screen uses it with a safe retry. |
-| `OfflineBanner` | Warning strip (`warningSoft`) with the offline glyph, a title and a line. | `visible` is passed in (connectivity detection arrives in P1-04). | Role alert, polite live region. |
-| `Toast`, `ToastProvider`, `useToast()` | One toast at the top under the safe-area inset, so the keyboard and tab bar never cover it. `show({ message, tone, durationMs, actionLabel, onAction })` and `dismiss()`. | Tones `neutral` (`inverse`), `success`, `error` (`danger`), `info`, each with `textInverse`. Auto-dismiss after 4000 ms by default, replaced by the next toast, dismiss button or one action. Fades in (instant under reduce motion). | Announced through `announceForAccessibility`; role alert. The provider is mounted in the root layout. |
+| `OfflineBanner` | Warning strip (`warningSoft`) with the offline glyph, a title and a line. | `visible` is passed in. The app shows it globally through `ConnectivityBanner` (`src/features/system/`, wraps the navigator in the root layout): while the connectivity source reports offline the banner sits above the app, occupies the status-bar area (content below gets a zero top inset) and disappears when the connection returns. | Role alert, polite live region. |
+| `Toast`, `ToastProvider`, `useToast()`, `OverlayToast` | One toast at the top under the safe-area inset, so the keyboard and tab bar never cover it. `show({ message, tone, durationMs, actionLabel, onAction })` and `dismiss()`. | Tones `neutral` (`inverse`), `success`, `error` (`danger`), `info`, each with `textInverse`. Auto-dismiss after 4000 ms by default, replaced by the next toast, dismiss button or one action. Fades in (instant under reduce motion). | Announced through `announceForAccessibility`; role alert. The provider is mounted in the root layout. **Above overlays:** a `Modal` draws in its own native window, so `Dialog`, `BottomSheet` (and `ActionSheet`) and the celebration each mount an `OverlayToast` inside their `Modal`; the most recently opened overlay shows the toast and the root one stays hidden, so exactly one toast is on screen. Any new Modal-based overlay must include `<OverlayToast />`. |
+| `PermissionPrompt` | Explains a permission before asking (PERM-2) and what to do after a refusal (PERM-4): `EmptyState` with a kind icon (location, camera, photos, notifications), title and body per `kind` and `state`, one action and an optional "Not now" ghost button. | `state` `undetermined` (rationale, "Continue" asks), `denied` (what is missing, "Try again" asks), `blocked` (how to turn it on, "Open settings"). `busy` shows the button's busy state; `onNotNow` only when the feature works without it. | Strings are `permissions.<kind>.*` in both languages. Pair with `usePermission()` and `openAppSettings()` from `src/lib/permissions`. |
+| `Celebration` (`CelebrationProvider`, `useCelebration()`), `Confetti` | Full-screen reward overlay: scrim, art slot, headline, optional hero value, subtitle and a dismiss button, with custom Reanimated confetti. See section 7.4. | Queue of several celebrations, reduce motion (static, no confetti), dismiss by button, back or escape gesture. | Title announced; modal view; the toast stays visible above it. |
+| `ErrorFallback`, `AppErrorBoundary` | The calm screen for a render crash (`src/features/system/error-boundary.tsx`): `Screen` with a danger `EmptyState` and a "Try again" action that re-mounts the app. | The root layout wraps the app in `AppErrorBoundary` and exports Expo Router's `ErrorBoundary`, which brings its own theme and language. Never shows a stack trace; development builds add the error message in `caption` text. | Strings `boundary.*`. |
+| `ApiErrorState` | `ErrorState` fed with a failed request (`src/features/system/api-error-state.tsx`): the localized message for the error code, the offline presentation when the device is offline or the request never reached the server, and a retry. | Takes `error`, `onRetry`, `retrying`, optional `title`. | Raw server text is never shown. |
 | `Dialog` | Centered modal on the scrim: title, message, optional children, cancel and confirm buttons (wrap on large fonts). | `destructive` (danger confirm), `loading` (blocks both buttons and back), `hideCancel`. Android back and tap outside cancel. | Header title, modal view, escape gesture. Closing is the caller's job. |
 | `BottomSheet` | Modal sheet with a grab handle, optional title, scrolling content, `xl` top radii, `high` elevation. Slides over `slow` (exit `base`) with the section 7.2 easings; fade only under reduce motion. | Scrim tap and back close it. Keyboard-aware. No swipe-to-dismiss yet (needs gesture handler, P1-04 or later). | Scrim is a labelled button; modal view with escape gesture. |
 | `ActionSheet` | `BottomSheet` with an action list and a cancel button. | Actions with optional icon, `destructive` (danger), `disabled`. Choosing an action closes the sheet first, then runs it. | Rows are 52 pt buttons. |
@@ -747,7 +780,20 @@ Inventory for later tasks; each is composed from the components above.
 - **Domain:** CheckInCard, PhotoCarousel, PhotoViewer (zoom), PlaceRow, UserRow with follow
   button, CommentRow, NotificationRow, BadgeArt, BadgeTile (earned/locked/progress),
   ChallengeCard, LeaderboardRow, MapMarker and cluster marker, PointsBreakdown,
-  Celebration (confetti overlay), PermissionPrompt, PrivateAccountNotice.
+  PrivateAccountNotice. (`Celebration` and `PermissionPrompt` exist since P1-04, section 9.5.)
+
+### 9.6a Application infrastructure (P1-04)
+
+Not components, but what every feature screen builds on (all in `mobile/src/lib/`):
+
+| Module | What it gives screens |
+|---|---|
+| `api` | `normalizeError(error)` returns an `AppError { code, details, retryable }`; `useErrorMessage()` returns the localized message for any failure (every API_CONTRACT section 5 code plus `NETWORK_ERROR`, `UNKNOWN` and a fallback; details such as `retryAfterSeconds`, `distanceMeters` and `allowedMeters`, `maxAccuracyMeters` and `maxBytes` enrich the text). `createApiRuntime` builds the Apollo client with the auth link (bearer token, one shared refresh on `UNAUTHENTICATED`, one replay, sign-out when the refresh is rejected) and an authenticated `fetch` for REST. |
+| `connectivity` | `ConnectivityProvider`, `useIsOffline()` and `useOnReconnect(callback)` (screens refetch what failed offline). The root layout also refetches every active query when the connection returns. |
+| `permissions` | One mockable helper per capability (`permissions.location`, `.camera`, `.photos`, `.notifications`) with the states `granted`, `denied`, `blocked`, `undetermined`; `usePermission(helper)`; `openAppSettings()`. |
+| `media` | `createAppImageService(cameraPermission)`: `pickFromLibrary({ maxCount, maxBytes? })`, `capture({ maxBytes? })`, `prepare(images)`; always JPEG, long edge bounded, values in `image-settings.ts`. |
+| `format` | `useFormat()`: `points`, `number`, `distance`, `count(key, n)`, `date`, `time`, `dateTime`, `relative`. |
+| `storage` | `TokenStore` (secure store in the app, memory in tests). |
 
 ### 9.7 Development gallery
 

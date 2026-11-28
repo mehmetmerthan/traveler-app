@@ -95,6 +95,16 @@ the list above.)*
 - [ ] Profile: the Overview/Check-ins tabs and the entry cards; the user-menu ActionSheet sits correctly over the native header.
 - [ ] Explore: the search field's submit key opens the search results.
 
+**P1-04 — Application infrastructure**
+- [ ] Permissions: location, camera and notification system dialogs appear only after the in-app explanation; denied then blocked changes the prompt from "Try again" to "Open settings", which opens the app's settings page; returning after granting unlocks the screen without a tap; Android 13+ notification dialog; native permission texts (English until P6-06).
+- [ ] Gallery picker respects the photo limit on iOS and Android (older Android may ignore it; the app truncates); HEIC photos from iOS become correctly oriented JPEGs; image quality at 1600 px / quality 0.8 looks acceptable and files are roughly 300–700 KB.
+- [ ] Tokens persist across app restarts and are cleared on sign-out (secure store; real token length on older iOS).
+- [ ] Airplane mode shows and hides the offline banner promptly on both platforms; no double status-bar gap and native headers sit correctly while the banner is up (main layout risk); queries refetch on reconnect.
+- [ ] A toast is visible above an open Dialog, BottomSheet, ActionSheet and the celebration, and does not block taps on them.
+- [ ] Celebration: confetti is smooth on a low-end Android phone, fades out by about 1.6 s, the dismiss button becomes tappable at about 1.8 s, the haptic fires at the emblem; with reduce motion (iOS) or animations off (Android) there is no confetti and content appears at once; queued celebrations play back to back; Android back dismisses.
+- [ ] Error boundary: a forced render error shows the calm error screen (no technical text in a release build) and "Try again" recovers.
+- [ ] Turkish dates, month names and `HH:mm` times render correctly through Hermes on both platforms.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

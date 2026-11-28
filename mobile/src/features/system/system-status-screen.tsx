@@ -3,18 +3,27 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { DevGalleryLink } from '@/features/dev/dev-gallery-link';
+import { useIsOffline, useOnReconnect } from '@/lib/connectivity';
 import { ErrorState, Screen, Skeleton, SkeletonGroup, Text, useTheme } from '@/ui';
 
+import { ApiErrorState } from './api-error-state';
 import { PingQuery } from './system-queries';
 
 /**
  * Sample screen proving the typed API path end to end: generated document -> Apollo -> UI,
- * built only from the shared component library.
+ * built only from the shared component library. It shows every data state: loading, content,
+ * offline (no connection, nothing to show) and error with retry. It refetches by itself when
+ * the connection returns.
  */
 export function SystemStatusScreen() {
   const { t } = useTranslation();
-  const { data, loading, refetch } = useQuery(PingQuery);
+  const { data, loading, error, refetch } = useQuery(PingQuery);
+  const offline = useIsOffline();
   const { spacing } = useTheme();
+
+  useOnReconnect(() => {
+    if (!data) void refetch().catch(() => undefined);
+  });
 
   return (
     <Screen>
@@ -35,6 +44,13 @@ export function SystemStatusScreen() {
               {t('system.serverVersion', { version: data.appInfo.serverVersion })}
             </Text>
           </View>
+        ) : offline ? (
+          <ErrorState
+            testID="system-offline"
+            offline
+            message={t('ui.offline.retryBody')}
+            onRetry={() => void refetch().catch(() => undefined)}
+          />
         ) : loading ? (
           <SkeletonGroup accessibilityLabel={t('system.loading')} style={{ gap: spacing.sm }}>
             <Text>{t('system.loading')}</Text>
@@ -42,10 +58,10 @@ export function SystemStatusScreen() {
             <Skeleton width="60%" />
           </SkeletonGroup>
         ) : (
-          <ErrorState
+          <ApiErrorState
             title={t('system.errorTitle')}
-            message={t('system.errorBody')}
-            onRetry={() => void refetch()}
+            error={error}
+            onRetry={() => void refetch().catch(() => undefined)}
           />
         )}
 

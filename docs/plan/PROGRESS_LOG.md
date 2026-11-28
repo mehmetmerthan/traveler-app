@@ -113,3 +113,12 @@
 - Decisions: D-044 · Human to-do: none
 - Device QA: 10 items added to HANDOFF §4 (tab bar and center disc, icons, modal presentation, Android back, cold-start redirect, deep links, native header, Home header, Profile tabs, Explore search key).
 - Follow-ups: STATE row P2-03 (replace the stub session source).
+
+## 2026-11-28 23:27 — P1-04 — DONE
+- Owner: mobile-dev · Fix rounds: 0 · Review: none
+- Summary: `TokenStore` on `expo-secure-store` (memory variant for tests). Apollo 4 auth link with token attach, single-flight refresh through an injected refresher, one replay and sign-out on rejected refresh; `AppError` normalization with Turkish and English messages for every API_CONTRACT §5 code plus `NETWORK_ERROR` and `UNKNOWN`; an authenticated `fetch` helper for the REST media upload. `Connectivity` on NetInfo with the global offline banner, `useOnReconnect` refetching and `ApiErrorState`. Root error boundary. Permission helpers (location, camera, photos, notifications) with `PermissionPrompt`. Image service: pick or capture up to a caller-given count, resize and re-encode to JPEG, optional byte limit. Reanimated 4.7.1 installed; custom confetti and a queued `Celebration` overlay that honors reduce motion. Toasts visible above every Modal overlay. Locale-aware formatting of dates, relative times, distances, numbers and plurals in both languages.
+- Key paths: `mobile/src/lib/{api,connectivity,format,media,permissions,storage}/`, `mobile/src/features/auth/api-runtime.ts`, `mobile/src/features/system/`, `mobile/src/ui/components/{celebration,confetti,permission-prompt,toast}.tsx`, DESIGN_SYSTEM §7.4b, §9.5, §9.6a
+- Verification (Coordinator run): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (35 suites, 515 tests; codegen OK; i18n 254 keys each; expo-doctor 20/20; bundles with Reanimated). No business numbers in app code (photo count and byte limit are parameters). One justified `react-hooks/exhaustive-deps` disable in `celebration.tsx` (one-shot choreography). `mobile/package.json` was written with CRLF by a tool and normalized to LF.
+- Decisions: D-045 · Human to-do: none
+- Device QA: 8 items added to HANDOFF §4 (permissions, picker and image quality, secure store, offline banner layout, toast above overlays, celebration, error boundary, Turkish dates on Hermes).
+- Follow-ups: STATE rows P2-03 (real refresher and session restore) and P6-06 (bilingual native permission texts).

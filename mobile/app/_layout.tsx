@@ -1,14 +1,17 @@
-import { ApolloProvider } from '@apollo/client/react';
-import { Stack } from 'expo-router';
+import { useApolloClient, ApolloProvider } from '@apollo/client/react';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
+import { createAppApiRuntime } from '@/features/auth/api-runtime';
 import { useRestoreSession, useSession } from '@/features/auth/session-store';
-import { createApolloClient } from '@/lib/apollo';
+import { ConnectivityBanner } from '@/features/system/connectivity-banner';
+import { AppErrorBoundary, ErrorFallback } from '@/features/system/error-boundary';
+import { ConnectivityProvider, useOnReconnect } from '@/lib/connectivity';
 import { initI18n } from '@/lib/i18n';
-import { ToastProvider } from '@/ui/components';
+import { CelebrationProvider, ToastProvider } from '@/ui/components';
 import { ThemeProvider, useTheme } from '@/ui/theme';
 import { useAppFonts } from '@/ui/theme/fonts';
 
@@ -45,9 +48,33 @@ function ThemedStack() {
   );
 }
 
+/** When the connection returns, every active query that may have failed offline is refetched. */
+function RefetchOnReconnect() {
+  const client = useApolloClient();
+  useOnReconnect(() => {
+    void client.refetchQueries({ include: 'active' }).catch(() => undefined);
+  });
+  return null;
+}
+
+/**
+ * Expo Router renders this instead of the route tree when a screen throws while rendering.
+ * It sits outside the layout's providers, so it brings its own theme and language.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const i18n = useMemo(() => initI18n(), []);
+  return (
+    <ThemeProvider>
+      <I18nextProvider i18n={i18n}>
+        <ErrorFallback error={error} onRetry={() => void retry()} />
+      </I18nextProvider>
+    </ThemeProvider>
+  );
+}
+
 export default function RootLayout() {
   const i18n = useMemo(() => initI18n(), []);
-  const client = useMemo(() => createApolloClient(), []);
+  const runtime = useMemo(() => createAppApiRuntime(), []);
   const { ready } = useAppFonts();
   const { status } = useSession();
   useRestoreSession();
@@ -63,11 +90,20 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <I18nextProvider i18n={i18n}>
-        <ApolloProvider client={client}>
-          <ToastProvider>
-            <ThemedStack />
-          </ToastProvider>
-        </ApolloProvider>
+        <AppErrorBoundary>
+          <ConnectivityProvider>
+            <ApolloProvider client={runtime.client}>
+              <ToastProvider>
+                <CelebrationProvider>
+                  <RefetchOnReconnect />
+                  <ConnectivityBanner>
+                    <ThemedStack />
+                  </ConnectivityBanner>
+                </CelebrationProvider>
+              </ToastProvider>
+            </ApolloProvider>
+          </ConnectivityProvider>
+        </AppErrorBoundary>
       </I18nextProvider>
     </ThemeProvider>
   );

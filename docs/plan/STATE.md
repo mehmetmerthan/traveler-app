@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P1 — Design system and app shell
-- **Next task:** P1-04
+- **Next task:** P1-GATE
 - **In flight:** none
-- **Notes:** Theme (P1-01), component library (P1-02) and navigation shell with every route (P1-03) exist. Next: application infrastructure (P1-04), the last Phase 1 implementation task.
-- **Last updated:** 2026-11-28 22:58 by the Coordinator
+- **Notes:** All Phase 1 implementation tasks are done (P1-01 to P1-04; 515 mobile tests). Next: Phase 1 gate.
+- **Last updated:** 2026-11-28 23:27 by the Coordinator
 
 ## Tasks
 
@@ -36,7 +36,7 @@
 | P1-01 | Design direction and theme tokens | mobile-dev | DONE | 2026-11-28 22:22 | Direction "Çini"; 182 mobile tests; review APPROVE, MINORs fixed in 2 rounds |
 | P1-02 | Core component library | mobile-dev | DONE | 2026-11-28 22:41 | 41 components, one index, dev gallery; 302 mobile tests |
 | P1-03 | Navigation shell and route map | mobile-dev | DONE | 2026-11-28 22:58 | 49 routed screens, auth gate, custom tab bar; 405 mobile tests |
-| P1-04 | Application infrastructure | mobile-dev | TODO | — | From P0-05: give the sample status screen its offline state once the offline banner exists. From P1-02 (D-043): a toast shown while a `Modal` is open may render underneath it — fix with the toast infrastructure; `OfflineBanner` takes a `visible` prop and needs the connectivity source; install Reanimated here for the confetti |
+| P1-04 | Application infrastructure | mobile-dev | DONE | 2026-11-28 23:27 | API layer with refresh, errors, connectivity, permissions, media, celebration, formatting; 515 mobile tests |
 | P1-GATE | Phase 1 gate | coordinator | TODO | — | |
 
 ### Phase 2 — Identity and profile
@@ -45,7 +45,7 @@
 |---|---|---|---|---|---|
 | P2-01 | Contract: identity | backend-dev | TODO | — | From P0-04: first schema file with mutations declares `type Mutation`; other files use `extend type` (D-035) |
 | P2-02 | Backend: identity | backend-dev | TODO | — | From P0-04: issue tokens with the claims of `JwtAccessTokenVerifier` (sub, iss, exp, role); add the account-state check behind `AccessTokenVerifier`; add the FK `app_config.updated_by` → account (D-034) |
-| P2-03 | Mobile: authentication flows | mobile-dev | TODO | — | From P1-03 (D-044): replace `stubSessionSource` behind the `SessionSource` interface and `useSession()`; the signed-out screens and the `__DEV__` sign-in shortcut on Intro already exist |
+| P2-03 | Mobile: authentication flows | mobile-dev | TODO | — | From P1-03 (D-044): replace `stubSessionSource` behind the `SessionSource` interface and `useSession()`; the signed-out screens and the `__DEV__` sign-in shortcut on Intro already exist. From P1-04 (D-045): pass the real `refreshSession` call as the refresher to `createApiRuntime` in `src/features/auth/api-runtime.ts` (not through the authenticated client) and restore the session from the `TokenStore` in `createRestoredSession` |
 | P2-04 | Contract: profile, media and settings | backend-dev | TODO | — | |
 | P2-05 | Backend: profile, media and settings | backend-dev | TODO | — | |
 | P2-06 | Mobile: profile, edit profile and settings | mobile-dev | TODO | — | |
@@ -107,7 +107,7 @@
 | P6-03 | Mobile: completeness and consistency pass | mobile-dev | TODO | — | From P1-02 (D-043): BottomSheet has no swipe-to-dismiss (decide from device-QA expectations); confirm `/dev/gallery` stays unreachable in production |
 | P6-04 | End-to-end API journey and fixes | coordinator | TODO | — | |
 | P6-05 | Backend: packaging and operations guide | backend-dev | TODO | — | From P0-04: `SettingsRegistryTest` reads `docs/product/BUSINESS_RULES.md`; an image build that runs tests needs that path (D-036) |
-| P6-06 | Mobile: build configuration and device run guide | mobile-dev | TODO | — | From P0-05: `mobile/assets/images/` still holds Expo template icon and splash placeholders (D-037) |
+| P6-06 | Mobile: build configuration and device run guide | mobile-dev | TODO | — | From P0-05: `mobile/assets/images/` still holds Expo template icon and splash placeholders (D-037). From P1-04 (D-045): config-plugin permission texts are English only |
 | P6-07 | Final review and handoff | coordinator | TODO | — | |
 
 ## Added tasks

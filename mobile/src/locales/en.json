@@ -27,7 +27,8 @@
     "sheetHandle": "Close sheet",
     "offline": {
       "title": "You are offline",
-      "body": "Showing saved content. Changes will wait until you are back online."
+      "body": "Showing saved content. Changes will wait until you are back online.",
+      "retryBody": "Connect to the internet to load this, then try again."
     },
     "error": {
       "title": "Something went wrong",
@@ -39,7 +40,10 @@
     },
     "tab": "{{label}}, {{count}}",
     "avatar": "{{name}}, profile photo",
-    "imageFailed": "Image could not be loaded"
+    "imageFailed": "Image could not be loaded",
+    "celebration": {
+      "dismiss": "Continue"
+    }
   },
   "nav": {
     "home": "Home",
@@ -299,5 +303,124 @@
     "active": "Active",
     "completed": "Completed",
     "past": "Past"
+  },
+  "errors": {
+    "UNAUTHENTICATED": "Your session has ended. Please sign in again.",
+    "INVALID_CREDENTIALS": "The email, username or password is incorrect.",
+    "EMAIL_NOT_VERIFIED": "Please verify your email address before signing in.",
+    "ACCOUNT_SUSPENDED": "This account has been suspended.",
+    "FORBIDDEN": "You are not allowed to do that.",
+    "NOT_FOUND": "We could not find what you were looking for. It may have been removed or is not visible to you.",
+    "VALIDATION_FAILED": "Some of the information is not valid. Please check it and try again.",
+    "USERNAME_TAKEN": "This username is already taken. Try another one.",
+    "EMAIL_TAKEN": "An account with this email address already exists.",
+    "INVALID_CODE": "That code is not correct. Check it and try again.",
+    "CODE_EXPIRED": "That code has expired. Request a new one.",
+    "TOO_MANY_ATTEMPTS": "Too many attempts. Please wait a while and try again.",
+    "RATE_LIMITED": "You are doing that too often. Please wait a moment and try again.",
+    "RATE_LIMITED_WAIT": {
+      "one": "You are doing that too often. Try again in {{seconds}} second.",
+      "other": "You are doing that too often. Try again in {{seconds}} seconds."
+    },
+    "LOCATION_REQUIRED": "We need your location to check in. Turn on location access and try again.",
+    "LOCATION_INACCURATE": "Your location is not precise enough yet. Move to an open area and try again.",
+    "LOCATION_INACCURATE_DETAIL": "Your location is not precise enough yet. It needs to be accurate to within {{meters}}. Move to an open area and try again.",
+    "TOO_FAR_FROM_PLACE": "You are too far from this place to check in.",
+    "TOO_FAR_FROM_PLACE_DETAIL": "You are {{distance}} from this place, but you need to be within {{allowed}} to check in.",
+    "PLACE_NOT_FOUND": "We could not find this place.",
+    "MEDIA_INVALID": "This photo cannot be used. Choose a different image.",
+    "MEDIA_TOO_LARGE": "This photo is too large. Choose a smaller one.",
+    "MEDIA_TOO_LARGE_DETAIL": "This photo is too large. Photos can be up to {{size}}.",
+    "NOT_IMPLEMENTED": "This feature is not available yet.",
+    "INTERNAL_ERROR": "Something went wrong on our side. Please try again in a moment.",
+    "NETWORK_ERROR": "Could not reach the server. Check your internet connection and try again.",
+    "UNKNOWN": "Something went wrong. Please try again.",
+    "fallback": "Something went wrong. Please try again."
+  },
+  "format": {
+    "dateTime": "{{date}} at {{time}}",
+    "relative": {
+      "now": "just now",
+      "minute": {
+        "one": "{{count}} minute ago",
+        "other": "{{count}} minutes ago"
+      },
+      "hour": {
+        "one": "{{count}} hour ago",
+        "other": "{{count}} hours ago"
+      },
+      "day": {
+        "one": "{{count}} day ago",
+        "other": "{{count}} days ago"
+      },
+      "week": {
+        "one": "{{count}} week ago",
+        "other": "{{count}} weeks ago"
+      }
+    },
+    "units": {
+      "checkIns": {
+        "one": "{{count}} check-in",
+        "other": "{{count}} check-ins"
+      },
+      "places": {
+        "one": "{{count}} place",
+        "other": "{{count}} places"
+      },
+      "followers": {
+        "one": "{{count}} follower",
+        "other": "{{count}} followers"
+      },
+      "following": {
+        "one": "{{count}} following",
+        "other": "{{count}} following"
+      },
+      "points": {
+        "one": "{{count}} point",
+        "other": "{{count}} points"
+      },
+      "likes": {
+        "one": "{{count}} like",
+        "other": "{{count}} likes"
+      },
+      "comments": {
+        "one": "{{count}} comment",
+        "other": "{{count}} comments"
+      }
+    }
+  },
+  "boundary": {
+    "title": "Something went wrong",
+    "body": "The app ran into an unexpected problem. Try again, and if it keeps happening, restart the app."
+  },
+  "permissions": {
+    "allow": "Continue",
+    "tryAgain": "Try again",
+    "openSettings": "Open settings",
+    "notNow": "Not now",
+    "location": {
+      "title": "Location access",
+      "rationale": "Gezgin uses your location only while the app is open, to find the places around you and to confirm you are really there when you check in.",
+      "denied": "Without location access you cannot check in, but everything else still works. You can allow it whenever you are ready.",
+      "blocked": "Location access is turned off for Gezgin. To check in, turn it on in your phone settings. Everything else still works without it."
+    },
+    "camera": {
+      "title": "Camera access",
+      "rationale": "Gezgin needs your camera to take photos for your check-ins. Photos are only taken when you ask.",
+      "denied": "Without camera access you cannot take photos here. You can still choose photos from your library.",
+      "blocked": "Camera access is turned off for Gezgin. Turn it on in your phone settings to take photos, or choose photos from your library."
+    },
+    "photos": {
+      "title": "Photo access",
+      "rationale": "Gezgin needs access to your photos so you can add pictures to your check-ins.",
+      "denied": "Without photo access you cannot add pictures from your library. You can still take new photos with the camera.",
+      "blocked": "Photo access is turned off for Gezgin. Turn it on in your phone settings to add pictures from your library."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "rationale": "Turn on notifications to hear about new followers, likes, comments and rewards as they happen.",
+      "denied": "Notifications are off, so you will not hear about activity until you open the app. You can turn them on whenever you like.",
+      "blocked": "Notifications are turned off for Gezgin. Turn them on in your phone settings to get updates when you are away from the app."
+    }
   }
 }
