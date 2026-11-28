@@ -89,7 +89,20 @@
     "body": "Gittiğin yerleri işaretle, arkadaşlarınla paylaş ve yol boyunca rozetler kazan.",
     "signIn": "Giriş yap",
     "register": "Hesap oluştur",
-    "devSignIn": "Test kullanıcısı olarak devam et (geliştirme)"
+    "features": {
+      "checkIn": {
+        "title": "Yerlere check-in yap",
+        "body": "Gittiğin yerleri, yakın ya da uzak, işaretle."
+      },
+      "share": {
+        "title": "Takipçilerinle paylaş",
+        "body": "Arkadaşlarına nerelerde olduğunu göster."
+      },
+      "earn": {
+        "title": "Puan ve rozet kazan",
+        "body": "Görevleri tamamla, liderlik tablosunda yüksel."
+      }
+    }
   },
   "authLinks": {
     "toRegister": "Hesap oluştur",
@@ -98,26 +111,6 @@
     "toVerify": "E-postanı doğrula"
   },
   "screens": {
-    "signIn": {
-      "title": "Giriş yap",
-      "body": "E-posta ve şifreyle giriş burada olacak."
-    },
-    "register": {
-      "title": "Hesap oluştur",
-      "body": "Hesap oluşturma burada olacak."
-    },
-    "verifyEmail": {
-      "title": "E-postanı doğrula",
-      "body": "Doğrulama kodunu gireceğin ekran burada olacak."
-    },
-    "forgotPassword": {
-      "title": "Şifremi unuttum",
-      "body": "Şifre sıfırlama bağlantısı isteme burada olacak."
-    },
-    "resetPassword": {
-      "title": "Şifreyi sıfırla",
-      "body": "Yeni şifre belirleme burada olacak."
-    },
     "home": {
       "title": "Akışın yolda",
       "body": "Takip ettiklerinin check-in'leri burada görünecek."
@@ -421,6 +414,79 @@
       "rationale": "Yeni takipçiler, beğeniler, yorumlar ve ödüller olduğunda haberdar olmak için bildirimleri aç.",
       "denied": "Bildirimler kapalı; uygulamayı açana kadar olanlardan haberin olmaz. İstediğin zaman açabilirsin.",
       "blocked": "Gezgin için bildirimler kapalı. Uygulamada değilken güncellemeleri almak için telefonunun ayarlarından aç."
+    }
+  },
+  "auth": {
+    "unreachable": {
+      "title": "Gezgin'e ulaşılamıyor",
+      "body": "Oturumun kontrol edilemedi. Hâlâ giriş yapmış durumdasın; bağlantını kontrol edip tekrar dene."
+    },
+    "fields": {
+      "login": "E-posta veya kullanıcı adı",
+      "email": "E-posta",
+      "password": "Şifre",
+      "newPassword": "Yeni şifre",
+      "passwordConfirmation": "Şifreyi doğrula",
+      "firstName": "Ad",
+      "lastName": "Soyad",
+      "username": "Kullanıcı adı",
+      "usernameHelper": "3 ile 20 karakter: harf, rakam, nokta ve alt çizgi.",
+      "passwordHelper": "En az 8 karakter; bir harf ve bir rakam içermeli.",
+      "code": "Doğrulama kodu",
+      "codeHelper": "E-postandaki 6 haneli kod."
+    },
+    "validation": {
+      "required": "Bu alan zorunlu.",
+      "nameTooLong": "En fazla 50 karakter kullan.",
+      "usernameLength": "3 ile 20 karakter kullan.",
+      "usernameChars": "Yalnızca harf, rakam, nokta ve alt çizgi kullan.",
+      "emailInvalid": "Geçerli bir e-posta adresi gir.",
+      "loginTooLong": "Bu çok uzun.",
+      "passwordLength": "8 ile 128 karakter kullan.",
+      "passwordLetter": "En az bir harf ekle.",
+      "passwordDigit": "En az bir rakam ekle.",
+      "passwordMismatch": "Şifreler eşleşmiyor.",
+      "codeInvalid": "6 haneli kodu gir.",
+      "rejected": "Bu değer geçerli değil. Kontrol edip tekrar dene."
+    },
+    "signIn": {
+      "title": "Tekrar hoş geldin",
+      "subtitle": "Yolculuklarına kaldığın yerden devam etmek için giriş yap.",
+      "submit": "Giriş yap",
+      "noAccount": "Gezgin'de yeni misin?"
+    },
+    "register": {
+      "title": "Hesabını oluştur",
+      "subtitle": "Kendinden biraz bahset. Adresini doğrulaman için e-postana bir kod göndereceğiz.",
+      "submit": "Hesap oluştur",
+      "haveAccount": "Zaten kayıtlı mısın?"
+    },
+    "verify": {
+      "title": "E-postanı kontrol et",
+      "subtitle": "{{email}} adresine 6 haneli bir kod gönderdik. Kaydı tamamlamak için kodu gir.",
+      "subtitleNoEmail": "E-posta adresini ve sana gönderdiğimiz 6 haneli kodu gir.",
+      "submit": "Doğrula"
+    },
+    "forgot": {
+      "title": "Şifreni mi unuttun?",
+      "subtitle": "E-posta adresini gir, yeni şifre belirlemen için bir kod gönderelim.",
+      "submit": "Kod gönder",
+      "remembered": "Şifreni hatırladın mı?",
+      "sentTitle": "E-postanı kontrol et",
+      "sentBody": "{{email}} adresine kayıtlı bir hesap varsa 6 haneli bir kod gönderdik. Kod {{minutes}} dakika içinde geçerliliğini yitirir.",
+      "enterCode": "Kodu gir",
+      "useOtherEmail": "Başka bir e-posta kullan"
+    },
+    "reset": {
+      "title": "Yeni şifre belirle",
+      "subtitle": "{{email}} adresine gönderilen 6 haneli kodu gir ve yeni bir şifre seç.",
+      "subtitleNoEmail": "E-posta adresini, 6 haneli kodu ve yeni şifreni gir.",
+      "submit": "Kaydet ve giriş yap"
+    },
+    "resend": {
+      "action": "Yeni kod gönder",
+      "wait": "{{seconds}} sn sonra yeni kod gönder",
+      "sent": "Yeni kod yola çıktı."
     }
   }
 }

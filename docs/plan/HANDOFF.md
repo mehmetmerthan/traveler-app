@@ -105,6 +105,19 @@ the list above.)*
 - [ ] Error boundary: a forced render error shows the calm error screen (no technical text in a release build) and "Try again" recovers.
 - [ ] Turkish dates, month names and `HH:mm` times render correctly through Hermes on both platforms.
 
+**P2-03 — Authentication flows** (needs the backend from P2-02; codes arrive in Mailpit at http://127.0.0.1:58025 in development)
+- [ ] End to end: register → read the code from the mail → verify (signed in) → sign out → sign in with email and with username; the real `VALIDATION_FAILED` field errors and a `RATE_LIMITED` countdown from the server.
+- [ ] Keyboard on Register (six fields), Sign in and Reset: the focused field stays visible, tapping elsewhere dismisses, "next" and "go" keys behave.
+- [ ] Password managers: saved credentials offered on Sign in; strong-password suggestion on Register and Reset.
+- [ ] One-time-code autofill fills the code field on iOS and Android; pasting "123 456" becomes 123456; the number pad shows.
+- [ ] Native back header on the signed-out screens (empty title, chevron, large heading); Android back from Verify email.
+- [ ] Intro on small phones and at large font sizes: the three feature rows and both buttons stay reachable with 44 pt targets.
+- [ ] Verify email countdown ticks once a second, is announced correctly by VoiceOver and TalkBack, re-enables at zero, and keeps the right remaining time after backgrounding the app.
+- [ ] Cold start: a valid session goes straight to Home without an auth flash; in airplane mode the "Can't reach Gezgin" screen appears and "Try again" works once online; an expired access token with a valid refresh token restores silently.
+- [ ] Sign out from Settings returns to Intro and stays signed out after relaunch; signing in as another account shows none of the previous account's cached data.
+- [ ] A signed-in deep link opened while signed out lands on Intro.
+- [ ] Turkish and English wording of every signed-out screen, including the plural wait messages.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

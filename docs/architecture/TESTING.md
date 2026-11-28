@@ -186,3 +186,17 @@ ports, haptics), so tests never touch a device API. GraphQL documents created on
 use `parse()` instead of `gql`, because code generation validates every `gql` document under
 `src/` against the schema. Design rules are tests too: WCAG contrast pairs, doc-to-code token
 tables and the `gezgin/no-raw-style-values` RuleTester suites.
+
+Test determinism rules learned in Phase 2 (both caused real failures):
+- **Transient states** (loading, submitting, busy, skeleton) are asserted while the mocked
+  request is held by a controllable link or deferred promise that the test releases
+  explicitly — never by a `MockLink` `delay` or a real-time wait, which races on a loaded
+  machine (see `mobile/src/features/system/system-status-screen.test.tsx`).
+- **`renderRouter`** gets an absolute app directory built from `__dirname`
+  (`path.resolve(__dirname, '../../../app')`), because a relative path is resolved against
+  the shell's working directory and a lower-case drive letter (`c:` versus `C:`) on Windows
+  loads a second copy of React.
+- Backend integration tests that need an authenticated user use `createSignedInUser()` from
+  `IntegrationTestBase` (a real account with a live session); a token without a live
+  session is rejected by design (D-047). The rate limiter and the in-memory mailbox are
+  reset before every test.

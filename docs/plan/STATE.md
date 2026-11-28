@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P2 — Identity and profile
-- **Next task:** P2-02 and P2-03 (parallel)
-- **In flight:** P2-03 (mobile-dev, fix round 1)
-- **Notes:** Identity backend done (P2-02, D-048 to D-050). P2-03 mobile auth is in its first fix round (flaky test). Next after P2-03: P2-04 profile contract.
-- **Last updated:** 2026-11-29 00:29 by the Coordinator
+- **Next task:** P2-04
+- **In flight:** none
+- **Notes:** Identity is complete on both sides (P2-01 to P2-03). Next: profile, media and settings contract (P2-04, runs alone).
+- **Last updated:** 2026-11-29 00:37 by the Coordinator
 
 ## Tasks
 
@@ -45,7 +45,7 @@
 |---|---|---|---|---|---|
 | P2-01 | Contract: identity | backend-dev | DONE | 2026-11-28 23:37 | identity.graphqls: 11 operations with stubs; 94 backend tests |
 | P2-02 | Backend: identity | backend-dev | DONE | 2026-11-29 00:29 | 197 backend tests; review APPROVE after 2 fix rounds (ReDoS and limiter-DoS MAJORs fixed) |
-| P2-03 | Mobile: authentication flows | mobile-dev | IN_PROGRESS | 2026-11-28 23:38 | Delegated to mobile-dev. From P1-03 (D-044): replace `stubSessionSource` behind the `SessionSource` interface and `useSession()`; the signed-out screens and the `__DEV__` sign-in shortcut on Intro already exist. From P1-04 (D-045): pass the real `refreshSession` call as the refresher to `createApiRuntime` in `src/features/auth/api-runtime.ts` (not through the authenticated client) and restore the session from the `TokenStore` in `createRestoredSession` |
+| P2-03 | Mobile: authentication flows | mobile-dev | DONE | 2026-11-29 00:37 | Signed-out flows and real session; 603 mobile tests; 1 fix round (flaky tests fixed at the cause) |
 | P2-04 | Contract: profile, media and settings | backend-dev | TODO | — | |
 | P2-05 | Backend: profile, media and settings | backend-dev | TODO | — | From P2-02 review (deferred MINORs): `RequestSizeLimitFilter` must fall back to UTF-8 for an unknown request charset; add a chunked-body boundary test (64 KiB accepted, 64 KiB + 1 rejected) and an inline-fragment case for the root-field limit. Add `AccountDataEraser` beans for media and profile data (D-049) |
 | P2-06 | Mobile: profile, edit profile and settings | mobile-dev | TODO | — | |

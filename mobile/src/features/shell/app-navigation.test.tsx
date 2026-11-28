@@ -1,11 +1,20 @@
+import path from 'node:path';
+
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { initI18n } from '@/lib/i18n';
 
-import { devUserId, stubSessionSource } from '../auth/session-source';
 import { useSessionStore } from '../auth/session-store';
+import { createTestRuntime as mockCreateTestRuntime } from '../auth/test-utils';
 
 initI18n('en');
+
+const devUserId = 'user-1';
+
+let mockHang = false;
+jest.mock('../auth/api-runtime', () => ({
+  createAppApiRuntime: () => mockCreateTestRuntime({ hang: mockHang }),
+}));
 
 jest.mock('@/ui/theme/fonts', () => ({
   useAppFonts: () => ({ ready: true, failed: false }),
@@ -15,8 +24,9 @@ jest.mock('expo-splash-screen', () => ({
   hideAsync: jest.fn(() => Promise.resolve()),
 }));
 
-// Resolved against the working directory (the mobile folder), where jest runs.
-const appRoot = './app';
+// Absolute and derived from this file: a relative './app' follows the casing of the shell's
+// working directory (`c:` versus `C:` on Windows), which would load a second copy of React.
+const appRoot = path.resolve(__dirname, '../../../app');
 
 function signedIn() {
   useSessionStore.setState({ status: 'signedIn', userId: devUserId });
@@ -27,6 +37,7 @@ function signedOut() {
 }
 
 afterEach(() => {
+  mockHang = false;
   jest.restoreAllMocks();
   useSessionStore.setState({ status: 'loading', userId: null });
 });
@@ -75,20 +86,20 @@ describe('auth gate', () => {
   });
 
   it('renders nothing while the session is loading', async () => {
-    jest.spyOn(stubSessionSource, 'restore').mockReturnValue(new Promise(() => undefined));
+    mockHang = true;
     useSessionStore.setState({ status: 'loading', userId: null });
     await renderRouter(appRoot);
     expect(screen.queryByTestId('screen-intro')).toBeNull();
     expect(screen.queryByTestId('screen-home')).toBeNull();
   });
 
-  it('the development shortcut on the Intro signs in', async () => {
-    signedOut();
+  it('shows a retry screen, not the Intro, when the stored session cannot be checked', async () => {
+    mockHang = true;
+    useSessionStore.setState({ status: 'unreachable', userId: null });
     await renderRouter(appRoot);
-    await fireEvent.press(
-      await screen.findByRole('button', { name: 'Continue as test user (dev)' }),
-    );
-    expect(await screen.findByTestId('screen-home')).toBeTruthy();
+    expect(await screen.findByTestId('screen-sessionUnreachable')).toBeTruthy();
+    expect(screen.queryByTestId('screen-intro')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 
   it('the Intro leads to the sign-in and register screens', async () => {
@@ -252,13 +263,5 @@ describe('development routes', () => {
     await renderRouter(appRoot, { initialUrl: '/dev/status' });
     expect(await screen.findByText('Server connection')).toBeTruthy();
     expect(screen).toHavePathname('/dev/status');
-  });
-
-  it('does not show the development shortcut in production', async () => {
-    globals.__DEV__ = false;
-    signedOut();
-    await renderRouter(appRoot);
-    await screen.findByTestId('screen-intro');
-    expect(screen.queryByRole('button', { name: 'Continue as test user (dev)' })).toBeNull();
   });
 });

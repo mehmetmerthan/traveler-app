@@ -1,14 +1,23 @@
+import path from 'node:path';
+
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { initI18n } from '@/lib/i18n';
 import { languages } from '@/lib/i18n/languages';
 import { routes } from '@/lib/routes';
 
-import { devUserId } from '../auth/session-source';
 import { useSessionStore } from '../auth/session-store';
+import { createTestRuntime as mockCreateTestRuntime } from '../auth/test-utils';
 import { placeholderIds } from './placeholder-screen';
 
 initI18n('en');
+
+const devUserId = 'user-1';
+
+let mockHang = false;
+jest.mock('../auth/api-runtime', () => ({
+  createAppApiRuntime: () => mockCreateTestRuntime({ hang: mockHang }),
+}));
 
 jest.mock('@/ui/theme/fonts', () => ({
   useAppFonts: () => ({ ready: true, failed: false }),
@@ -18,7 +27,9 @@ jest.mock('expo-splash-screen', () => ({
   hideAsync: jest.fn(() => Promise.resolve()),
 }));
 
-const appRoot = './app';
+// Absolute and derived from this file: a relative './app' follows the casing of the shell's
+// working directory (`c:` versus `C:` on Windows), which would load a second copy of React.
+const appRoot = path.resolve(__dirname, '../../../app');
 
 afterEach(() => {
   useSessionStore.setState({ status: 'loading', userId: null });

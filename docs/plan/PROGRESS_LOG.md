@@ -147,3 +147,13 @@
 - Verification (Coordinator run): `bash scripts/verify-backend.sh` → `VERIFY-BACKEND: PASS` (197 run, 0 failed, 0 errors, 0 skipped). The worker's dev-profile check registered, read the code from Mailpit, verified, signed in and called `me`. Committed separately from the parallel P2-03 (path-limited add); the committed mobile part is unchanged since P2-01, whose full gate passed.
 - Decisions: D-048, D-049, D-050 · Human to-do: H-006 (SMTP variables) and H-013 (admin bootstrap variables) updated
 - Follow-ups: deferred review MINORs and media erasers on STATE row P2-05; deployment notes on P6-05. Every later backend module that stores user data adds an `AccountDataEraser` (D-049).
+
+## 2026-11-29 00:38 — P2-03 — DONE
+- Owner: mobile-dev · Fix rounds: 1 · Review: none
+- Summary: Identity GraphQL documents with generated types; Intro, Sign in (email or username), Register (React Hook Form + Zod mirroring BR-16 and the D-046 limits, server field errors mapped), Verify email (six-digit entry, resend countdown from the server's `resendCooldownSeconds` or `retryAfterSeconds`), Forgot password (neutral confirmation) and Reset password (signs in). Real session: tokens in the `TokenStore`, refresher through a client without the auth link, restore through `me` with silent refresh, an `unreachable` state that keeps the tokens on network failure, sign-out with best-effort `logout`, token wipe and Apollo cache reset. The `__DEV__` stub shortcut is gone. Shared `FormField` added to `@/ui`.
+- Fix round: the Coordinator's gate caught a flaky loading-state test (a 10 ms `MockLink` delay raced under the load of the parallel backend build). The worker made every transient-state assertion deterministic with a held request released by the test, and also fixed a deterministic failure in two navigation tests caused by a relative `renderRouter` path resolved against a lower-case drive letter (now an absolute path from `__dirname`). Both rules are now in TESTING §7.
+- Key paths: `mobile/src/features/auth/`, `mobile/src/ui/components/form-field.tsx`, `mobile/app/_layout.tsx`, `mobile/src/graphql/`
+- Verification (Coordinator run, after both parallel tasks): `bash scripts/verify-all.sh` → `VERIFY-ALL: PASS` (backend 197 run / 0 failed; mobile 41 suites, 603 tests). The worker ran the suite four times, including under both drive-letter casings and with one worker.
+- Decisions: D-051 · Human to-do: none
+- Device QA: 11 items added to HANDOFF §4 (end-to-end flow with the real backend, keyboard, password managers, one-time-code autofill, headers, Intro layout, countdown, cold start and the unreachable screen, sign-out, deep links, wording).
+- Follow-ups: none.

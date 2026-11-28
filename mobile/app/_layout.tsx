@@ -3,10 +3,15 @@ import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
+import { Platform } from 'react-native';
 import { I18nextProvider } from 'react-i18next';
 
 import { createAppApiRuntime } from '@/features/auth/api-runtime';
-import { useRestoreSession, useSession } from '@/features/auth/session-store';
+import { AuthProvider } from '@/features/auth/auth-provider';
+import { createAuthService } from '@/features/auth/auth-service';
+import { createRestoredSession } from '@/features/auth/session-source';
+import { restoreSession, useRestoreSession, useSession } from '@/features/auth/session-store';
+import { SessionUnreachable } from '@/features/auth/session-unreachable';
 import { ConnectivityBanner } from '@/features/system/connectivity-banner';
 import { AppErrorBoundary, ErrorFallback } from '@/features/system/error-boundary';
 import { ConnectivityProvider, useOnReconnect } from '@/lib/connectivity';
@@ -24,9 +29,11 @@ void SplashScreen.preventAutoHideAsync();
  * `(app)`; the router redirects to the first accessible screen when the session changes or a
  * deep link points at an inaccessible route.
  */
-function ThemedStack() {
+function ThemedStack({ onRetryRestore }: { onRetryRestore: () => Promise<void> }) {
   const { colors } = useTheme();
   const { status } = useSession();
+  // Stored tokens could not be checked because the server was unreachable: keep them, ask again.
+  if (status === 'unreachable') return <SessionUnreachable onRetry={onRetryRestore} />;
   return (
     <>
       <StatusBar style="dark" />
@@ -76,8 +83,26 @@ export default function RootLayout() {
   const i18n = useMemo(() => initI18n(), []);
   const runtime = useMemo(() => createAppApiRuntime(), []);
   const { ready } = useAppFonts();
-  const { status } = useSession();
-  useRestoreSession();
+  const { status, signIn, signOut } = useSession();
+  const source = useMemo(
+    () => createRestoredSession({ tokenStore: runtime.tokenStore, client: runtime.client }),
+    [runtime],
+  );
+  const authService = useMemo(
+    () =>
+      createAuthService({
+        client: runtime.client,
+        tokenStore: runtime.tokenStore,
+        onSignedIn: signIn,
+        onSignedOut: signOut,
+        device:
+          Platform.OS === 'ios' || Platform.OS === 'android'
+            ? { platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID' }
+            : undefined,
+      }),
+    [runtime, signIn, signOut],
+  );
+  useRestoreSession(source);
 
   // The splash stays up until fonts are ready and the stored session has been read.
   const launched = ready && status !== 'loading';
@@ -93,14 +118,16 @@ export default function RootLayout() {
         <AppErrorBoundary>
           <ConnectivityProvider>
             <ApolloProvider client={runtime.client}>
-              <ToastProvider>
-                <CelebrationProvider>
-                  <RefetchOnReconnect />
-                  <ConnectivityBanner>
-                    <ThemedStack />
-                  </ConnectivityBanner>
-                </CelebrationProvider>
-              </ToastProvider>
+              <AuthProvider service={authService}>
+                <ToastProvider>
+                  <CelebrationProvider>
+                    <RefetchOnReconnect />
+                    <ConnectivityBanner>
+                      <ThemedStack onRetryRestore={() => restoreSession(source)} />
+                    </ConnectivityBanner>
+                  </CelebrationProvider>
+                </ToastProvider>
+              </AuthProvider>
             </ApolloProvider>
           </ConnectivityProvider>
         </AppErrorBoundary>

@@ -21,6 +21,8 @@ export { IconButton } from './icon-button';
 export type { IconButtonProps, IconButtonVariant } from './icon-button';
 export { TextField } from './text-field';
 export type { TextFieldProps } from './text-field';
+export { FormField } from './form-field';
+export type { FormFieldProps } from './form-field';
 export { TextArea } from './text-area';
 export type { TextAreaProps } from './text-area';
 export { SearchField } from './search-field';

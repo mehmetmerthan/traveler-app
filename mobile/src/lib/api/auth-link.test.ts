@@ -1,4 +1,5 @@
 import { ApolloClient, ApolloLink, InMemoryCache } from '@apollo/client';
+import { waitFor } from '@testing-library/react-native';
 import { parse } from 'graphql';
 import { Observable } from 'rxjs';
 
@@ -111,6 +112,8 @@ describe('auth link', () => {
       client.query({ query, fetchPolicy: 'network-only', context: { n } }),
     );
     // Let every request fail once and queue behind the refresh.
+    await waitFor(() => expect(refresher).toHaveBeenCalledTimes(1));
+    // Give the other requests the chance to (wrongly) start their own refresh before releasing.
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(refresher).toHaveBeenCalledTimes(1);
     release?.();

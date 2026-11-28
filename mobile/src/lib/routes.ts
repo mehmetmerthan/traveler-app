@@ -17,6 +17,10 @@ export const routes = {
   verifyEmail: href('/verify-email'),
   forgotPassword: href('/forgot-password'),
   resetPassword: href('/reset-password'),
+  /** Verify email for a known address; the address travels in the query. */
+  verifyEmailFor: (email: string) => href(`/verify-email?email=${enc(email)}`),
+  /** Reset password for a known address (the one the code was requested for). */
+  resetPasswordFor: (email: string) => href(`/reset-password?email=${enc(email)}`),
   // Tabs
   home: href('/'),
   explore: href('/explore'),

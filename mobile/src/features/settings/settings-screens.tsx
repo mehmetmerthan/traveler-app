@@ -1,8 +1,9 @@
 import { router, Stack, type Href } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { useSession } from '@/features/auth/session-store';
+import { useAuth } from '@/features/auth/auth-provider';
 import { PlaceholderScreen } from '@/features/shell/placeholder-screen';
 import { routes } from '@/lib/routes';
 import { Button, Card, Divider, ListItem, Screen, Text, useTheme, type IconName } from '@/ui';
@@ -19,7 +20,8 @@ type SettingsEntry = {
 export function SettingsHomeScreen() {
   const { t } = useTranslation();
   const { spacing } = useTheme();
-  const { signOut } = useSession();
+  const auth = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
 
   const groups: { key: string; entries: SettingsEntry[] }[] = [
     {
@@ -142,7 +144,12 @@ export function SettingsHomeScreen() {
             icon="logout"
             variant="secondary"
             fullWidth
-            onPress={signOut}
+            loading={signingOut}
+            onPress={() => {
+              if (signingOut) return;
+              setSigningOut(true);
+              void auth.signOut().finally(() => setSigningOut(false));
+            }}
           />
         </View>
       </Screen>

@@ -728,6 +728,7 @@ over the library without any disables.
 | `Button` | Main action: optional leading icon, `label` text, spinner while loading. | Variants `primary` (`primary`, pressed `primaryPressed`), `secondary` (`primarySoft`), `ghost` (transparent, `primary` text), `destructive` (`danger`). Sizes `sm`, `md`, `lg` = `buttonHeightSm/Md/Lg`; `fullWidth`. States: pressed, `loading` (presses ignored, label stays, spinner), `disabled`. | Role button, label = `label`, `busy` and `disabled` state. | `colors`, `sizes.buttonHeight*`, `radii.sm/md`, `spacing` |
 | `IconButton` | Icon-only button in a 44 pt circle. | `plain`, `tonal`, `filled`; `selected` (icon in `primary`), `disabled`. | `label` is required. | `sizes.touchTarget`, `colors` |
 | `TextField` | Label above, bordered input, helper or error line below. Props: `label`, `helper`, `error`, `secure`, `disabled`, plus normal `TextInput` props. | Default (`borderStrong` hairline), focused (`primary` 2 pt), error (`danger` 2 pt, icon and message), disabled (`disabledBg`). `secure` adds a show/hide toggle. Placeholder is `textTertiary` on `surface`. | Input label = field label; hint = error or helper; error is a polite live region; toggle has a localized label. | `sizes.inputHeight`, `radii.sm`, `borderWidths`, `colors` |
+| `FormField` | `TextField` bound to a React Hook Form field (`control`, `name`, optional `sanitize` and `onChangeValue`). | As `TextField`. Error messages in form state are i18n keys; `FormField` translates them, so server-mapped errors (for example `errors.USERNAME_TAKEN`) and Zod messages render the same way. | As `TextField`. | as TextField |
 | `TextArea` | `TextField` multiline with `minLines` (default 4) and an optional `limit`. | With a `limit`: caps input, shows `count / limit` (turns `danger` at the limit). Never a hard-coded limit: the caller passes it from the API. | Counter has a spoken label ("n of m characters"). | as TextField |
 | `SearchField` | Pill input on `sunken` with a magnifier and a clear button. | Empty, filled (clear visible), focused (`primary` ring). Placeholder is `textSecondary` because `textTertiary` fails on `sunken`. | Role search; clear button labelled. | `sunken`, `radii.pill`, `sizes.inputHeight` |
 | `Switch` | Platform switch with token colors in a 44 pt tall box. | On, off, disabled. | `label` is required, role switch, `checked` state. | `primary`, `borderStrong`, `disabled*` |
@@ -839,7 +840,21 @@ link lands on Intro; a signed-in user opening an auth link lands on Home.
 | Register | `/register` | `(auth)/register.tsx` | `auth/auth-screens` |
 | Verify email | `/verify-email` | `(auth)/verify-email.tsx` | `auth/auth-screens` |
 | Forgot password | `/forgot-password` | `(auth)/forgot-password.tsx` | `auth/auth-screens` |
-| Reset password | `/reset-password` (token in the query) | `(auth)/reset-password.tsx` | `auth/auth-screens` |
+| Reset password | `/reset-password?email=` (the code is typed, not linked) | `(auth)/reset-password.tsx` | `auth/auth-screens` |
+
+**Signed-out screens (P2-03).** Intro shows the wordmark glyph, the display headline, three
+feature rows (icon in a `surface` tile, `bodyStrong` title, `textSecondary` line) and the two
+buttons. Every form uses `AuthFormScreen` (`features/auth/auth-form-parts`): native back header
+with an empty title, a `title1` heading, optional `bodyLarge` subtitle, `FormField`s, a
+`FormBanner` for failures that belong to no field, the primary `lg` submit button (loading
+state, no double submit) and a ghost footer link. Verify email and Reset password show
+`ResendCode`: a secondary button that reads "Send a new code in N s" while the server's wait
+runs (from `resendCooldownSeconds` or `retryAfterSeconds`, held in `cooldown-store`), and turns
+primary after `CODE_EXPIRED` or `TOO_MANY_ATTEMPTS`. Verify and Reset ask for the email only when
+it was not passed in the route (sign-in with a username cannot know it). Code fields use the
+number pad, `oneTimeCode` autofill and keep digits only, so pasted codes work. Client
+validation (`auth-schemas.ts`) mirrors BR-16 for feedback on blur; field messages in form state
+are i18n keys translated by `FormField`.
 
 **Tabs** (`app/(app)/(tabs)/`, JavaScript `Tabs` with the `TabBar` component):
 
@@ -936,9 +951,12 @@ Decisions recorded here:
   their entry points. They are reachable by deep link today.
 - **Auth gate.** `Stack.Protected` in the root layout: `(auth)` exists only while the session is
   `signedOut`, `(app)` only while `signedIn`; `loading` renders nothing and the splash screen
-  stays. The session store is `features/auth/session-store` (`useSession()` with `signIn` and
-  `signOut`); its source is a stub until P2-03. In development only, Intro offers "Continue as
-  test user".
+  stays. The session store is `features/auth/session-store` (`useSession()` with `signIn`,
+  `signOut` and `markUnreachable`); its source is `createRestoredSession` (stored tokens plus the
+  `me` query, P2-03). `unreachable` means tokens exist but the server could not be asked at
+  startup: both guards stay closed and the root layout shows `SessionUnreachable` (offline
+  `ErrorState` with "Try again"); the tokens are never wiped by a network failure. There is no
+  development sign-in shortcut any more.
 - **Headers.** Pushed screens use the native stack header styled from tokens (canvas background,
   `title3` display title, `primary` back chevron); tab screens draw `ScreenHeader` themselves.
 - **Placeholder bodies.** Every screen whose feature has not landed shows an `EmptyState` with a

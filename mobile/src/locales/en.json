@@ -89,7 +89,20 @@
     "body": "Mark the places you visit, share them with friends and earn badges along the way.",
     "signIn": "Sign in",
     "register": "Create account",
-    "devSignIn": "Continue as test user (dev)"
+    "features": {
+      "checkIn": {
+        "title": "Check in at places",
+        "body": "Mark the spots you visit, near or far."
+      },
+      "share": {
+        "title": "Share with followers",
+        "body": "Show friends where you've been."
+      },
+      "earn": {
+        "title": "Earn points and badges",
+        "body": "Take on challenges and climb the leaderboard."
+      }
+    }
   },
   "authLinks": {
     "toRegister": "Create an account",
@@ -98,26 +111,6 @@
     "toVerify": "Verify your email"
   },
   "screens": {
-    "signIn": {
-      "title": "Sign in",
-      "body": "Email and password sign-in will be here."
-    },
-    "register": {
-      "title": "Create account",
-      "body": "Account creation will be here."
-    },
-    "verifyEmail": {
-      "title": "Verify your email",
-      "body": "Entering your verification code will be here."
-    },
-    "forgotPassword": {
-      "title": "Forgot password",
-      "body": "Requesting a password reset link will be here."
-    },
-    "resetPassword": {
-      "title": "Reset password",
-      "body": "Choosing a new password will be here."
-    },
     "home": {
       "title": "Your feed is on its way",
       "body": "Check-ins from people you follow will appear here."
@@ -421,6 +414,79 @@
       "rationale": "Turn on notifications to hear about new followers, likes, comments and rewards as they happen.",
       "denied": "Notifications are off, so you will not hear about activity until you open the app. You can turn them on whenever you like.",
       "blocked": "Notifications are turned off for Gezgin. Turn them on in your phone settings to get updates when you are away from the app."
+    }
+  },
+  "auth": {
+    "unreachable": {
+      "title": "Can't reach Gezgin",
+      "body": "We couldn't check your session. You're still signed in; check your connection and try again."
+    },
+    "fields": {
+      "login": "Email or username",
+      "email": "Email",
+      "password": "Password",
+      "newPassword": "New password",
+      "passwordConfirmation": "Confirm password",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "username": "Username",
+      "usernameHelper": "3 to 20 characters: letters, digits, dots and underscores.",
+      "passwordHelper": "At least 8 characters, with a letter and a digit.",
+      "code": "Verification code",
+      "codeHelper": "The 6-digit code from your email."
+    },
+    "validation": {
+      "required": "This field is required.",
+      "nameTooLong": "Use at most 50 characters.",
+      "usernameLength": "Use 3 to 20 characters.",
+      "usernameChars": "Use only letters, digits, dots and underscores.",
+      "emailInvalid": "Enter a valid email address.",
+      "loginTooLong": "That is too long.",
+      "passwordLength": "Use 8 to 128 characters.",
+      "passwordLetter": "Include at least one letter.",
+      "passwordDigit": "Include at least one digit.",
+      "passwordMismatch": "The passwords do not match.",
+      "codeInvalid": "Enter the 6-digit code.",
+      "rejected": "This value is not valid. Check it and try again."
+    },
+    "signIn": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to pick up your travels.",
+      "submit": "Sign in",
+      "noAccount": "New to Gezgin?"
+    },
+    "register": {
+      "title": "Create your account",
+      "subtitle": "Tell us a little about you. We'll email a code to confirm your address.",
+      "submit": "Create account",
+      "haveAccount": "Already registered?"
+    },
+    "verify": {
+      "title": "Check your email",
+      "subtitle": "We sent a 6-digit code to {{email}}. Enter it to finish signing up.",
+      "subtitleNoEmail": "Enter your email address and the 6-digit code we sent you.",
+      "submit": "Verify"
+    },
+    "forgot": {
+      "title": "Forgot your password?",
+      "subtitle": "Enter your email address and we'll send you a code to set a new one.",
+      "submit": "Send code",
+      "remembered": "Remembered it?",
+      "sentTitle": "Check your email",
+      "sentBody": "If an account exists for {{email}}, we've sent a 6-digit code. It expires in {{minutes}} minutes.",
+      "enterCode": "Enter the code",
+      "useOtherEmail": "Use a different email"
+    },
+    "reset": {
+      "title": "Set a new password",
+      "subtitle": "Enter the 6-digit code sent to {{email}} and choose a new password.",
+      "subtitleNoEmail": "Enter your email address, the 6-digit code and a new password.",
+      "submit": "Save and sign in"
+    },
+    "resend": {
+      "action": "Send a new code",
+      "wait": "Send a new code in {{seconds}} s",
+      "sent": "A new code is on its way."
     }
   }
 }
