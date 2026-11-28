@@ -216,7 +216,10 @@ The schema files in the backend are the single source of truth for the contract.
 - **Authentication:** bearer access token on every request except the explicit public
   operations (API_CONTRACT §3). Refresh rotation with reuse detection (BR-16.8).
 - **Authorization:** checked in the application layer for every operation. Content
-  visibility is decided only by the visibility policy in `social` (BR-12.8).
+  visibility is decided only by the visibility policy in `social` (BR-12.8). GraphQL root
+  fields are denied by default: only methods annotated `@PublicOperation` run without an
+  authenticated principal (D-034); a bad or expired token on `/graphql` makes the request
+  anonymous instead of failing at HTTP level.
 - **GraphQL hardening:** maximum query depth and complexity, bounded page sizes,
   introspection disabled outside development, no field suggestions in production errors.
 - **Input:** validate lengths, formats and ownership server-side for every argument.
@@ -276,6 +279,19 @@ CLAUDE.md     Entry point for every agent
   (D-030); AsyncStorage and NetInfo (D-031); SDK 58 template toolchain lines (D-032).
 - Unchanged baseline: Expo SDK 58 with development builds (D-016), Spring for GraphQL (D-003),
   backend-owned authentication (D-004), ports with local adapters (D-005), no AWS (D-006).
+
+**Conventions settled while building Phase 0**
+
+- Local stack: project `gezgin`, ports 55432 / 51025 / 58025 on 127.0.0.1, reset with
+  `dev-down.sh --reset` (D-033). Backend `dev` profile on port 58080.
+- Backend skeleton: `@PublicOperation` registry and deny-by-default (D-034); graphql-java
+  rejections → `VALIDATION_FAILED`, `DateTime` in UTC with millisecond precision, enum
+  `Language { TR EN }`, system operations in `com.gezgin.common.system` (D-035); runtime
+  settings in `app_config` over code defaults for every BR-2 key, read through
+  `RuntimeSettings` (D-036).
+- Mobile skeleton: routes in `mobile/app/`, map keys from environment variables, codegen
+  client preset settings, `codegen:check` without touching the tree (D-037).
+- Gates always re-execute tests and always run both halves (D-038).
 
 **Compatibility checked**
 
