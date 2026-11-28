@@ -9,6 +9,17 @@ import { renderUi } from './test-utils';
 import { ToastProvider, useToast } from './toast';
 import { celebration } from '../theme/motion';
 
+// The 60-piece confetti burst is CPU-heavy under fake timers. Tests that are not about the burst
+// render a stand-in; the test that asserts the burst turns the real component back on.
+let mockRealConfetti = false;
+jest.mock('./confetti', () => {
+  const actual = jest.requireActual('./confetti');
+  return {
+    ...actual,
+    Confetti: (props: unknown) => (mockRealConfetti ? actual.Confetti(props) : null),
+  };
+});
+
 jest.mock('@/lib/haptics', () => ({ successHaptic: jest.fn(() => Promise.resolve()) }));
 
 function mockReduceMotion(enabled: boolean) {
@@ -42,6 +53,7 @@ async function playUntilSettled() {
 }
 
 afterEach(() => {
+  mockRealConfetti = false;
   jest.restoreAllMocks();
   jest.useRealTimers();
   (successHaptic as jest.Mock).mockClear();
@@ -142,6 +154,7 @@ describe('Celebration', () => {
 
   it('draws the confetti burst with the design-token count when motion is allowed', async () => {
     mockReduceMotion(false);
+    mockRealConfetti = true;
     await renderCelebration(<Trigger options={{ title: 'Yay' }} />);
     await fireEvent.press(screen.getByTestId('go'));
     const confetti = screen.getByTestId('celebration-confetti', { includeHiddenElements: true });

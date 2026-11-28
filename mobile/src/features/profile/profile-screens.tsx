@@ -6,6 +6,9 @@ import { PlaceholderScreen } from '@/features/shell/placeholder-screen';
 import { routes } from '@/lib/routes';
 import { ActionSheet, IconButton } from '@/ui';
 
+export { EditProfileScreen } from './edit-profile-screen';
+export { HometownScreen } from './hometown-screen';
+
 /** Another traveler's profile. The more menu holds the safety actions (Report, Block). */
 export function UserScreen({ userId }: { userId: string }) {
   const { t } = useTranslation();
@@ -46,28 +49,6 @@ export function UserScreen({ userId }: { userId: string }) {
       />
     </>
   );
-}
-
-export function EditProfileScreen() {
-  const { t } = useTranslation();
-  return (
-    <PlaceholderScreen
-      id="editProfile"
-      icon="account-edit-outline"
-      actions={[
-        {
-          label: t('shell.hometown'),
-          href: routes.hometown,
-          icon: 'home-city-outline',
-          variant: 'secondary',
-        },
-      ]}
-    />
-  );
-}
-
-export function HometownScreen() {
-  return <PlaceholderScreen id="hometown" icon="home-city-outline" />;
 }
 
 export function StatisticsScreen() {

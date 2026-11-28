@@ -75,6 +75,7 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "maxWorkers": "50%",
     "moduleNameMapper": {
       "^@/(.*)$": "<rootDir>/src/$1"
     },

@@ -4,6 +4,8 @@ import { AppError, normalizeError } from '@/lib/api';
 import type { TokenStore } from '@/lib/storage/token-store';
 
 import {
+  ChangePasswordDocument,
+  DeleteAccountDocument,
   LoginDocument,
   LogoutDocument,
   RegisterDocument,
@@ -72,6 +74,13 @@ export function createAuthService({
   }) {
     await tokenStore.setTokens({ accessToken: auth.accessToken, refreshToken: auth.refreshToken });
     onSignedIn(auth.account.id);
+  }
+
+  async function endLocalSession(): Promise<void> {
+    await tokenStore.clear().catch(() => undefined);
+    await client.clearStore().catch(() => undefined);
+    useCooldownStore.getState().reset();
+    onSignedOut();
   }
 
   return {
@@ -152,10 +161,32 @@ export function createAuthService({
           // Best effort: the local sign-out below does not depend on the server's answer.
         }
       }
-      await tokenStore.clear().catch(() => undefined);
-      await client.clearStore().catch(() => undefined);
-      useCooldownStore.getState().reset();
-      onSignedOut();
+      await endLocalSession();
+    },
+
+    /**
+     * Changes the password of the signed-in account (BR-16.4). The server ends every other
+     * session (BR-16.10); this one continues. Rejects with `INVALID_CREDENTIALS` when the
+     * current password is wrong.
+     */
+    async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+      await mutate({
+        mutation: ChangePasswordDocument,
+        variables: { input: { currentPassword, newPassword } },
+      });
+    },
+
+    /**
+     * Permanently deletes the account (BR-16.11). Only after the server confirmed, the session
+     * ends locally: tokens and cached data are removed and the app signs out. Rejects with
+     * `INVALID_CREDENTIALS` when the password is wrong; nothing is cleared then.
+     */
+    async deleteAccount(password: string): Promise<void> {
+      await mutate({
+        mutation: DeleteAccountDocument,
+        variables: { input: { password } },
+      });
+      await endLocalSession();
     },
   };
 

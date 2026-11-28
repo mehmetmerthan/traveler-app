@@ -7,9 +7,9 @@ import { z } from 'zod';
 
 const required = 'auth.validation.required';
 
-const name = z.string().trim().min(1, required).max(50, 'auth.validation.nameTooLong');
+export const nameRule = z.string().trim().min(1, required).max(50, 'auth.validation.nameTooLong');
 
-const username = z
+export const usernameRule = z
   .string()
   .trim()
   .min(1, required)
@@ -26,7 +26,7 @@ const email = z
   .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'auth.validation.emailInvalid');
 
 /** BR-16.4: 8 to 128 characters with a letter and a digit. */
-const newPassword = z
+export const newPasswordRule = z
   .string()
   .min(1, required)
   .min(8, 'auth.validation.passwordLength')
@@ -39,11 +39,11 @@ const code = z.string().regex(/^\d{6}$/, 'auth.validation.codeInvalid');
 
 export const registerSchema = z
   .object({
-    firstName: name,
-    lastName: name,
-    username,
+    firstName: nameRule,
+    lastName: nameRule,
+    username: usernameRule,
     email,
-    password: newPassword,
+    password: newPasswordRule,
     passwordConfirmation: z.string().min(1, required),
   })
   .refine((values) => values.password === values.passwordConfirmation, {
@@ -60,7 +60,7 @@ export const verifyEmailSchema = z.object({ email, code });
 
 export const forgotPasswordSchema = z.object({ email });
 
-export const resetPasswordSchema = z.object({ email, code, newPassword });
+export const resetPasswordSchema = z.object({ email, code, newPassword: newPasswordRule });
 
 export type RegisterForm = z.infer<typeof registerSchema>;
 export type LoginForm = z.infer<typeof loginSchema>;

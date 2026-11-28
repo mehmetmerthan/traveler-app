@@ -740,8 +740,8 @@ over the library without any disables.
 
 | Component | Purpose and anatomy | Variants and states | Tokens and notes |
 |---|---|---|---|
-| `Avatar` | Circular profile photo (`expo-image`) with initials fallback. | Sizes `xs` to `xl` = `avatarXs` to `avatarXl`; photo, initials (Turkish-aware: `ismail ışık` gives `İI`; first letters of the first and last name part), person glyph without a name, `ring` for stacks, `decorative`. A failing photo falls back to initials. | Labelled "name, profile photo". `primarySoft` with `onPrimarySoft`. |
-| `CoverImage` | Fixed-ratio image: `cover` 16:9, `photo` 4:3, `square`. | Loading (`sunken`), loaded (fade, none under reduce motion), failed or missing (`image-off-outline` in `lockedIcon`), optional title and subtitle on the `overlay` scrim, `children` overlay. | `aspectRatios`, `overlay`, `textInverse`. Failed state is announced. |
+| `Avatar` | Circular profile photo (`expo-image`) with initials fallback. | Sizes `xs` to `xl` = `avatarXs` to `avatarXl`; photo, initials (Turkish-aware: `ismail ışık` gives `İI`; first letters of the first and last name part), person glyph without a name, `ring` for stacks, `decorative`. A failing photo falls back to initials. Optional `headers` are sent with the image request (the bearer token for media served by the API; see `useMediaSource`). | Labelled "name, profile photo". `primarySoft` with `onPrimarySoft`. |
+| `CoverImage` | Fixed-ratio image: `cover` 16:9, `photo` 4:3, `square`. | Loading (`sunken`), loaded (fade, none under reduce motion), failed or missing (`image-off-outline` in `lockedIcon`), optional title and subtitle on the `overlay` scrim, `children` overlay, optional request `headers` as on `Avatar`. | `aspectRatios`, `overlay`, `textInverse`. Failed state is announced. |
 | `Card` | Family base: `surface`, `md` radius, `low` elevation, `lg` padding. | Static or pressable (scale feedback, role button, needs a label). | `elevation.low`, `radii.md` |
 | `ListItem` | Row: leading (icon in a soft circle, or any node), title, subtitle, trailing (or a chevron when pressable). | Static, pressable, `selected` (`primarySoft`), `disabled`, `singleLine` truncation (full text in the label). | Pressable rows are buttons labelled "title, subtitle". Dividers are placed by the caller. |
 | `StatTile` | Label and a `numeral` value on a `low` card, optional icon. | Number values are formatted for the current language. | Label reads "label: value". |
@@ -794,7 +794,12 @@ Not components, but what every feature screen builds on (all in `mobile/src/lib/
 | `permissions` | One mockable helper per capability (`permissions.location`, `.camera`, `.photos`, `.notifications`) with the states `granted`, `denied`, `blocked`, `undetermined`; `usePermission(helper)`; `openAppSettings()`. |
 | `media` | `createAppImageService(cameraPermission)`: `pickFromLibrary({ maxCount, maxBytes? })`, `capture({ maxBytes? })`, `prepare(images)`; always JPEG, long edge bounded, values in `image-settings.ts`. |
 | `format` | `useFormat()`: `points`, `number`, `distance`, `count(key, n)`, `date`, `time`, `dateTime`, `relative`. |
-| `storage` | `TokenStore` (secure store in the app, memory in tests). |
+| `storage` | `TokenStore` (secure store in the app, memory in tests). `PreferenceStore` (AsyncStorage in the app, memory in tests): non-sensitive preferences that must be readable before sign-in, such as the chosen language. |
+| `api` (REST and media) | `RestAccessProvider` (mounted by the root layout) gives screens `useRestAccess()`: the authenticated `fetch`, the REST base URL and the access token. `useMediaSource(url)` returns the image source for a server media URL: the URL exactly as returned (a relative one is resolved against the API base), plus the bearer token only for requests to the API host, never to another host. `ProfileAvatar` and `ProfileCover` (`features/profile/profile-images.tsx`) wrap `Avatar` and `CoverImage` with it. |
+| `media` (upload) | `uploadMedia(authFetch, baseUrl, image)` posts one prepared image as the multipart part `file` to `POST /api/media` and rejects with the section 5 error (`MEDIA_INVALID`, `MEDIA_TOO_LARGE` with `maxBytes`, `RATE_LIMITED`, `NETWORK_ERROR`). `useImageService()` gives the app's image service; tests provide a mock through `ImageServiceProvider`. |
+| `i18n` (language) | `useStoredLanguage()` applies the language chosen in Settings before the first render (the root layout waits for it); `saveLanguagePreference`, `loadLanguagePreference`. Every GraphQL request carries `Accept-Language` with the current app language, so server texts (`staticPage`) come back in it. |
+| `text` | `foldForSearch` and `matchesSearch`: Turkish-aware matching (`İ`, `I`, `ı` and `i` are one letter; `ç ğ ö ş ü` and accents match their plain forms). Search only, never display. |
+| Screen helpers (`features/system`) | `DataState` renders the four data states (skeleton, offline or error with retry, content kept while a refresh fails) and refetches by itself when the connection returns; `useRefresh` drives pull to refresh; `useSingleFlight` ignores a second tap while a request runs; `useLeaveGuard(dirty)` holds back navigation with unsaved edits and exposes the discard dialog state. |
 
 ### 9.7 Development gallery
 
@@ -959,9 +964,36 @@ Decisions recorded here:
   development sign-in shortcut any more.
 - **Headers.** Pushed screens use the native stack header styled from tokens (canvas background,
   `title3` display title, `primary` back chevron); tab screens draw `ScreenHeader` themselves.
-- **Placeholder bodies.** Every screen whose feature has not landed shows an `EmptyState` with a
+- **Placeholder bodies.** Every screen whose feature has not landed (all except the profile and settings screens of 10.2) shows an `EmptyState` with a
   truthful description (`screens.<id>` in the locale files) through `PlaceholderScreen`; the
   owning feature task replaces the body and keeps the route file.
+
+### 10.2 Profile and settings (P2-06)
+
+The placeholders of these screens are replaced; the route files are unchanged. Each screen has
+a skeleton, an offline or error state with a safe retry, and keeps its `screen-<id>` test id in
+every state. Data comes from the `OwnProfile` query (`me` with `profile`); every profile
+mutation answers with `{ user, account }`, so the cache stays consistent without refetching.
+
+| Screen | Contents and behavior |
+|---|---|
+| Own profile (`profile/profile-screen`) | Header (`ProfileHeader`): cover, avatar overlapping the cover's lower edge (`avatarXl`, `ring`), name (`title1`), `@username`, bio, hometown as an `accent` `Tag` with the province name (the artwork arrives in P5-07), social links as `Chip`s that open the link, a 2 by 2 grid of `StatTile`s (followers, following, places, points) and the Edit profile button. In-screen `Tabs`: **Overview** has a card per section (badges and progress, hometown, visit map, statistics, special achievements); the server's counts are shown, the sections that depend on Phases 3 and 5 hold a quiet `sunken` empty panel saying what will appear. **Check-ins** shows an empty state (with Discover places) or, when the server counts check-ins, a truthful "list not available yet" state. Pull to refresh; the settings button and the Challenges entry work in every state. |
+| Edit profile (`profile/edit-profile-screen`) | `ProfilePhotoEditor` (camera button on the cover and on the avatar opens an `ActionSheet`: library, camera, remove; the photo is optimized by the image service, uploaded to `POST /api/media` and kept as a pending change; a busy overlay and "Uploading photo" label show progress, errors are mapped from the code with a Retry button for repeatable ones; the camera permission prompt appears in a `BottomSheet`). Fields: first and last name, username (`USERNAME_TAKEN` on the field), bio with a counter (UX mirror of the 160 limit), hometown row, one https link per platform. Save sends only what changed (`updateProfile`, then `setSocialLinks`), so a retry after a partial failure never repeats a step. Leaving with unsaved edits asks "Discard your changes?". |
+| Hometown picker (`profile/hometown-screen`) | `SearchField` with Turkish-aware matching over the 81 provinces from the `provinces` query, a "Remove my hometown" action when one is set, the current choice checked. Choosing saves at once (`setHometown`) and goes back; failures stay on the screen with a toast. |
+| Settings home | Groups (account, app, about, danger zone), Edit profile first, Sign out below. |
+| Account info | Name, username, email (with a "Verified" tag) and member-since date, read-only, with a link to Edit profile. |
+| Change password | Current, new and confirmation fields (BR-16.4 rules for immediate feedback); `INVALID_CREDENTIALS` appears on the current-password field; success toast and back. |
+| Privacy | A switch for the private account with the effect of each state in plain words (BR-12.7); going public asks first because it accepts waiting follow requests (BR-12.6). The switch shows the new value at once and returns to the old one with a toast if saving fails. |
+| Notification preferences | One `Switch` row per type from the server (all eight, localized name and description). Optimistic: the switch flips at once and rolls back with a toast on failure. |
+| Language | Türkçe and English as radio-style rows. The app switches at once, the choice is stored on the device and saved with `setLanguage`; cached `staticPage` text is dropped. |
+| Blocked users | Truthful empty state until P4-10. |
+| Help and support, Privacy policy, Terms of use | `staticPage` text in the app language: a paragraph that starts with "# " is a heading (`title3`, header role), the rest is body text; "last updated" line; Help links to Send feedback. |
+| Send feedback | `TextArea` with a counter (UX mirror of 2000), the app version from `expo-constants`, a thank-you state, `RATE_LIMITED` with the wait shown and the draft kept. |
+| Delete account | Consequences card, then a confirmation `Dialog`, then the password step; `INVALID_CREDENTIALS` on the password field; only after the server confirmed are tokens and cache cleared and the app signed out. |
+
+Decisions recorded here: a photo upload is one request with a busy state (the fetch API reports
+no progress); the language chosen in Settings wins over the account language on this device;
+the hometown picker saves on tap rather than through an extra Save button.
 
 **Development-only routes** (`Stack.Protected guard={__DEV__}`; the route files also redirect to
 `/` when `__DEV__` is false):

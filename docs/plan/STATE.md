@@ -11,9 +11,9 @@
 
 - **Current phase:** P2 — Identity and profile
 - **Next task:** P2-05 and P2-06 (parallel)
-- **In flight:** none
-- **Notes:** Profile, settings and media contract committed (P2-04, D-052). P2-05 (backend, review required) and P2-06 (mobile) run in parallel next.
-- **Last updated:** 2026-11-29 00:50 by the Coordinator
+- **In flight:** P2-05 (reviewer)
+- **Notes:** P2-06 done (D-053). P2-05 backend profile, media and settings is in review. Then P2-GATE (first API smoke).
+- **Last updated:** 2026-11-29 01:35 by the Coordinator
 
 ## Tasks
 
@@ -47,8 +47,8 @@
 | P2-02 | Backend: identity | backend-dev | DONE | 2026-11-29 00:29 | 197 backend tests; review APPROVE after 2 fix rounds (ReDoS and limiter-DoS MAJORs fixed) |
 | P2-03 | Mobile: authentication flows | mobile-dev | DONE | 2026-11-29 00:37 | Signed-out flows and real session; 603 mobile tests; 1 fix round (flaky tests fixed at the cause) |
 | P2-04 | Contract: profile, media and settings | backend-dev | DONE | 2026-11-29 00:50 | profile, settings and media schemas with stubs; REST media definition; 231 backend tests |
-| P2-05 | Backend: profile, media and settings | backend-dev | TODO | — | From P2-02 review (deferred MINORs): `RequestSizeLimitFilter` must fall back to UTF-8 for an unknown request charset; add a chunked-body boundary test (64 KiB accepted, 64 KiB + 1 rejected) and an inline-fragment case for the root-field limit. Add `AccountDataEraser` beans for media and profile data (D-049). From P2-04 (D-052): replace the Object-typed stubs; extend `IntegrationTestBase.cleanDatabase`; one visibility component decides `User` fields (BR-12.8); add a request-size limit for `/api/media` |
-| P2-06 | Mobile: profile, edit profile and settings | mobile-dev | TODO | — | |
+| P2-05 | Backend: profile, media and settings | backend-dev | IN_REVIEW | 2026-11-29 01:28 | Gate passed (349 tests); in review. From P2-02 review (deferred MINORs): `RequestSizeLimitFilter` must fall back to UTF-8 for an unknown request charset; add a chunked-body boundary test (64 KiB accepted, 64 KiB + 1 rejected) and an inline-fragment case for the root-field limit. Add `AccountDataEraser` beans for media and profile data (D-049). From P2-04 (D-052): replace the Object-typed stubs; extend `IntegrationTestBase.cleanDatabase`; one visibility component decides `User` fields (BR-12.8); add a request-size limit for `/api/media` |
+| P2-06 | Mobile: profile, edit profile and settings | mobile-dev | DONE | 2026-11-29 01:35 | Own profile, edit profile, hometown, all SET-1 screens; 699 mobile tests; 1 fix round |
 | P2-GATE | Phase 2 gate and first API smoke | coordinator | TODO | — | |
 
 ### Phase 3 — Places, check-ins and the personal map
@@ -104,9 +104,9 @@
 |---|---|---|---|---|---|
 | P6-01 | Backend: admin API | backend-dev | TODO | — | |
 | P6-02 | Security and privacy audit | coordinator | TODO | — | |
-| P6-03 | Mobile: completeness and consistency pass | mobile-dev | TODO | — | From P1-02 (D-043): BottomSheet has no swipe-to-dismiss (decide from device-QA expectations); confirm `/dev/gallery` stays unreachable in production |
+| P6-03 | Mobile: completeness and consistency pass | mobile-dev | TODO | — | From P1-02 (D-043): BottomSheet has no swipe-to-dismiss (decide from device-QA expectations); confirm `/dev/gallery` stays unreachable in production. From P2-06 (D-053): consider adopting `account.language` on first sign-in when no local choice exists |
 | P6-04 | End-to-end API journey and fixes | coordinator | TODO | — | |
-| P6-05 | Backend: packaging and operations guide | backend-dev | TODO | — | From P0-04: `SettingsRegistryTest` reads `docs/product/BUSINESS_RULES.md`; an image build that runs tests needs that path (D-036). From P2-02 (D-050): document `SERVER_FORWARD_HEADERS_STRATEGY` for proxies, a shared limiter store for more than one instance, raising `gezgin.rate-limit.max-keys-per-family` when scaling; fail fast on a blank production token secret |
+| P6-05 | Backend: packaging and operations guide | backend-dev | TODO | — | From P0-04: `SettingsRegistryTest` reads `docs/product/BUSINESS_RULES.md`; an image build that runs tests needs that path (D-036). From P2-02 (D-050): document `SERVER_FORWARD_HEADERS_STRATEGY` for proxies, a shared limiter store for more than one instance, raising `gezgin.rate-limit.max-keys-per-family` when scaling; fail fast on a blank production token secret. From P2-05 planning: implement the production `MediaStorage` adapter (Google Cloud Storage or Firebase Storage, D-005, D-006) with unit tests against a fake, switched on by configuration (H-007) |
 | P6-06 | Mobile: build configuration and device run guide | mobile-dev | TODO | — | From P0-05: `mobile/assets/images/` still holds Expo template icon and splash placeholders (D-037). From P1-04 (D-045): config-plugin permission texts are English only |
 | P6-07 | Final review and handoff | coordinator | TODO | — | |
 

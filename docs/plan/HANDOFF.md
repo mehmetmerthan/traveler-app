@@ -118,6 +118,17 @@ the list above.)*
 - [ ] A signed-in deep link opened while signed out lands on Intro.
 - [ ] Turkish and English wording of every signed-out screen, including the plural wait messages.
 
+**P2-06 — Own profile, edit profile and settings** (needs the backend from P2-05)
+- [ ] Avatar and cover end to end: pick from the library, capture with the camera (and the denied and blocked permission states), upload, preview from the returned URL with the token, remove with the clear actions; media URLs load with the Authorization header on both platforms.
+- [ ] Profile header: avatar overlapping the cover, the 2 × 2 stat grid, long names and bio, hometown and social chips, font scale up to 1.6.
+- [ ] Edit profile: keyboard with the long form (bio and seven link fields), the bio counter at 160, the unsaved-changes dialog from the header back button, the iOS swipe and the Android back button.
+- [ ] Hometown picker with the Turkish keyboard (İ/ı, ş, ğ); scrolling and searching with the keyboard open.
+- [ ] Language switch: tab titles and headers update immediately; the choice survives a cold start, also before sign-in, with no flash of the device language.
+- [ ] Notification, privacy and feedback switches: haptics and the optimistic rollback during a real network failure (airplane mode).
+- [ ] Delete account: the password step with the keyboard, then sign-out and the return to Intro.
+- [ ] Help, privacy policy and terms read well in both languages (headings and paragraph spacing).
+- [ ] Reduce motion and screen readers on the new screens (labels on camera buttons, switches and tabs).
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

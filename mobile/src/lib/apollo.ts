@@ -3,12 +3,37 @@ import { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from '@apollo/clien
 import { createAuthLink } from './api/auth-link';
 import type { AuthSession } from './api/auth-session';
 import { graphqlUrl } from './config';
+import { i18n } from './i18n';
 
 export type ApolloClientOptions = {
   uri?: string;
   /** When given, every request carries the access token and refreshes once on UNAUTHENTICATED. */
   authSession?: AuthSession;
 };
+
+/**
+ * Sends the app language with every request so the server answers in it (for example
+ * `staticPage`). Read per request, so a language switch applies at once.
+ */
+const languageLink = new ApolloLink((operation, forward) => {
+  operation.setContext(({ headers }: { headers?: Record<string, string> }) => ({
+    headers: { ...headers, 'Accept-Language': i18n.language || 'tr' },
+  }));
+  return forward(operation);
+});
+
+/** The app's cache: normalized by `id`, with the few type policies the contract needs. */
+export function createAppCache() {
+  return new InMemoryCache({
+    typePolicies: {
+      // A province is identified by its plate code; it has no `id` field.
+      Province: { keyFields: ['code'] },
+      // Lists of objects without ids are always replaced as a whole by the newest answer.
+      User: { fields: { socialLinks: { merge: false } } },
+      Query: { fields: { notificationPreferences: { merge: false } } },
+    },
+  });
+}
 
 /** Creates the Apollo client: token attachment and refresh (when a session is given) + HTTP. */
 export function createApolloClient({
@@ -17,7 +42,9 @@ export function createApolloClient({
 }: ApolloClientOptions = {}): ApolloClient {
   const http = new HttpLink({ uri });
   return new ApolloClient({
-    link: authSession ? ApolloLink.from([createAuthLink(authSession), http]) : http,
-    cache: new InMemoryCache(),
+    link: ApolloLink.from(
+      authSession ? [languageLink, createAuthLink(authSession), http] : [languageLink, http],
+    ),
+    cache: createAppCache(),
   });
 }

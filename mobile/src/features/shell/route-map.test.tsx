@@ -1,12 +1,17 @@
+import { ApolloClient } from '@apollo/client';
+import { MockLink } from '@apollo/client/testing';
 import path from 'node:path';
 
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
+import { createAppCache } from '@/lib/apollo';
 import { initI18n } from '@/lib/i18n';
 import { languages } from '@/lib/i18n/languages';
 import { routes } from '@/lib/routes';
 
 import { useSessionStore } from '../auth/session-store';
+import { OwnProfileDocument } from '../profile/profile-operations';
+import { ownProfileData } from '../profile/test-utils';
 import { createTestRuntime as mockCreateTestRuntime } from '../auth/test-utils';
 import { placeholderIds } from './placeholder-screen';
 
@@ -15,8 +20,9 @@ initI18n('en');
 const devUserId = 'user-1';
 
 let mockHang = false;
+let mockClient: ApolloClient | undefined;
 jest.mock('../auth/api-runtime', () => ({
-  createAppApiRuntime: () => mockCreateTestRuntime({ hang: mockHang }),
+  createAppApiRuntime: () => mockCreateTestRuntime({ hang: mockHang, client: mockClient }),
 }));
 
 jest.mock('@/ui/theme/fonts', () => ({
@@ -33,7 +39,22 @@ const appRoot = path.resolve(__dirname, '../../../app');
 
 afterEach(() => {
   useSessionStore.setState({ status: 'loading', userId: null });
+  mockClient = undefined;
 });
+
+/** An app whose server always answers the own-profile query (every other request fails). */
+function serveOwnProfile() {
+  mockClient = new ApolloClient({
+    link: new MockLink([
+      {
+        request: { query: OwnProfileDocument },
+        result: { data: ownProfileData() },
+        maxUsageCount: Number.POSITIVE_INFINITY,
+      },
+    ]),
+    cache: createAppCache(),
+  });
+}
 
 /** Every screen of DESIGN_SYSTEM section 10 with the path it is served at and its test id. */
 const signedOutScreens: [string, string][] = [
@@ -155,16 +176,17 @@ describe('settings home', () => {
 
 describe('profile entries', () => {
   const entries: [string, string, string][] = [
-    ['badges', '/badges', 'screen-badges'],
-    ['map', `/user/${devUserId}/map`, 'screen-visitMap'],
-    ['stats', `/user/${devUserId}/statistics`, 'screen-statistics'],
+    ['badges-action', '/badges', 'screen-badges'],
+    ['map-action', `/user/${devUserId}/map`, 'screen-visitMap'],
+    ['stats-action', `/user/${devUserId}/statistics`, 'screen-statistics'],
+    ['hometown-action', '/profile/hometown', 'screen-hometown'],
     ['followers', `/user/${devUserId}/followers`, 'screen-followers'],
     ['following', `/user/${devUserId}/following`, 'screen-following'],
     ['requests', '/follow-requests', 'screen-followRequests'],
-    ['edit', '/profile/edit', 'screen-editProfile'],
   ];
 
   it.each(entries)('the %s entry opens its screen', async (entry, path, testId) => {
+    serveOwnProfile();
     useSessionStore.setState({ status: 'signedIn', userId: devUserId });
     await renderRouter(appRoot, { initialUrl: '/profile' });
     await fireEvent.press(await screen.findByTestId(`profile-entry-${entry}`));
@@ -172,10 +194,20 @@ describe('profile entries', () => {
     expect(screen).toHavePathname(path);
   });
 
+  it('the Edit profile button opens Edit profile', async () => {
+    serveOwnProfile();
+    useSessionStore.setState({ status: 'signedIn', userId: devUserId });
+    await renderRouter(appRoot, { initialUrl: '/profile' });
+    await fireEvent.press(await screen.findByTestId('profile-edit'));
+    expect(await screen.findByTestId('screen-editProfile')).toBeTruthy();
+    expect(screen).toHavePathname('/profile/edit');
+  });
+
   it('Edit profile leads to the Hometown picker', async () => {
+    serveOwnProfile();
     useSessionStore.setState({ status: 'signedIn', userId: devUserId });
     await renderRouter(appRoot, { initialUrl: '/profile/edit' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Hometown' }));
+    await fireEvent.press(await screen.findByTestId('edit-hometown'));
     expect(await screen.findByTestId('screen-hometown')).toBeTruthy();
   });
 });

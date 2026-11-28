@@ -42,13 +42,16 @@ export const testAuthPayload = {
 };
 
 /** A runtime for tests that render the whole app: real Apollo client, in-memory tokens. */
-export function createTestRuntime({ hang = false }: { hang?: boolean } = {}): ApiRuntime {
+export function createTestRuntime({
+  hang = false,
+  client,
+}: { hang?: boolean; client?: ApiRuntime['client'] } = {}): ApiRuntime {
   const memory = createMemoryTokenStore();
   const tokenStore: TokenStore = hang
     ? { ...memory, getAccessToken: () => new Promise(() => undefined) }
     : memory;
   return {
-    client: createApolloClient(),
+    client: client ?? createApolloClient(),
     tokenStore,
     authSession: {
       getAccessToken: () => Promise.resolve(null),

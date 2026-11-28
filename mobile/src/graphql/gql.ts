@@ -23,6 +23,21 @@ type Documents = {
     "\n  mutation RequestPasswordReset($input: RequestPasswordResetInput!) {\n    requestPasswordReset(input: $input) {\n      email\n      resendCooldownSeconds\n      codeTtlMinutes\n    }\n  }\n": typeof types.RequestPasswordResetDocument,
     "\n  mutation ResetPassword($input: ResetPasswordInput!) {\n    resetPassword(input: $input) {\n      accessToken\n      accessTokenExpiresAt\n      refreshToken\n      refreshTokenExpiresAt\n      account {\n        id\n        email\n        username\n        role\n        emailVerified\n        firstName\n        lastName\n        language\n        createdAt\n      }\n    }\n  }\n": typeof types.ResetPasswordDocument,
     "\n  query Me {\n    me {\n      id\n      email\n      username\n      role\n      emailVerified\n      firstName\n      lastName\n      language\n      createdAt\n    }\n  }\n": typeof types.MeDocument,
+    "\n  mutation ChangePassword($input: ChangePasswordInput!) {\n    changePassword(input: $input) {\n      success\n    }\n  }\n": typeof types.ChangePasswordDocument,
+    "\n  mutation DeleteAccount($input: DeleteAccountInput!) {\n    deleteAccount(input: $input) {\n      success\n    }\n  }\n": typeof types.DeleteAccountDocument,
+    "\n  fragment ProfileFields on User {\n    id\n    username\n    firstName\n    lastName\n    bio\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n    cover {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n    isPrivate\n    hometown {\n      code\n      name\n      artworkKey\n    }\n    followersCount\n    followingCount\n    uniquePlacesCount\n    checkInsCount\n    earnedBadgesCount\n    totalPoints\n    socialLinks {\n      platform\n      url\n    }\n    viewerRelationship\n    isContentHidden\n  }\n": typeof types.ProfileFieldsFragmentDoc,
+    "\n  fragment AccountFields on Account {\n    id\n    email\n    username\n    role\n    emailVerified\n    firstName\n    lastName\n    language\n    createdAt\n  }\n": typeof types.AccountFieldsFragmentDoc,
+    "\n  query OwnProfile {\n    me {\n      ...AccountFields\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": typeof types.OwnProfileDocument,
+    "\n  query Provinces {\n    provinces {\n      code\n      name\n      artworkKey\n    }\n  }\n": typeof types.ProvincesDocument,
+    "\n  mutation UpdateProfile($input: UpdateProfileInput!) {\n    updateProfile(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": typeof types.UpdateProfileDocument,
+    "\n  mutation SetProfilePrivacy($input: SetProfilePrivacyInput!) {\n    setProfilePrivacy(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": typeof types.SetProfilePrivacyDocument,
+    "\n  mutation SetHometown($input: SetHometownInput!) {\n    setHometown(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": typeof types.SetHometownDocument,
+    "\n  mutation SetSocialLinks($input: SetSocialLinksInput!) {\n    setSocialLinks(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": typeof types.SetSocialLinksDocument,
+    "\n  mutation SetLanguage($input: SetLanguageInput!) {\n    setLanguage(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": typeof types.SetLanguageDocument,
+    "\n  query NotificationPreferences {\n    notificationPreferences {\n      type\n      pushEnabled\n    }\n  }\n": typeof types.NotificationPreferencesDocument,
+    "\n  mutation UpdateNotificationPreference($input: UpdateNotificationPreferenceInput!) {\n    updateNotificationPreference(input: $input) {\n      preferences {\n        type\n        pushEnabled\n      }\n    }\n  }\n": typeof types.UpdateNotificationPreferenceDocument,
+    "\n  query StaticPage($slug: StaticPageSlug!) {\n    staticPage(slug: $slug) {\n      slug\n      title\n      body\n      updatedAt\n    }\n  }\n": typeof types.StaticPageDocument,
+    "\n  mutation SendFeedback($input: SendFeedbackInput!) {\n    sendFeedback(input: $input) {\n      success\n    }\n  }\n": typeof types.SendFeedbackDocument,
     "\n  query Ping {\n    ping\n    appInfo {\n      serverVersion\n    }\n  }\n": typeof types.PingDocument,
 };
 const documents: Documents = {
@@ -35,6 +50,21 @@ const documents: Documents = {
     "\n  mutation RequestPasswordReset($input: RequestPasswordResetInput!) {\n    requestPasswordReset(input: $input) {\n      email\n      resendCooldownSeconds\n      codeTtlMinutes\n    }\n  }\n": types.RequestPasswordResetDocument,
     "\n  mutation ResetPassword($input: ResetPasswordInput!) {\n    resetPassword(input: $input) {\n      accessToken\n      accessTokenExpiresAt\n      refreshToken\n      refreshTokenExpiresAt\n      account {\n        id\n        email\n        username\n        role\n        emailVerified\n        firstName\n        lastName\n        language\n        createdAt\n      }\n    }\n  }\n": types.ResetPasswordDocument,
     "\n  query Me {\n    me {\n      id\n      email\n      username\n      role\n      emailVerified\n      firstName\n      lastName\n      language\n      createdAt\n    }\n  }\n": types.MeDocument,
+    "\n  mutation ChangePassword($input: ChangePasswordInput!) {\n    changePassword(input: $input) {\n      success\n    }\n  }\n": types.ChangePasswordDocument,
+    "\n  mutation DeleteAccount($input: DeleteAccountInput!) {\n    deleteAccount(input: $input) {\n      success\n    }\n  }\n": types.DeleteAccountDocument,
+    "\n  fragment ProfileFields on User {\n    id\n    username\n    firstName\n    lastName\n    bio\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n    cover {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n    isPrivate\n    hometown {\n      code\n      name\n      artworkKey\n    }\n    followersCount\n    followingCount\n    uniquePlacesCount\n    checkInsCount\n    earnedBadgesCount\n    totalPoints\n    socialLinks {\n      platform\n      url\n    }\n    viewerRelationship\n    isContentHidden\n  }\n": types.ProfileFieldsFragmentDoc,
+    "\n  fragment AccountFields on Account {\n    id\n    email\n    username\n    role\n    emailVerified\n    firstName\n    lastName\n    language\n    createdAt\n  }\n": types.AccountFieldsFragmentDoc,
+    "\n  query OwnProfile {\n    me {\n      ...AccountFields\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": types.OwnProfileDocument,
+    "\n  query Provinces {\n    provinces {\n      code\n      name\n      artworkKey\n    }\n  }\n": types.ProvincesDocument,
+    "\n  mutation UpdateProfile($input: UpdateProfileInput!) {\n    updateProfile(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": types.UpdateProfileDocument,
+    "\n  mutation SetProfilePrivacy($input: SetProfilePrivacyInput!) {\n    setProfilePrivacy(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": types.SetProfilePrivacyDocument,
+    "\n  mutation SetHometown($input: SetHometownInput!) {\n    setHometown(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": types.SetHometownDocument,
+    "\n  mutation SetSocialLinks($input: SetSocialLinksInput!) {\n    setSocialLinks(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": types.SetSocialLinksDocument,
+    "\n  mutation SetLanguage($input: SetLanguageInput!) {\n    setLanguage(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": types.SetLanguageDocument,
+    "\n  query NotificationPreferences {\n    notificationPreferences {\n      type\n      pushEnabled\n    }\n  }\n": types.NotificationPreferencesDocument,
+    "\n  mutation UpdateNotificationPreference($input: UpdateNotificationPreferenceInput!) {\n    updateNotificationPreference(input: $input) {\n      preferences {\n        type\n        pushEnabled\n      }\n    }\n  }\n": types.UpdateNotificationPreferenceDocument,
+    "\n  query StaticPage($slug: StaticPageSlug!) {\n    staticPage(slug: $slug) {\n      slug\n      title\n      body\n      updatedAt\n    }\n  }\n": types.StaticPageDocument,
+    "\n  mutation SendFeedback($input: SendFeedbackInput!) {\n    sendFeedback(input: $input) {\n      success\n    }\n  }\n": types.SendFeedbackDocument,
     "\n  query Ping {\n    ping\n    appInfo {\n      serverVersion\n    }\n  }\n": types.PingDocument,
 };
 
@@ -88,6 +118,66 @@ export function graphql(source: "\n  mutation ResetPassword($input: ResetPasswor
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query Me {\n    me {\n      id\n      email\n      username\n      role\n      emailVerified\n      firstName\n      lastName\n      language\n      createdAt\n    }\n  }\n"): (typeof documents)["\n  query Me {\n    me {\n      id\n      email\n      username\n      role\n      emailVerified\n      firstName\n      lastName\n      language\n      createdAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ChangePassword($input: ChangePasswordInput!) {\n    changePassword(input: $input) {\n      success\n    }\n  }\n"): (typeof documents)["\n  mutation ChangePassword($input: ChangePasswordInput!) {\n    changePassword(input: $input) {\n      success\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DeleteAccount($input: DeleteAccountInput!) {\n    deleteAccount(input: $input) {\n      success\n    }\n  }\n"): (typeof documents)["\n  mutation DeleteAccount($input: DeleteAccountInput!) {\n    deleteAccount(input: $input) {\n      success\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment ProfileFields on User {\n    id\n    username\n    firstName\n    lastName\n    bio\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n    cover {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n    isPrivate\n    hometown {\n      code\n      name\n      artworkKey\n    }\n    followersCount\n    followingCount\n    uniquePlacesCount\n    checkInsCount\n    earnedBadgesCount\n    totalPoints\n    socialLinks {\n      platform\n      url\n    }\n    viewerRelationship\n    isContentHidden\n  }\n"): (typeof documents)["\n  fragment ProfileFields on User {\n    id\n    username\n    firstName\n    lastName\n    bio\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n    cover {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n    isPrivate\n    hometown {\n      code\n      name\n      artworkKey\n    }\n    followersCount\n    followingCount\n    uniquePlacesCount\n    checkInsCount\n    earnedBadgesCount\n    totalPoints\n    socialLinks {\n      platform\n      url\n    }\n    viewerRelationship\n    isContentHidden\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment AccountFields on Account {\n    id\n    email\n    username\n    role\n    emailVerified\n    firstName\n    lastName\n    language\n    createdAt\n  }\n"): (typeof documents)["\n  fragment AccountFields on Account {\n    id\n    email\n    username\n    role\n    emailVerified\n    firstName\n    lastName\n    language\n    createdAt\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query OwnProfile {\n    me {\n      ...AccountFields\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query OwnProfile {\n    me {\n      ...AccountFields\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Provinces {\n    provinces {\n      code\n      name\n      artworkKey\n    }\n  }\n"): (typeof documents)["\n  query Provinces {\n    provinces {\n      code\n      name\n      artworkKey\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateProfile($input: UpdateProfileInput!) {\n    updateProfile(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateProfile($input: UpdateProfileInput!) {\n    updateProfile(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetProfilePrivacy($input: SetProfilePrivacyInput!) {\n    setProfilePrivacy(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation SetProfilePrivacy($input: SetProfilePrivacyInput!) {\n    setProfilePrivacy(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetHometown($input: SetHometownInput!) {\n    setHometown(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation SetHometown($input: SetHometownInput!) {\n    setHometown(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetSocialLinks($input: SetSocialLinksInput!) {\n    setSocialLinks(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation SetSocialLinks($input: SetSocialLinksInput!) {\n    setSocialLinks(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetLanguage($input: SetLanguageInput!) {\n    setLanguage(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation SetLanguage($input: SetLanguageInput!) {\n    setLanguage(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query NotificationPreferences {\n    notificationPreferences {\n      type\n      pushEnabled\n    }\n  }\n"): (typeof documents)["\n  query NotificationPreferences {\n    notificationPreferences {\n      type\n      pushEnabled\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateNotificationPreference($input: UpdateNotificationPreferenceInput!) {\n    updateNotificationPreference(input: $input) {\n      preferences {\n        type\n        pushEnabled\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateNotificationPreference($input: UpdateNotificationPreferenceInput!) {\n    updateNotificationPreference(input: $input) {\n      preferences {\n        type\n        pushEnabled\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query StaticPage($slug: StaticPageSlug!) {\n    staticPage(slug: $slug) {\n      slug\n      title\n      body\n      updatedAt\n    }\n  }\n"): (typeof documents)["\n  query StaticPage($slug: StaticPageSlug!) {\n    staticPage(slug: $slug) {\n      slug\n      title\n      body\n      updatedAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SendFeedback($input: SendFeedbackInput!) {\n    sendFeedback(input: $input) {\n      success\n    }\n  }\n"): (typeof documents)["\n  mutation SendFeedback($input: SendFeedbackInput!) {\n    sendFeedback(input: $input) {\n      success\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

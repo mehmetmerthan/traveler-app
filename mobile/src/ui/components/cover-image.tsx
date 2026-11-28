@@ -10,6 +10,8 @@ import { useReduceMotion } from './use-reduce-motion';
 
 export type CoverImageProps = {
   uri?: string | null;
+  /** Request headers for the image (the bearer token for media served by the API). */
+  headers?: Record<string, string>;
   /** Describes the image; omit and set `decorative` when the caption already says it. */
   accessibilityLabel?: string;
   decorative?: boolean;
@@ -28,6 +30,7 @@ export type CoverImageProps = {
 /** Fixed-ratio image with a sunken placeholder, a failure state and an optional titled scrim. */
 export function CoverImage({
   uri,
+  headers,
   accessibilityLabel,
   decorative = false,
   title,
@@ -70,7 +73,7 @@ export function CoverImage({
       ) : (
         <Image
           testID={testID ? `${testID}-image` : undefined}
-          source={{ uri }}
+          source={{ uri, headers }}
           contentFit="cover"
           transition={reduceMotion ? 0 : motion.durations.fast}
           onError={() => setFailedUri(uri)}

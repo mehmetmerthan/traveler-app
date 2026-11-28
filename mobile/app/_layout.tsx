@@ -14,8 +14,10 @@ import { restoreSession, useRestoreSession, useSession } from '@/features/auth/s
 import { SessionUnreachable } from '@/features/auth/session-unreachable';
 import { ConnectivityBanner } from '@/features/system/connectivity-banner';
 import { AppErrorBoundary, ErrorFallback } from '@/features/system/error-boundary';
+import { RestAccessProvider, type RestAccess } from '@/lib/api';
 import { ConnectivityProvider, useOnReconnect } from '@/lib/connectivity';
 import { initI18n } from '@/lib/i18n';
+import { useStoredLanguage } from '@/lib/i18n/language-preference';
 import { CelebrationProvider, ToastProvider } from '@/ui/components';
 import { ThemeProvider, useTheme } from '@/ui/theme';
 import { useAppFonts } from '@/ui/theme/fonts';
@@ -102,10 +104,20 @@ export default function RootLayout() {
       }),
     [runtime, signIn, signOut],
   );
+  const rest = useMemo<RestAccess>(
+    () => ({
+      authFetch: runtime.authFetch,
+      restBaseUrl: runtime.restBaseUrl,
+      getAccessToken: () => runtime.authSession.getAccessToken(),
+    }),
+    [runtime],
+  );
+  // The language chosen in Settings applies before anything renders, also before sign-in.
+  const languageReady = useStoredLanguage();
   useRestoreSession(source);
 
   // The splash stays up until fonts are ready and the stored session has been read.
-  const launched = ready && status !== 'loading';
+  const launched = ready && languageReady && status !== 'loading';
   useEffect(() => {
     if (launched) void SplashScreen.hideAsync();
   }, [launched]);
@@ -118,16 +130,18 @@ export default function RootLayout() {
         <AppErrorBoundary>
           <ConnectivityProvider>
             <ApolloProvider client={runtime.client}>
-              <AuthProvider service={authService}>
-                <ToastProvider>
-                  <CelebrationProvider>
-                    <RefetchOnReconnect />
-                    <ConnectivityBanner>
-                      <ThemedStack onRetryRestore={() => restoreSession(source)} />
-                    </ConnectivityBanner>
-                  </CelebrationProvider>
-                </ToastProvider>
-              </AuthProvider>
+              <RestAccessProvider value={rest}>
+                <AuthProvider service={authService}>
+                  <ToastProvider>
+                    <CelebrationProvider>
+                      <RefetchOnReconnect />
+                      <ConnectivityBanner>
+                        <ThemedStack onRetryRestore={() => restoreSession(source)} />
+                      </ConnectivityBanner>
+                    </CelebrationProvider>
+                  </ToastProvider>
+                </AuthProvider>
+              </RestAccessProvider>
             </ApolloProvider>
           </ConnectivityProvider>
         </AppErrorBoundary>

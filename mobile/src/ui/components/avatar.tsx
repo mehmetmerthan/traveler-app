@@ -17,6 +17,8 @@ export type AvatarProps = {
   name?: string;
   /** Photo URL. Missing or failing photos fall back to initials. */
   uri?: string | null;
+  /** Request headers for the image (the bearer token for media served by the API). */
+  headers?: Record<string, string>;
   size?: AvatarSize;
   /** A 2 pt surface ring that separates overlapping avatars in a stack. */
   ring?: boolean;
@@ -46,6 +48,7 @@ const initialsVariant: Record<AvatarSize, TextVariant> = {
 export function Avatar({
   name,
   uri,
+  headers,
   size = 'md',
   ring = false,
   decorative = false,
@@ -87,7 +90,7 @@ export function Avatar({
       {showImage ? (
         <Image
           testID={testID ? `${testID}-image` : undefined}
-          source={{ uri }}
+          source={{ uri, headers }}
           contentFit="cover"
           transition={reduceMotion ? 0 : motion.durations.fast}
           onError={() => setFailedUri(uri)}

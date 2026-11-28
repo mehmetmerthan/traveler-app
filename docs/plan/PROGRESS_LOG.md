@@ -165,3 +165,13 @@
 - Verification (Coordinator run): `bash scripts/verify-all.sh` → `VERIFY-ALL: PASS` (backend 231 run / 0 failed; mobile 603 tests). The identity schema change is additive only.
 - Decisions: D-052 · Human to-do: none
 - Follow-ups: STATE row P2-05 (typed stubs, cleanup helper, single visibility component, upload size limit).
+
+## 2026-11-29 01:35 — P2-06 — DONE
+- Owner: mobile-dev · Fix rounds: 1 · Review: none
+- Summary: Own profile (header with cover, avatar, names, bio, hometown chip, counts and points; Overview and Check-ins tabs with designed empty panels for later phases), Edit profile (fields with `USERNAME_TAKEN` mapping, bio counter, avatar and cover upload through `POST /api/media` with every media error mapped, social links, unsaved-changes guard), Hometown picker with Turkish-aware search, and all SET-1 settings screens: account info, change password, privacy with confirmation, notification preferences (optimistic), language (immediate, persisted, `Accept-Language` on every request), blocked users (empty until P4-10), help, privacy policy and terms (static pages), feedback, sign out, delete account (confirmation and password). Shared data-state, single-flight and leave-guard helpers; media requests send the token only to the API host.
+- Fix round: the worker had raised one celebration test's timeout to 30 s; on the Coordinator's request the cause was fixed instead (the order-only tests mock the confetti burst; the motion tests keep the real paths) and the default timeout restored.
+- Key paths: `mobile/src/features/profile/`, `mobile/src/features/settings/`, `mobile/src/lib/{api/runtime-context.tsx,media/upload-media.ts,i18n/language-preference.ts,text/fold.ts}`
+- Verification (Coordinator run): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (51 suites, 699 tests; codegen OK; i18n 424 keys each; expo-doctor 20/20; bundles). No inflated test timeouts remain. `mobile/package.json` normalized from CRLF to LF before commit. Committed separately from P2-05 (still in review); the backend schema is unchanged.
+- Decisions: D-053 · Human to-do: none
+- Device QA: 9 items added to HANDOFF §4 (photo upload end to end, profile header, edit profile keyboard and back handling, hometown search, language switch, optimistic switches offline, delete account, static pages, accessibility).
+- Follow-ups: STATE row P6-03 (adopt the account language on first sign-in).

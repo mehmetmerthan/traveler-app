@@ -123,14 +123,6 @@
       "title": "Liderlik",
       "body": "Gezginlerin puana göre sıralaması burada görünecek."
     },
-    "profileOverview": {
-      "title": "Henüz profil yok",
-      "body": "İstatistiklerin ve rozetlerin burada görünecek."
-    },
-    "profileCheckIns": {
-      "title": "Henüz check-in yok",
-      "body": "Check-in'lerin burada, en yeniden eskiye görünecek."
-    },
     "nearby": {
       "title": "Check-in yap",
       "body": "Yakınındaki mekanlar ve mekan araması burada görünecek."
@@ -176,12 +168,10 @@
       "body": "Bu gezginin profili ve check-in'leri burada görünecek."
     },
     "editProfile": {
-      "title": "Profili düzenle",
-      "body": "Adını, fotoğrafını ve biyografini değiştirme burada olacak."
+      "title": "Profili düzenle"
     },
     "hometown": {
-      "title": "Memleket",
-      "body": "Memleketini seçme burada olacak."
+      "title": "Memleket"
     },
     "followers": {
       "title": "Takipçiler",
@@ -240,48 +230,37 @@
       "body": "Hesap, gizlilik, bildirimler ve daha fazlası."
     },
     "settingsAccount": {
-      "title": "Hesap bilgileri",
-      "body": "E-postan ve hesap bilgilerin burada görünecek."
+      "title": "Hesap bilgileri"
     },
     "settingsPassword": {
-      "title": "Şifreyi değiştir",
-      "body": "Şifreni değiştirme burada olacak."
+      "title": "Şifreyi değiştir"
     },
     "settingsPrivacy": {
-      "title": "Gizlilik",
-      "body": "Profilini ve check-in'lerini kimin görebileceğini seçme burada olacak."
+      "title": "Gizlilik"
     },
     "settingsNotifications": {
-      "title": "Bildirim tercihleri",
-      "body": "Hangi bildirimleri alacağını seçme burada olacak."
+      "title": "Bildirim tercihleri"
     },
     "settingsLanguage": {
-      "title": "Dil",
-      "body": "Uygulama dilini seçme burada olacak."
+      "title": "Dil"
     },
     "settingsBlocked": {
-      "title": "Engellenen kullanıcılar",
-      "body": "Engellediğin kişiler burada görünecek."
+      "title": "Engellenen kullanıcılar"
     },
     "settingsHelp": {
-      "title": "Yardım ve destek",
-      "body": "Sık sorulan sorular ve bize ulaşma yolları burada olacak."
+      "title": "Yardım ve destek"
     },
     "settingsFeedback": {
-      "title": "Geri bildirim gönder",
-      "body": "Fikirlerini ve sorunlarını bize iletme burada olacak."
+      "title": "Geri bildirim gönder"
     },
     "settingsPrivacyPolicy": {
-      "title": "Gizlilik politikası",
-      "body": "Gizlilik politikası burada görünecek."
+      "title": "Gizlilik politikası"
     },
     "settingsTerms": {
-      "title": "Kullanım koşulları",
-      "body": "Kullanım koşulları burada görünecek."
+      "title": "Kullanım koşulları"
     },
     "settingsDeleteAccount": {
-      "title": "Hesabı sil",
-      "body": "Hesabını ve verilerini silme burada olacak."
+      "title": "Hesabı sil"
     },
     "report": {
       "title": "Bildir",
@@ -487,6 +466,217 @@
       "action": "Yeni kod gönder",
       "wait": "{{seconds}} sn sonra yeni kod gönder",
       "sent": "Yeni kod yola çıktı."
+    }
+  },
+  "profile": {
+    "hometownChip": "Memleket: {{province}}",
+    "stats": {
+      "followers": "Takipçi",
+      "following": "Takip edilen",
+      "places": "Gezilen yer",
+      "points": "Puan",
+      "checkIns": "Check-in",
+      "badges": "Rozet"
+    },
+    "platforms": {
+      "INSTAGRAM": "Instagram",
+      "X": "X",
+      "FACEBOOK": "Facebook",
+      "TIKTOK": "TikTok",
+      "YOUTUBE": "YouTube",
+      "LINKEDIN": "LinkedIn",
+      "WEBSITE": "Web sitesi"
+    },
+    "overview": {
+      "badges": "Rozetler",
+      "open": "Aç",
+      "change": "Değiştir",
+      "choose": "Seç",
+      "badgesEarned": "{{count}} rozet kazanıldı",
+      "badgesEmpty": "Henüz rozetin yok. İlkini kazanmak için gittiğin yerlerde check-in yap.",
+      "progressEmpty": "Keşfettikçe genel rozet ilerlemen burada görünecek.",
+      "hometownEmpty": "Henüz bir memleket seçmedin.",
+      "mapEmpty": "Gezdiğin yerler haritanda işaretlenecek.",
+      "achievements": "Özel başarılar",
+      "achievementsEmpty": "Açtığın nadir başarılar burada gösterilecek."
+    },
+    "checkIns": {
+      "emptyTitle": "Henüz check-in yok",
+      "emptyBody": "Gittiğin bir yerde check-in yaptığında burada, en yeniden eskiye doğru görünür.",
+      "countTitle": "{{count}} check-in",
+      "countBody": "Seyahat günlüğü listesi uygulamada henüz açılmadı. Check-in'lerin güvende."
+    },
+    "photos": {
+      "library": "Kütüphaneden seç",
+      "camera": "Fotoğraf çek",
+      "remove": {
+        "avatar": "Profil fotoğrafını kaldır",
+        "cover": "Kapak fotoğrafını kaldır"
+      },
+      "uploading": "Fotoğraf yükleniyor",
+      "changeCover": "Kapak fotoğrafını değiştir",
+      "changeAvatar": "Profil fotoğrafını değiştir",
+      "title": {
+        "avatar": "Profil fotoğrafı",
+        "cover": "Kapak fotoğrafı"
+      }
+    },
+    "edit": {
+      "saved": "Profil kaydedildi",
+      "usernameHelper": "3 ile 20 karakter: harf, rakam, nokta ve alt çizgi. Benzersiz olmalı.",
+      "bio": "Hakkında",
+      "bioHelper": "Kendin ve gezilerin hakkında birkaç söz.",
+      "hometownNone": "Seçilmedi",
+      "links": "Sosyal bağlantılar",
+      "linksHelper": "Her platform için bir bağlantı. Bağlantılar https:// ile başlamalı.",
+      "linkPlaceholder": "https://",
+      "save": "Değişiklikleri kaydet",
+      "discardTitle": "Değişiklikler silinsin mi?",
+      "discardBody": "Kaydedilmemiş değişiklikler var. Şimdi çıkarsan kaybolacak.",
+      "discard": "Sil ve çık",
+      "keepEditing": "Düzenlemeye devam et"
+    },
+    "validation": {
+      "bioTooLong": "Hakkında metni çok uzun.",
+      "link": {
+        "https": "https:// ile başlayan bir bağlantı kullan.",
+        "invalid": "Geçerli bir web adresi gir, örneğin https://ornek.com/sen.",
+        "tooLong": "Bu bağlantı çok uzun."
+      }
+    },
+    "hometown": {
+      "saved": "Memleket kaydedildi",
+      "cleared": "Memleket kaldırıldı",
+      "search": "İl ara",
+      "clear": "Memleketimi kaldır",
+      "count": "{{total}} ilden {{count}} tanesi",
+      "noMatchTitle": "İl bulunamadı",
+      "noMatchBody": "\"{{query}}\" ile eşleşen bir şey yok. Yazımı kontrol et ya da aramayı temizle.",
+      "clearSearch": "Aramayı temizle"
+    }
+  },
+  "settings": {
+    "account": {
+      "name": "Ad soyad",
+      "created": "Üyelik tarihi",
+      "verified": "Doğrulandı",
+      "editHint": "Adını, kullanıcı adını ve hakkında metnini Profili düzenle ekranından değiştirebilirsin."
+    },
+    "password": {
+      "intro": "Yeni bir şifre seç. Bu cihazda oturumun açık kalır, diğer tüm cihazlardan çıkış yapılır.",
+      "current": "Mevcut şifre",
+      "new": "Yeni şifre",
+      "confirm": "Yeni şifreyi doğrula",
+      "rules": "En az 8 karakter; bir harf ve bir rakam içermeli.",
+      "submit": "Şifreyi değiştir",
+      "changed": "Şifre değiştirildi",
+      "currentWrong": "Mevcut şifren bu değil."
+    },
+    "privacy": {
+      "toggle": "Gizli hesap",
+      "stateOn": "Açık: seni takip etmek için istek göndermek gerekir",
+      "stateOff": "Kapalı: herkes seni takip edebilir",
+      "nowPrivate": "Hesabın artık gizli",
+      "nowPublic": "Hesabın artık herkese açık",
+      "privateTitle": "Gizli hesap ne demek?",
+      "publicTitle": "Herkese açık hesap ne demek?",
+      "private": {
+        "requests": "Seni takip etmek isteyenler istek gönderir, sen onaylarsın ya da reddedersin.",
+        "content": "Check-in'lerini, fotoğraflarını, rozetlerini, ziyaret haritanı, istatistiklerini ve sosyal bağlantılarını yalnızca takipçilerin görebilir.",
+        "basics": "Adın, kullanıcı adın, fotoğrafın, hakkında metnin, memleketin, sayaçların ve puanın herkese görünmeye devam eder.",
+        "followers": "Seni zaten takip edenler takibe devam eder."
+      },
+      "public": {
+        "follow": "Herkes izin istemeden seni takip edebilir.",
+        "content": "Herkes check-in'lerini, fotoğraflarını, rozetlerini, ziyaret haritanı, istatistiklerini ve sosyal bağlantılarını görebilir.",
+        "switch": "Hesabını istediğin zaman yeniden gizli yapabilirsin."
+      },
+      "publicDialogTitle": "Hesabın herkese açık olsun mu?",
+      "publicDialogBody": "Herkes check-in'lerini görebilecek ve seni takip edebilecek. Bekleyen takip istekleri kabul edilecek.",
+      "publicDialogConfirm": "Herkese aç"
+    },
+    "notifications": {
+      "intro": "Hangi bildirimlerin sana anlık mesaj göndereceğini seç. Hepsi yine de bildirim merkezinde görünür.",
+      "types": {
+        "NEW_FOLLOWER": {
+          "title": "Yeni takipçiler",
+          "body": "Biri seni takip etmeye başladığında"
+        },
+        "FOLLOW_REQUEST": {
+          "title": "Takip istekleri",
+          "body": "Biri seni takip etmek istediğinde"
+        },
+        "FOLLOW_REQUEST_ACCEPTED": {
+          "title": "Kabul edilen istekler",
+          "body": "Takip isteğin kabul edildiğinde"
+        },
+        "CHECKIN_LIKED": {
+          "title": "Beğeniler",
+          "body": "Biri check-in'ini beğendiğinde"
+        },
+        "CHECKIN_COMMENTED": {
+          "title": "Yorumlar",
+          "body": "Biri check-in'ine yorum yaptığında"
+        },
+        "BADGE_EARNED": {
+          "title": "Rozetler",
+          "body": "Yeni bir rozet kazandığında"
+        },
+        "CHALLENGE_COMPLETED": {
+          "title": "Görevler",
+          "body": "Bir görevi tamamladığında"
+        },
+        "MONTHLY_CHAMPION": {
+          "title": "Ayın şampiyonu",
+          "body": "Aylık liderlik tablosu kapandığında"
+        }
+      }
+    },
+    "language": {
+      "intro": "Uygulama hemen yeni dile geçer. Seçimin bu cihazda ve hesabında saklanır.",
+      "names": {
+        "tr": "Türkçe",
+        "en": "English"
+      },
+      "syncFailed": "Dilin bu cihazda kaydedildi ama hesabın güncellenemedi."
+    },
+    "blocked": {
+      "title": "Engellenen kullanıcı yok",
+      "body": "Engellediğin kişiler burada listelenecek ve engellerini buradan kaldırabileceksin."
+    },
+    "page": {
+      "updated": "Son güncelleme: {{date}}"
+    },
+    "help": {
+      "contact": "Bize ulaş"
+    },
+    "feedback": {
+      "intro": "Neyin iyi gittiğini, neyin gitmediğini ve neler görmek istediğini bize yaz. Her mesajı okuyoruz.",
+      "label": "Geri bildirimin",
+      "placeholder": "Mesajını yaz",
+      "version": "Mesajınla birlikte uygulama sürümü {{version}} gönderilir.",
+      "send": "Geri bildirim gönder",
+      "sentToast": "Geri bildirim gönderildi",
+      "thanksTitle": "Teşekkürler",
+      "thanksBody": "Geri bildirimin ekibe ulaşıyor.",
+      "sendAnother": "Bir tane daha gönder"
+    },
+    "delete": {
+      "intro": "Hesabını silmek kalıcıdır. Devam etmeden önce neler olacağını oku.",
+      "consequences": {
+        "profile": "Profilin, fotoğrafların ve ayarların silinir.",
+        "checkIns": "Check-in'lerin, beğenilerin ve yorumların silinir; puanların ve rozetlerin kaybolur.",
+        "social": "Takipçilerin, takip ettiklerin ve bildirimlerin silinir; tüm cihazlardan çıkış yapılır.",
+        "irreversible": "Bu işlem geri alınamaz. Sonradan yeni bir hesap açabilirsin ama hiçbir şey geri gelmez."
+      },
+      "start": "Hesabımı sil",
+      "dialogTitle": "Hesabın silinsin mi?",
+      "dialogBody": "Profilin ve paylaştığın her şey kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+      "dialogConfirm": "Devam et",
+      "passwordLabel": "Şifren",
+      "passwordHelper": "Onaylamak için şifreni gir.",
+      "passwordWrong": "Şifre doğru değil.",
+      "final": "Hesabı kalıcı olarak sil"
     }
   }
 }

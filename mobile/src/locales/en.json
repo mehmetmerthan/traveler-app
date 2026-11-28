@@ -123,14 +123,6 @@
       "title": "Leaderboard",
       "body": "Rankings of travelers by points will appear here."
     },
-    "profileOverview": {
-      "title": "No profile yet",
-      "body": "Your stats and badges will appear here."
-    },
-    "profileCheckIns": {
-      "title": "No check-ins yet",
-      "body": "Your check-ins will appear here, newest first."
-    },
     "nearby": {
       "title": "Check in",
       "body": "Places near you and place search will appear here."
@@ -176,12 +168,10 @@
       "body": "This traveler's profile and check-ins will appear here."
     },
     "editProfile": {
-      "title": "Edit profile",
-      "body": "Changing your name, photo and bio will be here."
+      "title": "Edit profile"
     },
     "hometown": {
-      "title": "Hometown",
-      "body": "Choosing your hometown will be here."
+      "title": "Hometown"
     },
     "followers": {
       "title": "Followers",
@@ -240,48 +230,37 @@
       "body": "Account, privacy, notifications and more."
     },
     "settingsAccount": {
-      "title": "Account info",
-      "body": "Your email and account details will appear here."
+      "title": "Account info"
     },
     "settingsPassword": {
-      "title": "Change password",
-      "body": "Changing your password will be here."
+      "title": "Change password"
     },
     "settingsPrivacy": {
-      "title": "Privacy",
-      "body": "Choosing who can see your profile and check-ins will be here."
+      "title": "Privacy"
     },
     "settingsNotifications": {
-      "title": "Notification preferences",
-      "body": "Choosing which notifications you get will be here."
+      "title": "Notification preferences"
     },
     "settingsLanguage": {
-      "title": "Language",
-      "body": "Choosing the app language will be here."
+      "title": "Language"
     },
     "settingsBlocked": {
-      "title": "Blocked users",
-      "body": "People you have blocked will appear here."
+      "title": "Blocked users"
     },
     "settingsHelp": {
-      "title": "Help and support",
-      "body": "Answers to common questions and ways to reach us will be here."
+      "title": "Help and support"
     },
     "settingsFeedback": {
-      "title": "Send feedback",
-      "body": "Sending us your ideas and problems will be here."
+      "title": "Send feedback"
     },
     "settingsPrivacyPolicy": {
-      "title": "Privacy policy",
-      "body": "The privacy policy will appear here."
+      "title": "Privacy policy"
     },
     "settingsTerms": {
-      "title": "Terms of use",
-      "body": "The terms of use will appear here."
+      "title": "Terms of use"
     },
     "settingsDeleteAccount": {
-      "title": "Delete account",
-      "body": "Deleting your account and data will be here."
+      "title": "Delete account"
     },
     "report": {
       "title": "Report",
@@ -487,6 +466,217 @@
       "action": "Send a new code",
       "wait": "Send a new code in {{seconds}} s",
       "sent": "A new code is on its way."
+    }
+  },
+  "profile": {
+    "hometownChip": "Hometown: {{province}}",
+    "stats": {
+      "followers": "Followers",
+      "following": "Following",
+      "places": "Places visited",
+      "points": "Points",
+      "checkIns": "Check-ins",
+      "badges": "Badges"
+    },
+    "platforms": {
+      "INSTAGRAM": "Instagram",
+      "X": "X",
+      "FACEBOOK": "Facebook",
+      "TIKTOK": "TikTok",
+      "YOUTUBE": "YouTube",
+      "LINKEDIN": "LinkedIn",
+      "WEBSITE": "Website"
+    },
+    "overview": {
+      "badges": "Badges",
+      "open": "Open",
+      "change": "Change",
+      "choose": "Choose",
+      "badgesEarned": "{{count}} badges earned",
+      "badgesEmpty": "No badges yet. Check in at places you visit to earn your first one.",
+      "progressEmpty": "Your overall badge progress will show up here as you explore.",
+      "hometownEmpty": "You have not chosen a hometown yet.",
+      "mapEmpty": "The places you visit will be pinned on your map.",
+      "achievements": "Special achievements",
+      "achievementsEmpty": "Rare achievements you unlock will be shown here."
+    },
+    "checkIns": {
+      "emptyTitle": "No check-ins yet",
+      "emptyBody": "Check in at a place you visit and it will appear here, newest first.",
+      "countTitle": "{{count}} check-ins",
+      "countBody": "Your travel journal list is not available in the app yet. Your check-ins are safe."
+    },
+    "photos": {
+      "library": "Choose from library",
+      "camera": "Take a photo",
+      "remove": {
+        "avatar": "Remove profile photo",
+        "cover": "Remove cover photo"
+      },
+      "uploading": "Uploading photo",
+      "changeCover": "Change cover photo",
+      "changeAvatar": "Change profile photo",
+      "title": {
+        "avatar": "Profile photo",
+        "cover": "Cover photo"
+      }
+    },
+    "edit": {
+      "saved": "Profile saved",
+      "usernameHelper": "3 to 20 characters: letters, digits, dots and underscores. It must be unique.",
+      "bio": "Bio",
+      "bioHelper": "A few words about you and your travels.",
+      "hometownNone": "Not set",
+      "links": "Social links",
+      "linksHelper": "One link per platform. Links must start with https://.",
+      "linkPlaceholder": "https://",
+      "save": "Save changes",
+      "discardTitle": "Discard your changes?",
+      "discardBody": "You have changes that are not saved. If you leave now, they will be lost.",
+      "discard": "Discard",
+      "keepEditing": "Keep editing"
+    },
+    "validation": {
+      "bioTooLong": "Your bio is too long.",
+      "link": {
+        "https": "Use a link that starts with https://.",
+        "invalid": "Enter a valid web address, for example https://example.com/you.",
+        "tooLong": "This link is too long."
+      }
+    },
+    "hometown": {
+      "saved": "Hometown saved",
+      "cleared": "Hometown removed",
+      "search": "Search provinces",
+      "clear": "Remove my hometown",
+      "count": "{{count}} of {{total}} provinces",
+      "noMatchTitle": "No province found",
+      "noMatchBody": "Nothing matches \"{{query}}\". Check the spelling or clear the search.",
+      "clearSearch": "Clear search"
+    }
+  },
+  "settings": {
+    "account": {
+      "name": "Name",
+      "created": "Member since",
+      "verified": "Verified",
+      "editHint": "You can change your name, username and bio in Edit profile."
+    },
+    "password": {
+      "intro": "Choose a new password. You will stay signed in on this device and be signed out everywhere else.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "rules": "At least 8 characters with a letter and a digit.",
+      "submit": "Change password",
+      "changed": "Password changed",
+      "currentWrong": "That is not your current password."
+    },
+    "privacy": {
+      "toggle": "Private account",
+      "stateOn": "On: people must ask to follow you",
+      "stateOff": "Off: anyone can follow you",
+      "nowPrivate": "Your account is now private",
+      "nowPublic": "Your account is now public",
+      "privateTitle": "What a private account means",
+      "publicTitle": "What a public account means",
+      "private": {
+        "requests": "People who want to follow you send a request, and you approve or reject it.",
+        "content": "Only your followers can see your check-ins, photos, badges, visit map, statistics and social links.",
+        "basics": "Everyone can still see your name, username, photo, bio, hometown, counts and points.",
+        "followers": "People who already follow you keep following you."
+      },
+      "public": {
+        "follow": "Anyone can follow you without asking.",
+        "content": "Anyone can see your check-ins, photos, badges, visit map, statistics and social links.",
+        "switch": "You can make your account private again whenever you like."
+      },
+      "publicDialogTitle": "Make your account public?",
+      "publicDialogBody": "Anyone will be able to see your check-ins and follow you. Follow requests that are waiting will be accepted.",
+      "publicDialogConfirm": "Make public"
+    },
+    "notifications": {
+      "intro": "Choose which notifications can send you a push message. Everything still appears in your notification center.",
+      "types": {
+        "NEW_FOLLOWER": {
+          "title": "New followers",
+          "body": "Someone starts following you"
+        },
+        "FOLLOW_REQUEST": {
+          "title": "Follow requests",
+          "body": "Someone asks to follow you"
+        },
+        "FOLLOW_REQUEST_ACCEPTED": {
+          "title": "Accepted requests",
+          "body": "Your follow request is accepted"
+        },
+        "CHECKIN_LIKED": {
+          "title": "Likes",
+          "body": "Someone likes your check-in"
+        },
+        "CHECKIN_COMMENTED": {
+          "title": "Comments",
+          "body": "Someone comments on your check-in"
+        },
+        "BADGE_EARNED": {
+          "title": "Badges",
+          "body": "You earn a new badge"
+        },
+        "CHALLENGE_COMPLETED": {
+          "title": "Challenges",
+          "body": "You complete a challenge"
+        },
+        "MONTHLY_CHAMPION": {
+          "title": "Monthly champion",
+          "body": "The monthly leaderboard closes"
+        }
+      }
+    },
+    "language": {
+      "intro": "The app switches right away. Your choice is saved on this device and on your account.",
+      "names": {
+        "tr": "Türkçe",
+        "en": "English"
+      },
+      "syncFailed": "Your language is saved on this device, but we could not update your account."
+    },
+    "blocked": {
+      "title": "No blocked users",
+      "body": "People you block will be listed here, and you will be able to unblock them."
+    },
+    "page": {
+      "updated": "Last updated {{date}}"
+    },
+    "help": {
+      "contact": "Contact us"
+    },
+    "feedback": {
+      "intro": "Tell us what works, what does not and what you would like to see. We read every message.",
+      "label": "Your feedback",
+      "placeholder": "Write your message",
+      "version": "App version {{version}} is sent with your message.",
+      "send": "Send feedback",
+      "sentToast": "Feedback sent",
+      "thanksTitle": "Thank you",
+      "thanksBody": "Your feedback is on its way to the team.",
+      "sendAnother": "Send more feedback"
+    },
+    "delete": {
+      "intro": "Deleting your account is permanent. Please read what happens before you continue.",
+      "consequences": {
+        "profile": "Your profile, photos and settings are removed.",
+        "checkIns": "Your check-ins, likes and comments are removed, and your points and badges are lost.",
+        "social": "Your followers, follows and notifications are removed, and you are signed out on every device.",
+        "irreversible": "This cannot be undone. You can create a new account later, but nothing is restored."
+      },
+      "start": "Delete my account",
+      "dialogTitle": "Delete your account?",
+      "dialogBody": "Your profile and everything you shared will be permanently deleted. This cannot be undone.",
+      "dialogConfirm": "Continue",
+      "passwordLabel": "Your password",
+      "passwordHelper": "Enter your password to confirm.",
+      "passwordWrong": "That password is not correct.",
+      "final": "Delete account permanently"
     }
   }
 }
