@@ -164,3 +164,115 @@ owner accepted without comment; the Coordinator may supersede them with a good r
 - Decision: The Coordinator uses the session's model (the owner selects the strongest standard model). `backend-dev`, `mobile-dev` and `reviewer` run on the mid-tier model set in their definitions. At most two workers at once. No model overrides in delegations.
 - Alternatives: All agents on the strongest model.
 - Consequences: Review depth relies on independent context and explicit checklists rather than a stronger model.
+
+## D-019 — Java 25 LTS as the backend language level
+- Date: 2026-11-28 · By: coordinator · Task: P0-02
+- Status: ACTIVE
+- Context: The baseline targets Java 21 "using the installed JDK if it is 21 or newer". The installed JDK is Temurin 25.0.5 LTS.
+- Decision: Compile and run on Java 25 (release 25) with the installed JDK. No separate JDK 21 toolchain is provisioned.
+- Alternatives: Cross-compile with `--release 21` (wider runtime compatibility, but restricts the API surface and adds nothing while we control the runtime image); provision a JDK 21 toolchain (extra download, a second JDK to keep in sync).
+- Consequences: Spring Boot 4.2.0 supports Java 17 to 27; Gradle 9.9.3 runs on Java 25 (since 9.1.0). The production image (P6-05) uses a Java 25 runtime. Revisit only if a required library cannot handle Java 25 bytecode.
+
+## D-020 — PostgreSQL 18, not 19.0
+- Date: 2026-11-28 · By: coordinator · Task: P0-02
+- Status: ACTIVE
+- Context: The baseline asks for the latest stable major. PostgreSQL 19.0 was released on 2026-11-19, nine days before this decision; 18.7 is the current minor of 18, supported until November 2030.
+- Decision: Use PostgreSQL 18, image `postgres:18.7-trixie`, for Compose and Testcontainers alike.
+- Alternatives: PostgreSQL 19.0 (newest, but a .0 release; Flyway's documentation lists verified PostgreSQL versions only up to 18 and the Boot-managed Flyway 12.11.0 predates 19; managed cloud offerings usually lag a new major by months).
+- Consequences: Upgrading to 19 later is a routine major upgrade (dump and restore or `pg_upgrade`); locally it is a volume reset. Revisit when Flyway verifies 19 or at deployment time (P6-05). The Debian variant is used instead of Alpine for glibc collation behavior.
+
+## D-021 — Geo queries with plain coordinates and haversine, no PostGIS
+- Date: 2026-11-28 · By: coordinator · Task: P0-02
+- Status: ACTIVE
+- Context: ARCHITECTURE §3.4 left PostGIS versus plain columns open. Needs: nearby search within about 1 km ordered by distance, check-in radius checks, landmark zones (circles), implausible-travel speed checks.
+- Decision: Latitude and longitude as `double precision` columns with a B-tree index; a SQL bounding-box prefilter plus an exact haversine expression for filtering and ordering; one Java distance helper (haversine, Earth radius 6 371 008.8 m) for every validation. A test checks that the SQL expression agrees with the Java helper.
+- Alternatives: PostGIS `geography` with a GiST index (best for very large data sets, but adds an extension, a non-official image and a second geometry model); the `cube` and `earthdistance` contrib extensions.
+- Consequences: Works on any PostgreSQL, including managed services without extensions. Adequate for a place table in the hundreds of thousands of rows. If place volume grows far beyond that, migrate to PostGIS behind the same repository methods.
+
+## D-022 — In-house rate limiter
+- Date: 2026-11-28 · By: coordinator · Task: P0-02
+- Status: ACTIVE
+- Context: Rate limits are needed on authentication, codes, check-ins, comments, follows and reports (ARCHITECTURE §6, BR-2, BR-16.12). Library or in-house was open.
+- Decision: A small in-memory limiter in `common` (window per key and action) driven by the injected `Clock`, with limits read from configuration. Hard business limits that must hold across restarts (for example `checkin.maxPerHour`, `checkin.maxPerDay`, `comment.maxPerMinute`) are enforced by counting rows in the database, not by the in-memory limiter.
+- Alternatives: Bucket4j 8.23.0 (mature, but its time source does not plug into `java.time.Clock` directly, and more than one instance would need a distributed backend anyway).
+- Consequences: Abuse throttling is per instance; a multi-instance deployment needs a shared store (note for P6-05). Tests control time through the clock.
+
+## D-023 — Backend image processing with Thumbnailator and TwelveMonkeys, JPEG output
+- Date: 2026-11-28 · By: coordinator · Task: P0-02
+- Status: ACTIVE
+- Context: BR-17.2 requires accepting JPEG, PNG and WebP, verifying the real type, stripping metadata (EXIF GPS in particular) and storing a display version and a thumbnail. The library was open; it must be pure Java.
+- Decision: Detect the real type from magic bytes; decode with ImageIO plus the TwelveMonkeys `imageio-jpeg` and `imageio-webp` plugins (3.15.3); resize and apply EXIF orientation with Thumbnailator (0.4.21); re-encode the display version and the thumbnail as JPEG with no metadata (transparency is flattened onto a neutral background).
+- Alternatives: Plain ImageIO and Java 2D only (weak JPEG and CMYK handling, no WebP); native libraries such as libvips or ImageMagick (not pure Java, harder to package).
+- Consequences: Stored media is always JPEG, so metadata removal is guaranteed by re-encoding. Exact sizes and quality are set as configuration in P2-05.
+
+## D-024 — Token signing and password hashing
+- Date: 2026-11-28 · By: coordinator · Task: P0-02
+- Status: ACTIVE
+- Context: The baseline names a signed access token, a rotating opaque refresh token and adaptive hashing without choosing implementations. BR-16.4 asks for a modern adaptive hash and sets no maximum password length.
+- Decision: Access tokens are JWTs signed with HS256 through Spring Security's OAuth2 JOSE support (Nimbus JOSE+JWT, transitive) and validated by the resource-server filter; the signing key comes from configuration, with a development default only in the `dev` and `test` profiles. Refresh tokens are random opaque values stored only as SHA-256 hashes and grouped into a session family for reuse detection. Passwords are hashed with Argon2id through Spring Security's `Argon2PasswordEncoder` (requires BouncyCastle `bcprov-jdk18on` 1.87); hashing parameters are configuration so tests can use cheaper settings.
+- Alternatives: BCrypt (adaptive, but limited to 72 bytes of input, a real issue for multi-byte Turkish passwords); jjwt (an extra library when Spring Security already ships JOSE support); RS256 key pairs (unnecessary with a single issuer that is also the only verifier).
+- Consequences: A production signing secret is an owner item (H-013). P2-02 adds an upper bound on password length as input validation against hashing denial of service, and records it.
+
+## D-025 — `DateTime` scalar implemented in-house
+- Date: 2026-11-28 · By: coordinator · Task: P0-02
+- Status: ACTIVE
+- Context: P0-04 needs a `DateTime` scalar. The usual library, `graphql-java-extended-scalars`, is at 24.1, built for graphql-java 24, while Spring Boot 4.2 manages graphql-java 26.1.
+- Decision: Implement the scalar in the backend (`common`): ISO-8601 instants serialized in UTC with a `Z` suffix and parsed strictly, covered by unit tests.
+- Alternatives: Use extended-scalars and risk a binary mismatch with graphql-java 26.
+- Consequences: One small class to maintain. Further scalars follow the same pattern.
+
+## D-026 — Mailpit as the development mail catcher
+- Date: 2026-11-28 · By: coordinator · Task: P0-02
+- Status: ACTIVE
+- Context: The baseline asks for a development mail catcher without naming one. The API smoke must read verification codes.
+- Decision: Mailpit, image `axllent/mailpit:v1.34.0`: an SMTP sink with a web UI and an HTTP API for reading messages. Automated tests keep using the in-memory `MailSender` adapter.
+- Alternatives: MailHog (unmaintained); a development-only backend endpoint exposing codes (an attack surface to remove later).
+- Consequences: `scripts/api-smoke.sh` reads codes from Mailpit's API; no backend code path exposes codes.
+
+## D-027 — Apollo Client 4 with GraphQL Code Generator, `graphql` 16
+- Date: 2026-11-28 · By: coordinator · Task: P0-02
+- Status: ACTIVE
+- Context: The GraphQL client was open. Needs: a normalized cache for viewer-relative data (likes, follow state, counters), typed documents generated from the backend schema, optimistic updates, solid React Native support.
+- Decision: `@apollo/client` 4.3.8 (with its peer `rxjs` 7.8.2) and GraphQL Code Generator (`@graphql-codegen/cli` 8.0.0 with `@graphql-codegen/client-preset` 7.0.1) generating typed document nodes into `mobile/src/graphql/`. The `graphql` package is pinned to 16.15.0.
+- Alternatives: urql with Graphcache (lighter, but normalization needs more hand configuration); Relay (compiler and Babel plugin, more conventions to get right without a device); `graphql` 17.1 (accepted by Apollo 4.3 and codegen 8, but five months old and less proven with Jest's CommonJS module loading).
+- Consequences: Cache policies (type policies, pagination merging) are defined in `src/lib` in P1-04. If codegen 8 shows a defect, falling back to `@graphql-codegen/cli` 7.4.x with `client-preset` 6.2.x is acceptable and must be recorded.
+
+## D-028 — Zustand for session and UI state; React Hook Form with Zod for forms
+- Date: 2026-11-28 · By: coordinator · Task: P0-02
+- Status: ACTIVE
+- Context: State and form libraries were open. Server data lives in the Apollo cache, so only session and UI state need a store.
+- Decision: `zustand` 5.1.0 for session and UI state; `react-hook-form` 7.92.0 with `zod` 4.6.7 schemas through `@hookform/resolvers` 7.0.9 for forms and for client-side validation that mirrors server rules for UX only.
+- Alternatives: Redux Toolkit (heavy for this little client state); React context only (re-render and testing friction); Formik (less active); Yup or Valibot instead of Zod.
+- Consequences: Zod schemas live with each feature and never become the source of truth for business rules; the server decides.
+
+## D-029 — FlashList for long lists
+- Date: 2026-11-28 · By: coordinator · Task: P0-02
+- Status: ACTIVE
+- Context: The list component was open. Feeds, comments, notifications and leaderboards need virtualization.
+- Decision: `@shopify/flash-list` at the Expo SDK 58 range (~2.3.2), installed with `npx expo install`.
+- Alternatives: React Native `FlatList` (built in, slower on long feeds); LegendList (younger).
+- Consequences: Short static lists may still use plain views where virtualization brings nothing.
+
+## D-030 — Custom confetti on Reanimated
+- Date: 2026-11-28 · By: coordinator · Task: P0-02
+- Status: ACTIVE
+- Context: P1-04 and P5-08 need a celebration overlay with confetti that honors reduce-motion. Library or custom was open.
+- Decision: A small custom confetti component built on `react-native-reanimated` (a bounded number of animated views on seeded random paths), replaced by a static celebration when reduce-motion is on.
+- Alternatives: `react-native-fast-confetti` (requires the Skia native module); `react-native-confetti-cannon` (unmaintained, legacy Animated API).
+- Consequences: No extra native dependency. Visual quality is checked by the owner on a device.
+
+## D-031 — AsyncStorage for non-sensitive preferences; NetInfo for connectivity
+- Date: 2026-11-28 · By: coordinator · Task: P0-02
+- Status: ACTIVE
+- Context: The baseline asks for a key-value store for non-sensitive preferences without naming one, and P1-04 needs an offline banner.
+- Decision: `@react-native-async-storage/async-storage` 2.2.0 for non-sensitive preferences (language, recent searches, onboarding flags) and `@react-native-community/netinfo` 12.0.1 for connectivity, both at their Expo SDK 58 versions. Tokens stay in `expo-secure-store`.
+- Alternatives: The `expo-sqlite` key-value store (works, but brings a database for a handful of keys); MMKV (fast, but an extra native module outside the Expo SDK).
+- Consequences: Both sit behind small modules in `src/lib` with mockable interfaces.
+
+## D-032 — Mobile toolchain lines follow the Expo SDK 58 template
+- Date: 2026-11-28 · By: coordinator · Task: P0-02
+- Status: ACTIVE
+- Context: Newer majors exist than the ones Expo SDK 58 tooling is built and tested with: TypeScript 7.0.2 (released 2026-11-28) and ESLint 10.16.
+- Decision: TypeScript ~6.0.3 and `@types/react` ~19.3.0 (as in the SDK 58 default template); ESLint 9.39.5 with `eslint-config-expo` ~58.0.4 (its `eslint-plugin-react` and `eslint-plugin-import` dependencies support ESLint only up to 9); Prettier 3.10.1 with `eslint-config-prettier`; Jest 30.5.2 with `jest-expo` ~58.0.16; React Native Testing Library 14.1.0 with its required peer `test-renderer` 1.3.1, installed with `npx expo install` as in the Expo unit-testing guide.
+- Alternatives: Adopt TypeScript 7 and ESLint 10 now (untested with the Expo SDK 58 lint and type tooling).
+- Consequences: Revisit with the next Expo SDK upgrade.

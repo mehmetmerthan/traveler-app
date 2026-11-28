@@ -31,3 +31,11 @@
 - Verification: `git log` shows the initial commit; `git status --porcelain` empty; `bash scripts/status.sh` prints the summary.
 - Decisions: none · Human to-do: none
 - Follow-ups: none
+
+## 2026-11-28 18:36 — P0-02 — DONE
+- Owner: coordinator · Fix rounds: 0 · Review: none
+- Summary: Every row of ARCHITECTURE §2 confirmed against official sources and pinned. Backend: Java 25 (Temurin 25.0.5), Spring Boot 4.2.0 (Framework 7.1.0, Security 7.2.0, Spring for GraphQL 2.1.0, graphql-java 26.1, Hibernate 7.4.15, Jackson 3.1.8, Flyway 12.11.0, Testcontainers 2.0.5, JUnit 6.1.3 — all Boot-managed), Gradle 9.9.3, PostgreSQL 18.7, Mailpit v1.34.0. Mobile: Expo SDK 58 (`expo` 58.1.0, React Native 0.88.1, React 19.3.0, Node 24.14.0), TypeScript ~6.0.3, Apollo Client 4.3.8 with GraphQL Code Generator 8 and `graphql` 16.15.0, Zustand, React Hook Form with Zod, FlashList, react-native-maps 1.29.11, Reanimated 4.7.1, Jest 30 with jest-expo and RNTL 14, ESLint 9.39.5. Open choices settled: geo with plain coordinates and haversine, in-house rate limiter, Thumbnailator with TwelveMonkeys, JOSE access tokens with Argon2id passwords, in-house `DateTime` scalar, custom Reanimated confetti.
+- Key paths: `docs/architecture/ARCHITECTURE.md` §2, §2.3, §3.4, §9
+- Verification: no "TBD" left in ARCHITECTURE.md; every version cites its source in §9; no AWS dependency; ARCHITECTURE §7 keeps a local adapter for every external service.
+- Decisions: D-019 to D-032 · Human to-do: none
+- Follow-ups: P0-04 must confirm Testcontainers 2.0.5 works with Docker Engine 29.9.2 on this machine (TESTING §1.1 fallback otherwise). The PostgreSQL 18 image keeps data under `/var/lib/postgresql/18/docker` (volume mounted at `/var/lib/postgresql`), noted in ARCHITECTURE §2.3 for P0-03.

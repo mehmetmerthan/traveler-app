@@ -1,9 +1,9 @@
 # Architecture
 
-> **Status: BASELINE → LIVING.** Sections 1–8 are the planning session's recommended baseline.
-> In task **P0-02** the Coordinator confirms or amends every choice, pins exact versions in §2,
-> and records each deviation in `docs/plan/DECISIONS.md`. After that this file is the living
-> description of the system and must be kept true as the code evolves.
+> **Status: LIVING (since P0-02, 2026-11-28).** Sections 1–8 started as the planning session's
+> baseline. In task **P0-02** the Coordinator confirmed or amended every choice, pinned exact
+> versions in §2 and recorded each deviation in `docs/plan/DECISIONS.md` (D-019 to D-032).
+> This file is now the living description of the system and must be kept true as the code evolves.
 
 ---
 
@@ -29,51 +29,56 @@ The mobile app renders, collects input and calls the API; it contains no busines
 
 ## 2. Stack
 
-"Fixed" rows come from `CONSTRAINTS.md`. "Baseline" rows are recommendations to confirm in
-P0-02. Version facts were checked on 2026-11-28 and **must be re-verified** against official
-sources before pinning — never pin from memory.
+"Fixed" rows come from `CONSTRAINTS.md`. "Confirmed" rows were settled in P0-02 on
+2026-11-28 against official sources (registries and vendor documentation, never memory);
+the sources are listed in §9 and the reasoning for every non-obvious choice is in
+`docs/plan/DECISIONS.md` (D-019 to D-032). "Boot-managed" means the version comes from the
+Spring Boot 4.2.0 dependency BOM and must not be overridden. Mobile versions marked with `~`
+are the Expo SDK 58 ranges: install them with `npx expo install` so they stay SDK-aligned.
 
 ### 2.1 Backend
 
-| Area | Choice | Status | Pinned version (fill in P0-02) |
+| Area | Choice | Status | Pinned version |
 |---|---|---|---|
-| Language | Java, target release 21 (use the installed JDK if it is 21 or newer) | Baseline | TBD |
-| Framework | Spring Boot, latest stable line (4.2.x at planning time; needs Java 17+) | Fixed (Spring Boot) | TBD |
-| Build | Gradle with wrapper, Kotlin DSL | Baseline | TBD |
-| API | Spring for GraphQL over HTTP; small REST surface for media and health | Baseline | — |
-| Persistence | Spring Data JPA (Hibernate); native SQL where it is clearer (geo, rankings) | Baseline | — |
-| Migrations | Flyway, SQL migrations | Baseline | TBD |
-| Database | PostgreSQL, latest stable major; PostGIS for distance queries if adopted | Fixed (PostgreSQL) | TBD |
-| Security | Spring Security, stateless; signed access token + rotating opaque refresh token | Baseline | — |
-| Validation | Jakarta Bean Validation | Baseline | — |
-| Mail | Spring Mail behind a `MailSender` port | Baseline | — |
-| Scheduling | Spring scheduling; jobs idempotent at the database level | Baseline | — |
-| Rate limiting | Library or small in-house component; decide in P0-02 | Baseline | TBD |
-| Images | Pure-Java image library for resize, re-encode and metadata stripping | Baseline | TBD |
-| Tests | JUnit 5, AssertJ, Spring Boot Test, Spring GraphQL test, Testcontainers (PostgreSQL) | Baseline | TBD |
+| Language | Java 25 (LTS), compiled for release 25 with the installed JDK (D-019) | Confirmed | Eclipse Temurin 25.0.5+8 LTS |
+| Framework | Spring Boot 4.2 line (requires Java 17–27) | Fixed (Spring Boot) | Spring Boot 4.2.0 · Spring Framework 7.1.0 |
+| Build | Gradle wrapper, Kotlin DSL; plugins `org.springframework.boot` and `io.spring.dependency-management` | Confirmed | Gradle 9.9.3 · Boot plugin 4.2.0 · dependency-management plugin 1.1.7 |
+| API | Spring for GraphQL over HTTP; small REST surface for media and health; `DateTime` scalar written in-house (D-025) | Confirmed | Spring for GraphQL 2.1.0 · graphql-java 26.1 (Boot-managed) |
+| Persistence | Spring Data JPA (Hibernate); native SQL where it is clearer (geo, rankings) | Confirmed | Hibernate ORM 7.4.15.Final (Boot-managed) |
+| Migrations | Flyway, SQL migrations, with the `flyway-database-postgresql` module | Confirmed | Flyway 12.11.0 (Boot-managed) |
+| Database | PostgreSQL 18; plain latitude/longitude columns, no PostGIS (D-020, D-021) | Fixed (PostgreSQL) | Image `postgres:18.7-trixie` · JDBC driver 42.7.14 (Boot-managed) |
+| Security | Spring Security, stateless; HS256-signed JWT access token through Spring Security's OAuth2 JOSE support (Nimbus); rotating opaque refresh token stored only as a hash; Argon2id password hashing (D-024) | Confirmed | Spring Security 7.2.0 (Boot-managed) · Nimbus JOSE+JWT 10.9.1 (transitive) · BouncyCastle `bcprov-jdk18on` 1.87 |
+| Validation | Jakarta Bean Validation | Confirmed | Hibernate Validator 9.1.6.Final (Boot-managed) |
+| JSON | Jackson 3 (Spring Boot 4 default) | Confirmed | Jackson 3.1.8 (Boot-managed) |
+| Mail | Spring Boot mail starter behind a `MailSender` port | Confirmed | Angus Mail 2.0.5 (Boot-managed) |
+| Scheduling | Spring scheduling; jobs idempotent at the database level | Confirmed | Part of Spring Framework 7.1.0 |
+| Rate limiting | Small in-house in-memory limiter in `common`, driven by the injected `Clock`, limits read from configuration (D-022) | Confirmed | No dependency |
+| Images | Thumbnailator for resizing and EXIF orientation; TwelveMonkeys ImageIO plugins for robust JPEG and WebP decoding; display version and thumbnail re-encoded as JPEG without metadata (D-023) | Confirmed | Thumbnailator 0.4.21 · TwelveMonkeys `imageio-jpeg` and `imageio-webp` 3.15.3 |
+| Tests | JUnit Jupiter, AssertJ, Mockito, Spring Boot Test, Spring GraphQL test, Testcontainers (PostgreSQL module) | Confirmed | JUnit 6.1.3 · AssertJ 3.27.7 · Mockito 5.24.0 · Testcontainers 2.0.5 (all Boot-managed) |
 
 ### 2.2 Mobile
 
-| Area | Choice | Status | Pinned version (fill in P0-02) |
+| Area | Choice | Status | Pinned version |
 |---|---|---|---|
-| Platform | Expo SDK, latest stable (SDK 58 with React Native 0.88 at planning time; needs Node 22.13+, 24.3+ or 26+) | Fixed (Expo) | TBD |
-| Language | TypeScript, strict mode | Baseline | TBD |
-| Navigation | Expo Router (file-based) | Baseline | — |
-| Run target | Development build (`expo-dev-client`). Do not depend on Expo Go. | Baseline | — |
-| API client | A GraphQL client with normalized cache + GraphQL Code Generator (typed documents). Pick the client in P0-02. | Baseline | TBD |
-| Client state | Server data lives in the GraphQL cache; a small store for session and UI state | Baseline | TBD |
-| Forms | Form library + schema validation | Baseline | TBD |
-| Lists | A virtualized list suited to long feeds | Baseline | TBD |
-| Images | `expo-image`, `expo-image-picker`, `expo-image-manipulator` | Baseline | — |
-| Maps | `react-native-maps` with the Google provider on both platforms; clustering done in JS | Fixed (Google Maps) | TBD |
-| Location | `expo-location` (foreground only) | Baseline | — |
-| Push | `expo-notifications` | Baseline | — |
-| Storage | `expo-secure-store` for tokens; a key-value store for non-sensitive preferences only | Baseline | — |
-| i18n | `i18next` + `expo-localization` | Baseline | TBD |
-| Motion | `react-native-reanimated`; confetti via a maintained library or custom | Baseline | TBD |
-| Vector art | `react-native-svg` | Baseline | — |
-| Tests | Jest (`jest-expo`) + React Native Testing Library | Baseline | TBD |
-| Quality | ESLint (Expo config), Prettier, `expo-doctor` | Baseline | — |
+| Platform | Expo SDK 58 (React Native 0.88, React 19.3); Node.js LTS | Fixed (Expo) | `expo` ~58.1.0 · `react-native` 0.88.1 · `react` 19.3.0 · Node.js 24.14.0 (SDK engines `^22.13.0 \|\| ^24.3.0 \|\| ^26.0.0 \|\| >=27.0.0`) |
+| Language | TypeScript, strict mode; the SDK 58 template line, not TypeScript 7 (D-032) | Confirmed | `typescript` ~6.0.3 · `@types/react` ~19.3.0 |
+| Navigation | Expo Router (file-based, typed routes) | Confirmed | `expo-router` ~58.0.33 |
+| Run target | Development build (`expo-dev-client`). Do not depend on Expo Go. | Confirmed | `expo-dev-client` ~58.0.22 |
+| API client | Apollo Client 4 with its normalized cache + GraphQL Code Generator client preset (typed documents) (D-027) | Confirmed | `@apollo/client` 4.3.8 · `graphql` 16.15.0 · `rxjs` 7.8.2 · `@graphql-codegen/cli` 8.0.0 · `@graphql-codegen/client-preset` 7.0.1 |
+| Client state | Server data lives in the Apollo cache; Zustand for session and UI state (D-028) | Confirmed | `zustand` 5.1.0 |
+| Forms | React Hook Form + Zod schemas through `@hookform/resolvers` (D-028) | Confirmed | `react-hook-form` 7.92.0 · `zod` 4.6.7 · `@hookform/resolvers` 7.0.9 |
+| Lists | FlashList v2 for feeds and long lists (D-029) | Confirmed | `@shopify/flash-list` ~2.3.2 |
+| Images | `expo-image`, `expo-image-picker`, `expo-image-manipulator` | Confirmed | ~58.0.19 · ~58.0.10 · ~58.0.16 |
+| Maps | `react-native-maps` with the Google provider on both platforms (keys through the config plugin options `androidGoogleMapsApiKey` / `iosGoogleMapsApiKey`, read from environment variables in `app.config`); clustering done in JS | Fixed (Google Maps) | `react-native-maps` 1.29.11 |
+| Location | `expo-location` (foreground only) | Confirmed | ~58.0.23 |
+| Push | `expo-notifications` | Confirmed | ~58.1.10 |
+| Storage | `expo-secure-store` for tokens; AsyncStorage for non-sensitive preferences only (D-031) | Confirmed | `expo-secure-store` ~58.0.3 · `@react-native-async-storage/async-storage` 2.2.0 |
+| Network status | NetInfo for the offline banner and retry affordances (D-031) | Confirmed | `@react-native-community/netinfo` 12.0.1 |
+| i18n | `i18next` + `react-i18next` + `expo-localization` | Confirmed | `i18next` 27.2.10 · `react-i18next` 18.0.3 · `expo-localization` ~58.0.5 |
+| Motion | `react-native-reanimated` (with `react-native-worklets`) and `react-native-gesture-handler`; confetti is a small custom Reanimated component (D-030) | Confirmed | `react-native-reanimated` 4.7.1 · `react-native-worklets` 0.13.0 · `react-native-gesture-handler` ~3.3.0 |
+| Vector art | `react-native-svg` | Confirmed | 15.16.0 |
+| Tests | Jest with the `jest-expo` preset + React Native Testing Library (D-032) | Confirmed | `jest-expo` ~58.0.16 · `jest` 30.5.2 · `@types/jest` 30.0.0 · `@testing-library/react-native` 14.1.0 with its peer `test-renderer` 1.3.1 |
+| Quality | ESLint flat config with `eslint-config-expo`, Prettier, `expo-doctor` (D-032) | Confirmed | `eslint` 9.39.5 · `eslint-config-expo` ~58.0.4 · `prettier` 3.10.1 · `eslint-config-prettier` 10.1.9 · `expo-doctor` 1.21.9 (run through `npx expo-doctor`) |
 
 Rules for mobile dependencies:
 
@@ -87,9 +92,14 @@ Rules for mobile dependencies:
 
 ### 2.3 Local infrastructure
 
-Docker Compose in `infra/`: PostgreSQL (with PostGIS if adopted) and a development mail
-catcher. Use non-default host ports to avoid clashing with services already on the machine.
-Named volumes; health checks; no secrets beyond local development defaults.
+Docker Compose in `infra/`: PostgreSQL and a development mail catcher. Use non-default host
+ports to avoid clashing with services already on the machine. Named volumes; health checks;
+no secrets beyond local development defaults.
+
+| Service | Image (pinned) | Notes |
+|---|---|---|
+| Database | `postgres:18.7-trixie` | Debian (glibc) variant for predictable collation and locale behavior. From PostgreSQL 18 the official image keeps data under `/var/lib/postgresql/18/docker`; mount the named volume at `/var/lib/postgresql`. The same image is used by Testcontainers. |
+| Mail catcher | `axllent/mailpit:v1.34.0` | SMTP sink with a web UI and an HTTP API; the API smoke reads verification codes from it (D-026). |
 
 ## 3. Backend design
 
@@ -147,10 +157,13 @@ A **modular monolith**: one deployable, split into feature modules with explicit
 
 ### 3.4 Geo queries
 
-Nearby search and distance checks need great-circle distance. Decide in P0-02 between
-PostGIS (`geography` column + spatial index) and plain latitude/longitude columns with a
-bounding-box prefilter and a haversine function. Either way: one helper computes distance,
-and it is unit-tested against known distances.
+Nearby search and distance checks need great-circle distance. Decided in P0-02 (D-021):
+**plain latitude/longitude columns** (`double precision`, WGS 84 degrees) with a B-tree index,
+a **bounding-box prefilter** in SQL and an exact **haversine** distance (Earth radius
+6 371 008.8 m) for filtering and ordering. PostGIS is not used. One Java helper in `common`
+computes distance for validation (check-in radius, landmark zones, speed checks) and it is
+unit-tested against known distances; the SQL expression used for nearby ordering is tested
+to agree with it.
 
 ## 4. Mobile design
 
@@ -249,7 +262,53 @@ CLAUDE.md     Entry point for every agent
 
 *(Filled in by P0-02 and kept current. Summarize here; the reasoning lives in DECISIONS.md.)*
 
-- TBD
+**Choices settled in P0-02 (2026-11-28)**
+
+- Java 25 LTS instead of the baseline 21, because it is the installed LTS JDK and inside
+  Spring Boot 4.2's supported range (D-019).
+- PostgreSQL 18.7, not the nine-day-old 19.0, which Flyway has not verified yet (D-020).
+  Geo uses plain coordinates and haversine, without PostGIS (D-021).
+- In-house rate limiter (D-022); Thumbnailator + TwelveMonkeys for images (D-023); JOSE
+  access tokens, hashed opaque refresh tokens and Argon2id passwords (D-024); in-house
+  `DateTime` scalar (D-025); Mailpit as mail catcher (D-026).
+- Apollo Client 4 + GraphQL Code Generator client preset, with `graphql` 16 (D-027);
+  Zustand, React Hook Form and Zod (D-028); FlashList (D-029); custom Reanimated confetti
+  (D-030); AsyncStorage and NetInfo (D-031); SDK 58 template toolchain lines (D-032).
+- Unchanged baseline: Expo SDK 58 with development builds (D-016), Spring for GraphQL (D-003),
+  backend-owned authentication (D-004), ports with local adapters (D-005), no AWS (D-006).
+
+**Compatibility checked**
+
+- Expo SDK 58 (`expo` 58.1.0) ↔ React Native 0.88.1 ↔ React 19.3.0 ↔ Node.js 24.14.0: the
+  SDK's `bundledNativeModules.json` and its `engines` field
+  (`^22.13.0 || ^24.3.0 || ^26.0.0 || >=27.0.0`).
+- Spring Boot 4.2.0 ↔ Java 25 ↔ Gradle 9.9.3: Boot 4.2.0 requires Java 17 up to and including
+  27 and supports Gradle 8.14+ and 9.x; Gradle runs on Java 25 since 9.1.0.
+- PostgreSQL 18.7 ↔ Flyway 12.11.0 ↔ JDBC driver 42.7.14: Flyway's PostgreSQL page lists
+  verified versions 9.2 to 18 (page updated 2026-11-19).
+- `eslint-config-expo` 58 depends on `eslint-plugin-react` 7.37.x and `eslint-plugin-import`
+  2.32.x, whose ESLint peer range ends at 9, hence ESLint 9.39.5 and not 10.
+- Apollo Client 4.3.8 and GraphQL Code Generator 8 accept `graphql` 16 and 17. React Native
+  Testing Library 14 requires its peer `test-renderer`; `jest-expo` 58 accepts Jest 29 or 30.
+
+**Where each version was confirmed (all on 2026-11-28)**
+
+| Versions | Source |
+|---|---|
+| Spring Boot, Boot Gradle plugin, Spring for GraphQL, Flyway, Testcontainers, PostgreSQL JDBC, Thumbnailator, TwelveMonkeys, BouncyCastle | Maven Central `maven-metadata.xml` (repo1.maven.org) and the Gradle Plugin Portal metadata |
+| Everything marked Boot-managed (Spring Framework, Spring Security, graphql-java, Hibernate, Hibernate Validator, Jackson, Angus Mail, Flyway, JUnit, AssertJ, Mockito, Testcontainers, JDBC driver) | `spring-boot-dependencies-4.2.0.pom` on Maven Central |
+| Nimbus JOSE+JWT | `spring-security-oauth2-jose-7.2.0.pom` on Maven Central |
+| Boot's Java and Gradle requirements | docs.spring.io/spring-boot/system-requirements.html |
+| Gradle 9.9.3 and Gradle's Java compatibility | services.gradle.org/versions/current; docs.gradle.org/current/userguide/compatibility.html |
+| PostgreSQL 19.0 and 18.7 release status | postgresql.org/support/versioning/ |
+| Flyway's verified PostgreSQL versions | documentation.red-gate.com, Flyway "PostgreSQL Database" page |
+| Docker image tags `postgres:18.7-trixie`, `axllent/mailpit:v1.34.0` | Docker Hub tag API (hub.docker.com/v2/repositories/...) |
+| Java 25.0.5, Node.js 24.14.0, Docker 29.9.2, Compose v5.6.1 | Installed toolchain (P0-01 progress-log entry) |
+| `expo` 58.1.0 and all SDK-aligned mobile versions (`~58.x`, `react-native`, `react`, maps, Reanimated, worklets, FlashList, AsyncStorage, NetInfo, `react-native-svg`, `jest-expo`, `eslint-config-expo`) | npm registry `dist-tags`; `expo@58.1.0/bundledNativeModules.json` (via cdn.jsdelivr.net) |
+| `typescript` ~6.0.3 and `@types/react` ~19.3.0 | `expo-template-default@58.0.36/package.json` (the SDK 58 default template) |
+| Jest and React Native Testing Library installation | docs.expo.dev/develop/unit-testing/ |
+| Google Maps keys for `react-native-maps` on Android and iOS | docs.expo.dev/versions/latest/sdk/map-view/ |
+| All other npm packages (Apollo, `graphql`, codegen, Zustand, React Hook Form, Zod, resolvers, i18next, react-i18next, RNTL, `test-renderer`, Jest, ESLint, Prettier, `expo-doctor`) and their peer ranges | npm registry (`npm view <package> version peerDependencies`) |
 
 ## 10. Known limitations
 
