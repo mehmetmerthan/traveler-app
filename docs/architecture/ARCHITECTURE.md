@@ -293,6 +293,14 @@ CLAUDE.md     Entry point for every agent
   client preset settings, `codegen:check` without touching the tree (D-037).
 - Gates always re-execute tests and always run both halves (D-038).
 
+**Conventions settled in Phase 1 (mobile)**
+
+- Design direction "Çini", light theme only (D-040); Bricolage Grotesque and Figtree, MaterialCommunityIcons (D-041); tokens enforced by the `gezgin/no-raw-style-values` ESLint rule and doc-parsing tests (D-042).
+- Component library of 43 components behind `@/ui`, `Modal`-based overlays, one toast at a time (D-043).
+- Navigation: custom tab bar with the check-in action, `Stack.Protected` auth gate over a Zustand session store, typed route builders in `src/lib/routes.ts` (D-044).
+- Infrastructure: injected-refresher auth link, `AppError` with localized messages for every code, NetInfo connectivity, permission helpers, image service, Reanimated confetti, Hermes-safe formatting (D-045).
+- DESIGN_SYSTEM section ownership by task (D-039).
+
 **Compatibility checked**
 
 - Expo SDK 58 (`expo` 58.1.0) ↔ React Native 0.88.1 ↔ React 19.3.0 ↔ Node.js 24.14.0: the
@@ -334,3 +342,7 @@ CLAUDE.md     Entry point for every agent
 - Production adapters for places, mail, push and media storage are unverified without credentials.
 - Day/night and calendar rules use one app timezone (BR-1.1).
 - No real-time updates; data refreshes on focus, pull-to-refresh and push.
+- Android 7–8 (API 24–27) draws no `boxShadow`; hierarchy relies on tone, borders and the check-in button's ring there (D-042).
+- Bottom sheets close by scrim tap, Android back and the VoiceOver escape gesture, not by swiping (D-043).
+- Hermes guarantees only `Intl.NumberFormat` and `Intl.DateTimeFormat`; relative times, plural categories and number separators use explicit tables and i18next strings (D-045).
+- The in-memory rate limiter is per backend instance (D-022).

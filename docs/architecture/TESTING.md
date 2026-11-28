@@ -164,7 +164,7 @@ Every row must appear in the final handoff with exact steps for the owner.
 |---|---|---|
 | Backend gate (§1.1) | `bash scripts/verify-backend.sh` | `./gradlew cleanTest check` in `backend/`; tests always re-run; needs Docker (Testcontainers, `postgres:18.7-trixie`), not the Compose stack. Prints a test summary; last line `VERIFY-BACKEND: PASS` / `FAIL`. |
 | Mobile gate (§1.2) | `bash scripts/verify-mobile.sh` | `npm ci` when `node_modules` is missing or older than `package-lock.json`, then `npm run verify` in `mobile/` (typecheck → lint → test → codegen:check → i18n:check → doctor → bundle:check). Last line `VERIFY-MOBILE: PASS` / `FAIL`. |
-| Full gate (§1.3) | `bash scripts/verify-all.sh` | Runs both gates (always both); last line exactly `VERIFY-ALL: PASS` / `VERIFY-ALL: FAIL`, exit code matches. About 1.5 minutes at the end of Phase 0. |
+| Full gate (§1.3) | `bash scripts/verify-all.sh` | Runs both gates (always both); last line exactly `VERIFY-ALL: PASS` / `VERIFY-ALL: FAIL`, exit code matches. About 1.5 minutes at the end of Phase 0, about 2 minutes at the end of Phase 1. |
 | API smoke (§1.4) | `bash scripts/api-smoke.sh` | Created in P2-GATE. |
 | Targeted backend tests | `cd backend && ./gradlew test --tests '<class or pattern>'` | For iteration; the gate still runs before commit. |
 | Targeted mobile checks | `cd mobile && npx jest <path>` or `npm run <typecheck\|lint\|test\|codegen:check\|i18n:check\|doctor\|bundle:check>` | For iteration. |
@@ -176,4 +176,13 @@ Test infrastructure facts: backend integration tests extend
 `backend/src/test/java/com/gezgin/support/IntegrationTestBase.java` (random port, real HTTP,
 shared Testcontainers database, mutable test clock reset per test); test-only GraphQL fields
 live in `backend/src/test/resources/graphql-test/` behind the `probe` profile. Mobile tests use
-`jest-expo` with React Native Testing Library 14 (`await render(...)`) and Apollo's `MockLink`.
+`jest-expo` with React Native Testing Library 14 (`await render(...)`) and Apollo's `MockLink`;
+`mobile/jest.setup.js` mocks NetInfo and `mobile/jest.resolver.js` lets Reanimated and worklets
+run their JavaScript implementations (no Reanimated mock). Navigation tests use
+`renderRouter` from `expo-router/testing-library`; component tests share
+`mobile/src/ui/components/test-utils.tsx`. Native capabilities are injected through small
+interfaces (`TokenStore`, `Connectivity`, permission helpers, image picker and processor
+ports, haptics), so tests never touch a device API. GraphQL documents created only for tests
+use `parse()` instead of `gql`, because code generation validates every `gql` document under
+`src/` against the schema. Design rules are tests too: WCAG contrast pairs, doc-to-code token
+tables and the `gezgin/no-raw-style-values` RuleTester suites.

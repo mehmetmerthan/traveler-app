@@ -122,3 +122,12 @@
 - Decisions: D-045 · Human to-do: none
 - Device QA: 8 items added to HANDOFF §4 (permissions, picker and image quality, secure store, offline banner layout, toast above overlays, celebration, error boundary, Turkish dates on Hermes).
 - Follow-ups: STATE rows P2-03 (real refresher and session restore) and P6-06 (bilingual native permission texts).
+
+## 2026-11-28 23:29 — P1-GATE — DONE
+- Owner: coordinator · Fix rounds: 0 · Review: none
+- Phase 1 summary — what exists: the "Çini" design system (DESIGN_SYSTEM §3–§10 complete; §11 waits for P5-07) with typed tokens, bundled fonts, WCAG-checked colors and a raw-style ESLint guard (P1-01); 43 shared components behind `@/ui` with a development gallery (P1-02); the navigation shell with every §10 screen routed, the custom tab bar and the auth gate over a Zustand session store (P1-03); the application infrastructure — secure tokens, Apollo auth link with refresh, localized errors, connectivity, error boundary, permissions, image service, Reanimated celebration, toasts above overlays, formatting (P1-04).
+- Verification: `bash scripts/verify-all.sh` → `VERIFY-ALL: PASS` (backend 79 run / 0 failed; mobile 35 suites, 515 tests). No API smoke yet (P2-GATE).
+- Review findings: P1-01's MINORs were fixed in its two fix rounds or moved (MINOR-6 done in P1-02; NOTE-3 on P5-07 and P5-11). The P1-02 issues (toast under overlays, connectivity, Reanimated) were resolved in P1-04. No open MINOR remains for Phase 1.
+- Living documents checked: ARCHITECTURE §9 (Phase 1 conventions added) and §10 (no shadows below Android 9, no swipe on sheets, Hermes `Intl` limits, per-instance rate limiter added); DESIGN_SYSTEM §3–§10 complete; TESTING §7 (mobile test infrastructure facts); DATA_MODEL and API_CONTRACT unchanged in Phase 1; CLAUDE.md commands current.
+- Deferred, tracked on rows: P2-01 (`type Mutation` convention), P2-02 (token claims, account-state check, `app_config.updated_by` FK), P2-03 (real session source, refresher and restore), P5-07 and P5-11 (rank-color rings), P6-03 (sheet swipe, gallery unreachable in production), P6-05 (docs path in image builds), P6-06 (icon and splash, bilingual permission texts).
+- Risks for Phase 2: the identity contract is the first real contract and both sides build on it in parallel (P2-02 with P2-03) — keep it complete and stable; token refresh must match the mobile auth link's expectations (D-045); brute-force protection and code rules need careful clock-controlled tests; the first API smoke (P2-GATE) depends on Mailpit and a running backend on Windows.

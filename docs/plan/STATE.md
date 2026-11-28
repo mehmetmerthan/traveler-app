@@ -9,11 +9,11 @@
 
 ## Now
 
-- **Current phase:** P1 — Design system and app shell
-- **Next task:** P1-GATE
+- **Current phase:** P2 — Identity and profile
+- **Next task:** P2-01
 - **In flight:** none
-- **Notes:** All Phase 1 implementation tasks are done (P1-01 to P1-04; 515 mobile tests). Next: Phase 1 gate.
-- **Last updated:** 2026-11-28 23:27 by the Coordinator
+- **Notes:** Phases 0 and 1 closed. Backend skeleton (79 tests); mobile theme, 43 components, full route map, app infrastructure (515 tests). Next: identity contract (P2-01). Follow-ups are noted on rows P2-01, P2-02, P2-03, P5-07, P5-11, P6-03, P6-05, P6-06.
+- **Last updated:** 2026-11-28 23:29 by the Coordinator
 
 ## Tasks
 
@@ -37,7 +37,7 @@
 | P1-02 | Core component library | mobile-dev | DONE | 2026-11-28 22:41 | 41 components, one index, dev gallery; 302 mobile tests |
 | P1-03 | Navigation shell and route map | mobile-dev | DONE | 2026-11-28 22:58 | 49 routed screens, auth gate, custom tab bar; 405 mobile tests |
 | P1-04 | Application infrastructure | mobile-dev | DONE | 2026-11-28 23:27 | API layer with refresh, errors, connectivity, permissions, media, celebration, formatting; 515 mobile tests |
-| P1-GATE | Phase 1 gate | coordinator | TODO | — | |
+| P1-GATE | Phase 1 gate | coordinator | DONE | 2026-11-28 23:29 | VERIFY-ALL: PASS |
 
 ### Phase 2 — Identity and profile
 
