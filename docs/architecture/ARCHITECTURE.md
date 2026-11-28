@@ -78,7 +78,7 @@ are the Expo SDK 58 ranges: install them with `npx expo install` so they stay SD
 | Motion | `react-native-reanimated` (with `react-native-worklets`) and `react-native-gesture-handler`; confetti is a small custom Reanimated component (D-030) | Confirmed | `react-native-reanimated` 4.7.1 · `react-native-worklets` 0.13.0 · `react-native-gesture-handler` ~3.3.0 |
 | Vector art | `react-native-svg` | Confirmed | 15.16.0 |
 | Tests | Jest with the `jest-expo` preset + React Native Testing Library (D-032) | Confirmed | `jest-expo` ~58.0.16 · `jest` 30.5.2 · `@types/jest` 30.0.0 · `@testing-library/react-native` 14.1.0 with its peer `test-renderer` 1.3.1 |
-| Quality | ESLint flat config with `eslint-config-expo`, Prettier, `expo-doctor` (D-032) | Confirmed | `eslint` 9.39.5 · `eslint-config-expo` ~58.0.4 · `prettier` 3.10.1 · `eslint-config-prettier` 10.1.9 · `expo-doctor` 1.21.9 (run through `npx expo-doctor`) |
+| Quality | ESLint flat config with `eslint-config-expo`, Prettier, `expo-doctor` (D-032) | Confirmed | `eslint` 9.39.5 · `eslint-config-expo` ~58.0.4 · `prettier` 3.10.1 · `eslint-config-prettier` 10.1.9 · `expo-doctor` 1.21.9 (run through `npx --yes expo-doctor@1.21.9`) |
 
 Rules for mobile dependencies:
 

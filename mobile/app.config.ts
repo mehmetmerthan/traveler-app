@@ -7,6 +7,11 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 const googleMapsAndroidApiKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY || undefined;
 const googleMapsIosApiKey = process.env.GOOGLE_MAPS_IOS_API_KEY || undefined;
 
+// The Expo config loader cannot import app source files, so the native-chrome colors are
+// repeated here. They MUST equal the `canvas` color token (src/ui/theme/colors.ts); the test
+// src/ui/theme/native-colors.test.ts fails if they drift.
+const canvasColor = '#F2F6F6';
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Gezgin',
@@ -15,7 +20,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
-  userInterfaceStyle: 'automatic',
+  // Light theme only (DESIGN_SYSTEM 4.4): native chrome must match.
+  userInterfaceStyle: 'light',
   ios: {
     bundleIdentifier: 'com.gezgin.app',
     // Google Maps SDK key for iOS. Wired through the built-in config field now; when
@@ -26,7 +32,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: 'com.gezgin.app',
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      // Equals the `canvas` token (checked by theme/native-colors.test.ts).
+      backgroundColor: canvasColor,
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -40,7 +47,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#FFFFFF',
+        // Equals the `canvas` token (checked by theme/native-colors.test.ts).
+        backgroundColor: canvasColor,
         image: './assets/images/splash-icon.png',
         imageWidth: 120,
       },

@@ -49,34 +49,603 @@ components that duplicate a shared one; copying another product's branding.
 
 ## 3. Concept and visual direction
 
-*(P1-01: name of the direction, three to five guiding principles, what makes it recognizably Gezgin.)*
+### 3.1 Directions explored
+
+- **A. Cini (tile and compass).** Inspired by Iznik tile work: a deep tile blue that leans
+  turquoise, a pomegranate-red accent, cool white-teal paper instead of cream, ink-teal text.
+  Rounded but disciplined shapes; a passport-stamp motif for check-ins and badges. Bright and
+  outdoors-friendly; reads as "Turkey" through color and craft rather than clip-art.
+- **B. Kervan (night caravan).** Dark-first: midnight navy surfaces with a saffron glow as the
+  accent and star-map line art. Dramatic and photo-friendly, but it needs a full dark palette,
+  is harder to read in sunlight (the main place a travel app is used) and doubles the contrast
+  work before anything can be seen on a device.
+- **C. Pasaport (passport and kraft paper).** Warm kraft paper, ink-stamp blue and red,
+  serif display type. Charming and on theme, but it sits right in the common "warm cream plus
+  serif plus clay accent" look, and large areas of low-contrast paper texture are fragile.
+
+**Chosen: A, Cini**, borrowing C's stamp idea as a single recurring motif. Reasons: it is the
+most legible in daylight (high-contrast ink text on cool light surfaces), it is distinctive
+without any imagery (color and type alone carry it, which matters because nothing can be
+checked on a device), it is cheap to keep AA-compliant, and it avoids the cream and terracotta
+look. The choice is proposed as a decision in the P1-01 report (D-P1-01).
+
+### 3.2 Principles
+
+1. **Quiet canvas, one loud action.** Screens are calm cool-white; the only saturated, filled
+   element competing for attention is the pomegranate check-in button (NAV-2). Everything else
+   uses blue or neutrals.
+2. **Color means something.** Blue is navigation and information, pomegranate is "do the
+   thing / you earned it", green/amber/red are status only, and gold/silver/bronze appear only
+   for ranks.
+3. **Numbers are the souvenirs.** Points, ranks and counts use the display face with tabular
+   figures and are set larger than surrounding text; the game layer reads at a glance.
+4. **Soft geometry, firm hierarchy.** Generous radii and whitespace, but only three text
+   levels per screen section and one elevation per surface type. Group with space and
+   background tone before borders and shadows.
+5. **Built to be checked.** Every pair of colors, every size and every motion value is a token
+   verified by tests; nothing relies on being eyeballed.
+
+### 3.3 What makes it recognizably Gezgin
+
+- **Cini blue plus Nar red.** A turquoise-leaning deep blue as the brand color and a
+  pomegranate red used sparingly as the single accent; no gradients as decoration.
+- **The stamp.** Check-in dates, badges and rank medals share a stamp language: a circular or
+  scalloped outline, a double ring, a date or place code inside. It is the one decorative
+  device; it appears in badge art (BadgeArt, P5-07), check-in cards and the celebration emblem.
+- **Bricolage Grotesque numerals.** A characterful grotesque used for titles and every number,
+  over the calm Figtree for reading text.
+- **Turkish-first voice.** Type and layouts are designed for long Turkish words; copy uses
+  place names and short, direct verbs.
 
 ## 4. Color
 
-*(P1-01: palette with roles — background layers, surface, primary, accent, text levels,
-border, success, warning, danger, info, overlay; gold/silver/bronze for ranks; locked/disabled.
-Semantic token names. Contrast table for each text/background pair. Light theme is
-required. Decide whether a dark theme ships now; if not, tokens must still be semantic so it
-can be added without touching feature code.)*
+Light theme only ships now. The tokens are semantic (roles, not hues), live in one object
+(`mobile/src/ui/theme/colors.ts`), and feature code only refers to them by role through
+`useTheme().colors`. A dark palette can be added later by supplying a second object with the
+same keys; no feature code changes. Because there is no dark theme, `userInterfaceStyle` is
+`light` in `app.config.ts` so system chrome (keyboard, alerts, status bar default) matches.
+The splash background and the Android adaptive-icon background equal `canvas`.
+
+A test parses the table below and compares it with `colors.ts`; another computes every row of
+the contrast table from the code values.
+
+### 4.1 Tokens
+
+| Token | Hex | Role |
+|---|---|---|
+| `canvas` | `#F2F6F6` | Screen background (layer 0) |
+| `surface` | `#FFFFFF` | Cards, sheets, inputs (layer 1) |
+| `sunken` | `#E4ECED` | Wells, search fields, skeleton base (layer below surface) |
+| `inverse` | `#0F2A33` | Dark chips, toasts, tooltips |
+| `primary` | `#0A5C7A` | Brand color: buttons, links, active tab, selected states |
+| `primaryPressed` | `#084A63` | Pressed state of primary |
+| `primarySoft` | `#D6E9EF` | Tinted background for selected chips and soft tags |
+| `onPrimarySoft` | `#084A63` | Text and icons on `primarySoft` |
+| `accent` | `#C23B4E` | Check-in action, earned-state highlights, counter badge |
+| `accentPressed` | `#A32F40` | Pressed state of accent |
+| `accentSoft` | `#FAE2E5` | Tinted background for accent tags |
+| `onAccentSoft` | `#8A2433` | Text and icons on `accentSoft` |
+| `textPrimary` | `#10252C` | Titles and body text |
+| `textSecondary` | `#41575F` | Supporting text, metadata |
+| `textTertiary` | `#58707A` | Timestamps, hints, placeholders (never on `sunken`) |
+| `textInverse` | `#FFFFFF` | Text and icons on filled colors |
+| `borderSubtle` | `#D3DFE1` | Decorative dividers and card outlines (not for controls) |
+| `borderStrong` | `#6B8790` | Outlines of inputs and controls (3:1 non-text contrast) |
+| `success` | `#1B7F4B` | Success status, positive deltas |
+| `successSoft` | `#DAF0E3` | Success tag background |
+| `onSuccessSoft` | `#14603A` | Text on `successSoft` |
+| `warning` | `#8F5400` | Warning status |
+| `warningSoft` | `#FBEBCB` | Warning tag background |
+| `onWarningSoft` | `#6E4100` | Text on `warningSoft` |
+| `danger` | `#B3261E` | Errors, destructive actions |
+| `dangerSoft` | `#FBE0DE` | Error well and tag background |
+| `onDangerSoft` | `#8C1D17` | Text on `dangerSoft` |
+| `info` | `#1F5FA8` | Informational status |
+| `infoSoft` | `#DCE9F7` | Info tag background |
+| `onInfoSoft` | `#174A85` | Text on `infoSoft` |
+| `overlay` | `#0F2A33B8` | Scrim behind sheets and dialogs and under text over photos (RGBA, alpha 0xB8, about 72%) |
+| `gold` | `#D9A21B` | First place rank, gold badges |
+| `silver` | `#B4C0C5` | Second place rank |
+| `bronze` | `#C98250` | Third place rank |
+| `onRank` | `#10252C` | Numbers and glyphs on rank colors |
+| `disabledBg` | `#E4ECED` | Disabled control background |
+| `disabledText` | `#6E838B` | Disabled control text and icon |
+| `lockedBg` | `#DCE5E7` | Locked badge and locked content background |
+| `lockedIcon` | `#5F7780` | Lock glyph on locked content |
+
+Usage rules: text and icons use only the foregrounds listed in the contrast table for the
+background they sit on; any combination not listed is not allowed (add it to the table and
+the code list first, and the test then verifies it). Status colors are never the only signal;
+pair them with an icon or label. Rank colors only decorate rank medals and monthly-winner
+badges.
+
+### 4.2 Contrast table (WCAG 2.2 AA)
+
+Ratios are computed from the code tokens by `colors.test.ts` and must be at least the stated
+minimum: 4.5 for normal text, 3 for large text and non-text UI. The disabled pair is exempt
+from AA by the standard but is still held at 3:1.
+
+| Foreground | Background | Ratio | Minimum | Use |
+|---|---|---|---|---|
+| `textPrimary` | `canvas` | 14.58 | 4.5 | Body and titles on the screen background |
+| `textPrimary` | `surface` | 15.87 | 4.5 | Body and titles on cards |
+| `textPrimary` | `sunken` | 13.24 | 4.5 | Text in inputs and wells |
+| `textSecondary` | `canvas` | 7.01 | 4.5 | Supporting text on the screen background |
+| `textSecondary` | `surface` | 7.63 | 4.5 | Supporting text on cards |
+| `textSecondary` | `sunken` | 6.36 | 4.5 | Supporting text in wells |
+| `textTertiary` | `canvas` | 4.81 | 4.5 | Timestamps and hints on the screen background |
+| `textTertiary` | `surface` | 5.23 | 4.5 | Timestamps and hints on cards |
+| `primary` | `canvas` | 6.83 | 4.5 | Links and text buttons |
+| `primary` | `surface` | 7.43 | 4.5 | Links, text buttons, active tab on cards |
+| `accent` | `surface` | 5.21 | 4.5 | Accent text and icons on cards |
+| `accent` | `canvas` | 4.79 | 4.5 | Accent text and icons on the background |
+| `textInverse` | `primary` | 7.43 | 4.5 | Primary button label |
+| `textInverse` | `primaryPressed` | 9.68 | 4.5 | Primary button label, pressed |
+| `textInverse` | `accent` | 5.21 | 4.5 | Check-in button label and icon |
+| `textInverse` | `accentPressed` | 6.91 | 4.5 | Check-in button, pressed |
+| `textInverse` | `danger` | 6.54 | 4.5 | Destructive button label |
+| `textInverse` | `success` | 5.02 | 4.5 | Success banner and toast |
+| `textInverse` | `warning` | 6.11 | 4.5 | Warning banner and toast |
+| `textInverse` | `info` | 6.44 | 4.5 | Info banner and toast |
+| `textInverse` | `inverse` | 15.01 | 4.5 | Toast and tooltip text |
+| `success` | `surface` | 5.02 | 4.5 | Success text on cards |
+| `warning` | `surface` | 6.11 | 4.5 | Warning text on cards |
+| `danger` | `surface` | 6.54 | 4.5 | Error text on cards |
+| `info` | `surface` | 6.44 | 4.5 | Info text on cards |
+| `success` | `canvas` | 4.61 | 4.5 | Success text on the screen background |
+| `warning` | `canvas` | 5.61 | 4.5 | Warning text on the screen background |
+| `danger` | `canvas` | 6.00 | 4.5 | Error text, form error messages on the screen background |
+| `danger` | `sunken` | 5.45 | 4.5 | Error text beside inputs and in wells |
+| `info` | `canvas` | 5.92 | 4.5 | Info text on the screen background |
+| `primary` | `sunken` | 6.20 | 4.5 | Links and text buttons inside wells and search fields |
+| `primary` | `primarySoft` | 5.93 | 4.5 | Links and icons on selected rows |
+| `textPrimary` | `primarySoft` | 12.67 | 4.5 | Body text on selected rows |
+| `textSecondary` | `primarySoft` | 6.09 | 4.5 | Supporting text on selected rows |
+| `textPrimary` | `lockedBg` | 12.40 | 4.5 | Titles on locked badges |
+| `textSecondary` | `lockedBg` | 5.96 | 4.5 | Supporting text on locked badges |
+| `onPrimarySoft` | `primarySoft` | 7.72 | 4.5 | Selected chip, soft tag |
+| `onAccentSoft` | `accentSoft` | 7.17 | 4.5 | Accent tag, counter badge |
+| `onSuccessSoft` | `successSoft` | 6.35 | 4.5 | Success tag |
+| `onWarningSoft` | `warningSoft` | 7.38 | 4.5 | Warning tag |
+| `onDangerSoft` | `dangerSoft` | 7.30 | 4.5 | Error tag and inline error well |
+| `onInfoSoft` | `infoSoft` | 7.24 | 4.5 | Info tag |
+| `onRank` | `gold` | 6.90 | 4.5 | Rank number on gold |
+| `onRank` | `silver` | 8.53 | 4.5 | Rank number on silver |
+| `onRank` | `bronze` | 5.13 | 4.5 | Rank number on bronze |
+| `disabledText` | `disabledBg` | 3.32 | 3 | Disabled control (exempt from AA, held at 3:1) |
+| `lockedIcon` | `lockedBg` | 3.70 | 3 | Lock glyph on a locked badge |
+| `borderStrong` | `surface` | 3.82 | 3 | Input and control outlines on cards |
+| `borderStrong` | `canvas` | 3.51 | 3 | Input and control outlines on the background |
+
+Notes: `textTertiary` fails 4.5:1 on `sunken` (4.37) and is therefore not allowed there. The
+`accent` fill carries white text at 5.21:1, which is why the check-in button can use it.
+Status colors (`success`, `warning`, `danger`, `info`) are allowed as text on `surface` and on
+`canvas`; `danger` is also allowed on `sunken` for form errors beside inputs. Link text is
+`primary` on `canvas`, `surface`, `sunken` and `primarySoft`. Outdoor legibility (sunlight)
+cannot be verified here and is on the device QA list.
+
+### 4.3 Text over photos
+
+Text and icons never sit directly on a photo. They sit on the `overlay` scrim (a 72% ink
+layer), laid over the photo area behind the text. The worst case is a pure white photo region:
+the scrim composited over white is `#52656C`, and the row below is computed by alpha
+compositing in `colors.test.ts` and must reach 4.5:1. Because the scrim is the same layer for
+modal backdrops, dialogs and photo captions, one value is verified for all of them.
+
+| Foreground | Background | Ratio | Minimum | Use |
+|---|---|---|---|---|
+| `textInverse` | `overlay` | 6.11 | 4.5 | Text and icons over a photo on the scrim (worst case: white photo) |
+
+### 4.4 Dark theme decision
+
+Not shipped in this phase. Reasons: the app is used outdoors by day, the PRD has no dark mode
+requirement, and every dark pair would need its own verified contrast table. The system is
+ready for it: tokens are role-named, `ThemeProvider` accepts a theme object, and only
+`colors.ts` plus `app.config.ts` (`userInterfaceStyle`) would change.
 
 ## 5. Typography
 
-*(P1-01: font families and how they are loaded, type scale with sizes and line heights,
-weights, usage rules, numerals for points and ranks, Turkish character coverage.)*
+### 5.1 Families and loading
+
+Bricolage Grotesque is the display and numeral face (titles, points, ranks, counts); Figtree
+is the reading and UI face (body, labels, buttons, captions). Every family token below is one
+bundled font file; the loaded name is the exact `fontFamily` string.
+
+| Token | Family | Weight | Loaded name |
+|---|---|---|---|
+| `displaySemiBold` | Bricolage Grotesque | 600 | `BricolageGrotesque_600SemiBold` |
+| `displayBold` | Bricolage Grotesque | 700 | `BricolageGrotesque_700Bold` |
+| `bodyRegular` | Figtree | 400 | `Figtree_400Regular` |
+| `bodyMedium` | Figtree | 500 | `Figtree_500Medium` |
+| `bodySemiBold` | Figtree | 600 | `Figtree_600SemiBold` |
+| `bodyBold` | Figtree | 700 | `Figtree_700Bold` |
+
+- Both families are SIL OFL 1.1 (the npm packages are MIT AND OFL-1.1), which allows
+  embedding in an app.
+- Installed with `npx expo install @expo-google-fonts/bricolage-grotesque @expo-google-fonts/figtree`.
+  The TTF files ship inside the app bundle; nothing is fetched at runtime.
+- Loaded at startup in `app/_layout.tsx` through `useAppFonts()` (`expo-font` `useFonts`).
+  The native splash screen stays visible (`expo-splash-screen`) until loading finishes. If
+  loading fails, or takes longer than `fontLoadTimeoutMs` (section 5.4), the app opens anyway
+  and falls back to the system font, so the splash screen can never hang.
+- The two font packages are pinned to exact versions in `package.json` (non-Expo-managed
+  packages are exact, D-037).
+- One font file per weight, so weight is chosen by family name (`fontFamilies` tokens) and
+  `fontWeight` is never set.
+- Turkish coverage: the letters `ç Ç ğ Ğ ı İ ö Ö ş Ş ü Ü â î û` were checked against the glyph
+  tables of every shipped font file (Figtree 400/500/600/700, Bricolage Grotesque 600/700)
+  with opentype.js; none is missing. Every file also has the `tnum` (tabular figures) feature.
+  Never call `toUpperCase()` on Turkish text (dotted and dotless i); use
+  `toLocaleUpperCase('tr')` or avoid uppercase.
+- Tests do not load font files: only `app/_layout.tsx` and `useAppFonts` touch `expo-font`;
+  components just name a family, and without a loaded family React Native falls back to the
+  system font.
+
+### 5.2 Type scale
+
+Sizes and line heights are in points and scale with the system font size. Layouts are
+designed up to `maxFontSizeMultiplier` (section 5.4); every `Text` passes it, so large accessibility
+sizes grow without breaking fixed chrome. Body line heights are at least 1.4 times the size so
+Turkish diacritics above and below the line never clip.
+
+| Variant | Family and weight | Size | Line height | Letter spacing | Use |
+|---|---|---|---|---|---|
+| `display` | Bricolage Grotesque Bold | 32 | 38 | -0.4 | Screen hero titles, celebration headline |
+| `title1` | Bricolage Grotesque Bold | 26 | 32 | -0.3 | Screen titles |
+| `title2` | Bricolage Grotesque SemiBold | 21 | 27 | -0.2 | Section titles |
+| `title3` | Bricolage Grotesque SemiBold | 18 | 24 | 0 | Card titles, place names |
+| `bodyLarge` | Figtree Regular | 17 | 25 | 0 | Lead text, captions under photos |
+| `body` | Figtree Regular | 15 | 22 | 0 | Default reading text |
+| `bodyStrong` | Figtree SemiBold | 15 | 22 | 0 | Emphasis inside body, usernames |
+| `label` | Figtree SemiBold | 14 | 20 | 0.1 | Buttons, tabs, chips, form labels |
+| `caption` | Figtree Medium | 12 | 17 | 0.2 | Timestamps, metadata (smallest size in the app) |
+| `numeralHero` | Bricolage Grotesque Bold | 44 | 48 | -0.5 | Total points, leaderboard header |
+| `numeral` | Bricolage Grotesque Bold | 22 | 28 | -0.2 | Stat tiles, points on a card |
+| `numeralSmall` | Figtree Bold | 14 | 20 | 0 | Counts in rows, rank numbers in lists |
+
+### 5.3 Rules
+
+- Only these variants exist; feature code never sets `fontSize`, `lineHeight`,
+  `letterSpacing`, `fontFamily` or `fontWeight`. The lint rule `gezgin/no-raw-style-values`
+  reports raw numbers for the first three and any literal value for the last two. It looks
+  through TypeScript wrappers (`as const`, `as T`, `satisfies`, `!`), conditional and logical
+  expressions (`on ? 12 : spacing.sm`), no-expression template
+  literals and literal arithmetic (`8 * 2`); values computed from tokens (`spacing.md * 2`),
+  `0` and `'transparent'` stay allowed.
+- All three `numeral*` variants use tabular figures (`fontVariant: ['tabular-nums']`) so
+  changing numbers do not jitter and ranks align in columns.
+- Sentence case everywhere. No all-caps labels.
+- At most three text levels (primary, secondary, tertiary) per screen section; hierarchy
+  comes from variant and color token together.
+- Line length stays under about 70 characters; screens use `sizes.contentMaxWidth`.
+- Text wraps instead of truncating; truncation (`numberOfLines`) is limited to one-line list
+  titles and always has the full text in the accessibility label.
+- Numbers go through the locale formatter (`Intl.NumberFormat`) so Turkish uses `.` for
+  thousands.
+
+### 5.4 Scaling and loading limits
+
+| Token | Value | Use |
+|---|---|---|
+| `maxFontSizeMultiplier` | 1.6 | Largest system font scale the layouts are designed for |
+| `fontLoadTimeoutMs` | 4000 | Milliseconds to wait for fonts before opening with system fonts |
 
 ## 6. Spacing, shape and elevation
 
-*(P1-01: spacing scale, radii, borders, shadows/elevation levels, layout grid, screen padding.)*
+### 6.1 Spacing scale
+
+4-point grid with a 2 point half step. Used for padding, margins, gaps and insets.
+
+| Token | Points | Use |
+|---|---|---|
+| `xxs` | 2 | Nudges between tightly coupled text lines |
+| `xs` | 4 | Icon to label, stacked metadata |
+| `sm` | 8 | Gap between related controls, chip gaps |
+| `md` | 12 | Default gap inside a card, list row padding |
+| `lg` | 16 | Card padding, gap between parts of a card |
+| `xl` | 24 | Gap between cards and sections |
+| `xxl` | 32 | Large separations, empty-state spacing |
+| `xxxl` | 48 | Hero spacing, space around celebration content |
+
+### 6.2 Radii
+
+| Token | Points | Use |
+|---|---|---|
+| `xs` | 6 | Small tags, progress bars |
+| `sm` | 10 | Inputs, chips, small buttons |
+| `md` | 14 | Buttons, cards, photos |
+| `lg` | 20 | Large cards |
+| `xl` | 28 | Bottom sheets, dialogs |
+| `pill` | 999 | Capsules, avatars, the check-in button |
+
+Rounded corners other than `pill` use `borderCurve: 'continuous'` on iOS. Nested radii shrink
+by the padding between them (a photo inside a `md` card uses `sm`).
+
+### 6.3 Borders
+
+| Token | Points | Use |
+|---|---|---|
+| `hairline` | 1 | Dividers, input outlines, card outlines where shadows are missing |
+| `medium` | 2 | Focus and selected outlines, stacked-avatar rings |
+| `ring` | 3 | Ring around the check-in button |
+
+Cards separate by background tone and elevation `low`; borders are used for inputs
+(`borderStrong`) and dividers (`borderSubtle`).
+
+### 6.4 Elevation
+
+One cross-platform `boxShadow` string per level (the React Native New Architecture draws these
+on iOS and Android; this replaces separate iOS shadow props and Android `elevation`). Shadow
+color is the `inverse` ink at low alpha, never pure black.
+
+| Token | Value | Use |
+|---|---|---|
+| `none` | no shadow | Flat content, list rows |
+| `low` | `0 1px 2px rgba(15, 42, 51, 0.08)` | Cards on `canvas` |
+| `mid` | `0 4px 12px rgba(15, 42, 51, 0.12)` | Raised controls, floating buttons, tab bar |
+| `high` | `0 10px 28px rgba(15, 42, 51, 0.20)` | Sheets, dialogs, the check-in button |
+
+**Android floor.** React Native draws outset `boxShadow` only from Android API 28
+(`OutsetBoxShadowDrawable`, `MIN_OUTSET_BOX_SHADOW_SDK_VERSION = 28`) while the app's
+`minSdk` is 24, so on Android 7.x shadows are simply absent. This is graceful degradation: the
+hierarchy never depends on a shadow. It is carried by tone (`canvas`, `surface`, `sunken`
+layers) and, where a surface needs an edge, a `borderWidths.hairline` outline in
+`borderSubtle` (cards also carry that outline wherever a screen's QA shows missing contrast).
+Shadows are an enhancement only.
+
+**Check-in button.** The dominant action never relies on its shadow: it is a filled `accent`
+disc of `sizes.checkInButton` with a `borderWidths.ring` ring in `surface` color, which
+separates it from the tab bar and the content on every platform. The `high` shadow is added on
+top where supported.
+
+### 6.5 Sizes and layout
+
+| Token | Points | Use |
+|---|---|---|
+| `touchTarget` | 44 | Minimum height and width of every interactive element |
+| `screenPadding` | 16 | Horizontal padding of every screen |
+| `contentMaxWidth` | 640 | Content column on tablets and web |
+| `tabBarHeight` | 56 | Tab bar content height above the bottom inset |
+| `checkInButton` | 64 | Diameter of the central check-in button |
+| `inputHeight` | 48 | Text field height |
+| `buttonHeightSm` | 36 | Small button (hit area extended to `touchTarget` with `hitSlop`) |
+| `buttonHeightMd` | 48 | Default button |
+| `buttonHeightLg` | 56 | Primary full-width action |
+| `iconXs` | 14 | Inline glyphs in tags |
+| `iconSm` | 18 | Icons next to body text |
+| `iconMd` | 24 | Default icon, tab icons |
+| `iconLg` | 32 | Empty-state and header icons |
+| `iconXl` | 48 | Feature icons |
+| `avatarXs` | 24 | Avatar stacks |
+| `avatarSm` | 32 | Comments |
+| `avatarMd` | 40 | List rows |
+| `avatarLg` | 64 | Cards, search results |
+| `avatarXl` | 96 | Profile header |
+
+- **Grid and structure.** One column. Screen content is inset by `screenPadding` and centered
+  with `contentMaxWidth`; vertical rhythm uses `xl` between sections and `md` between items.
+- **Safe areas.** Screens apply top and bottom insets through the shared Screen component and
+  `react-native-safe-area-context`; scrolling lists use `contentInsetAdjustmentBehavior`.
+- **Small and large phones.** Layouts are flex-based, never fixed to a screen width; the
+  narrowest target is 320 pt wide.
+- **What the lint guard covers.** Outside `src/ui/theme`, `gezgin/no-raw-style-values`
+  reports raw non-zero numbers for `margin*`, `padding*`, `gap`, `rowGap`, `columnGap`,
+  `border*Width`, `*Radius`, `fontSize`, `lineHeight` and `letterSpacing` (as style properties
+  and as JSX props of the same name), and a numeric `size={24}` JSX prop (icons, avatars,
+  spinners must pass `sizes.*` tokens; string sizes such as `size="md"` are component variants
+  and are allowed). `width`, `height`, `flex` and similar dimensions are not covered.
+- **Touch targets.** `touchTarget` is a minimum, enforced in component tests. Visually
+  smaller controls extend their hit area (`hitSlop`) rather than grow.
 
 ## 7. Motion
 
-*(P1-01: durations, easings, standard transitions, press feedback, list item entrance,
-celebration choreography, reduce-motion behavior.)*
+Motion explains a change; it is never decoration. Tokens are plain data in
+`mobile/src/ui/theme/motion.ts`; the animation library (Reanimated) is introduced with the
+first animated component and consumes these values.
+
+### 7.1 Durations
+
+| Token | Milliseconds | Use |
+|---|---|---|
+| `instant` | 80 | Press feedback in |
+| `fast` | 150 | Toggles, chips, press release |
+| `base` | 250 | Element enter and exit, tab content |
+| `slow` | 400 | Sheets, screen-level transitions |
+| `celebration` | 1600 | Confetti lifetime |
+
+### 7.2 Easing and springs
+
+#### 7.2a Easings
+
+Cubic-bezier control points (x1, y1, x2, y2).
+
+| Token | Control points | Use |
+|---|---|---|
+| `standard` | 0.2, 0, 0, 1 | Movement within the screen |
+| `decelerate` | 0, 0, 0, 1 | Things entering |
+| `accelerate` | 0.3, 0, 1, 1 | Things leaving |
+
+#### 7.2b Springs
+
+| Token | Damping | Stiffness | Mass | Use |
+|---|---|---|---|---|
+| `gentle` | 20 | 180 | 1 | Sheets and layout changes |
+| `snappy` | 18 | 320 | 1 | Press and toggles |
+| `bouncy` | 11 | 240 | 1 | Rewards only (badge emblem, points counter) |
+
+### 7.3 Standard behaviors
+
+#### 7.3a Press feedback values
+
+| Token | Value | Use |
+|---|---|---|
+| `scale` | 0.97 | Scale of a pressed filled button or card (`snappy` spring) |
+| `opacity` | 0.7 | Opacity of a pressed text or icon button |
+
+- **Press feedback.** Filled buttons and cards scale to `press.scale`; text and icon buttons
+  dim to `press.opacity`. The check-in button switches to `accentPressed` in addition to
+  scaling.
+- **Disabled controls** use the disabled color tokens only (`disabledBg`, `disabledText`,
+  `lockedBg`, `lockedIcon`), never an additional opacity, so the verified 3:1 contrast of the
+  disabled pair is what the user sees.
+- **Screen transitions.** Native stack defaults (platform conventions); no custom
+  transitions. Sheets use `slow` with the `gentle` spring.
+- **List entrance.** On first load only, rows fade in and rise, staggered for the first rows
+  (values below); later rows and refreshes appear without animation. Skeletons cross-fade to
+  content in `fast`.
+
+#### 7.3b List entrance values
+
+| Token | Value | Use |
+|---|---|---|
+| `translateY` | 12 | Vertical travel in points |
+| `stagger` | 40 | Milliseconds between consecutive rows |
+| `maxStaggered` | 8 | Only this many rows stagger; later rows appear at once |
+
+- **Value changes.** Points and counters tick up over `base`; ranks swap with a cross-fade,
+  never a slide.
+
+### 7.4 Celebration choreography
+
+Used for badge earned, challenge completed and monthly win (UX-3). The confetti itself is
+built in P1-04 (D-030); this is its contract. Times are milliseconds from the start.
+
+| Step | Delay | Duration | What happens |
+|---|---|---|---|
+| `dim` | 0 | 250 | `overlay` scrim fades in |
+| `emblem` | 150 | 600 | Stamp emblem scales from 0.6 to 1 with the `bouncy` spring; one success haptic |
+| `confetti` | 350 | 1600 | 60 pieces burst from above the emblem in `primary`, `accent`, `gold`, `surface` |
+| `title` | 700 | 400 | Headline (`display`) and points (`numeralHero`) fade in and rise |
+| `settle` | 1800 | 400 | Confetti is gone, the dismiss action fades in |
+
+#### 7.4a Celebration parameters
+
+| Token | Value | Use |
+|---|---|---|
+| `confettiCount` | 60 | Pieces in the burst |
+| `confettiGravity` | 900 | Gravity in points per second squared |
+| `haptic` | success | One success haptic at the `emblem` step |
+
+### 7.5 Reduce motion
+
+When the system "reduce motion" setting is on (`AccessibilityInfo.isReduceMotionEnabled`, and
+Reanimated's `ReduceMotion.System`): scale, translate, spring and stagger effects are replaced
+by a `fast` cross-fade; confetti is not drawn; the celebration shows the scrim, the emblem at
+full size and the text at once, and the haptic still fires. Information is never conveyed by
+motion alone.
 
 ## 8. Iconography and imagery
 
-*(P1-01: icon set, sizes, stroke rules, category icons for the 16 place categories, empty
-state illustrations approach, photo treatment and aspect ratios, avatar and cover rules.)*
+### 8.1 Icon set
+
+**`MaterialCommunityIcons` from `@expo/vector-icons`** (bundled with Expo, no extra native
+module). It was chosen over Ionicons because it contains the places the app needs (mosque,
+castle, pillar, train, airplane). Rules:
+
+- Use the **outline** glyph for resting state and navigation, and the filled glyph for the
+  active tab and "on" states (liked, selected). One stroke weight: the set's own.
+- One size scale: `iconXs` 14, `iconSm` 18, `iconMd` 24 (default), `iconLg` 32, `iconXl` 48.
+  Interactive icons sit centered in a 44 pt touch target.
+- Color comes from tokens: `textSecondary` by default, `primary` for active, `textInverse`
+  on fills, `accent` on the check-in action. Never emoji as icons.
+- Icon-only controls always carry an accessibility label; decorative icons are hidden from
+  assistive technology.
+- Glyph names are typed (`IconName`), and a test verifies that every mapped name exists in the
+  installed font's glyph map.
+
+### 8.2 Place category icons
+
+One icon per category code of SEED_CATALOG section 1 (`categoryIcons`). Unknown codes from
+the server fall back to the `OTHER` icon (`categoryIcon()`).
+
+| Code | Icon |
+|---|---|
+| `HISTORIC_SITE` | `castle` |
+| `MUSEUM` | `bank-outline` |
+| `ANCIENT_CITY` | `pillar` |
+| `MONUMENT` | `star-circle-outline` |
+| `PLACE_OF_WORSHIP` | `mosque` |
+| `NATURAL_SITE` | `image-filter-hdr` |
+| `PARK` | `tree-outline` |
+| `RESTAURANT` | `silverware-fork-knife` |
+| `CAFE` | `coffee-outline` |
+| `SHOPPING_MALL` | `shopping-outline` |
+| `UNIVERSITY` | `school-outline` |
+| `HOTEL` | `bed-outline` |
+| `AIRPORT` | `airplane` |
+| `TRAIN_STATION` | `train` |
+| `TOURIST_AREA` | `map-marker-star-outline` |
+| `OTHER` | `map-marker-outline` |
+
+Navigation and action icons live in `uiIcons`:
+
+### 8.2a Navigation and action icons
+
+| Key | Icon |
+|---|---|
+| `home` | `home-outline` |
+| `map` | `map-outline` |
+| `checkIn` | `plus` |
+| `rewards` | `trophy-outline` |
+| `profile` | `account-outline` |
+| `search` | `magnify` |
+| `notifications` | `bell-outline` |
+| `back` | `chevron-left` |
+| `forward` | `chevron-right` |
+| `close` | `close` |
+| `done` | `check` |
+| `more` | `dots-horizontal` |
+| `like` | `heart-outline` |
+| `comment` | `comment-outline` |
+| `share` | `share-variant-outline` |
+| `settings` | `cog-outline` |
+| `camera` | `camera-outline` |
+| `photo` | `image-outline` |
+| `locked` | `lock-outline` |
+| `offline` | `wifi-off` |
+| `error` | `alert-circle-outline` |
+| `success` | `check-circle-outline` |
+| `friends` | `account-group-outline` |
+| `badge` | `medal-outline` |
+| `compass` | `compass-outline` |
+
+### 8.3 Empty-state and error illustration
+
+No bitmap illustrations. An empty or error state is composed from tokens: an `iconXl` glyph
+in `primary` inside a circle of `primarySoft` (`accentSoft` for reward empties, `dangerSoft`
+for errors, `sunken` for offline), a `title3` heading, a `body` line in `textSecondary` that
+says what to do next, and one action button. This stays crisp at every scale, needs no assets
+and is fully themeable. The stamp motif (double ring) may frame the circle for reward-related
+empties.
+
+### 8.4 Photos, covers and avatars
+
+- **Check-in photos** use aspect ratio 4:3 (`aspectRatios.photo`), radius `md`, cropped to
+  cover. A carousel keeps one ratio. Full-screen viewing uses `contain` on `inverse`.
+- **Loading and failure.** `sunken` background while loading (a blurhash when the API provides
+  one); a failed image shows the category icon in `lockedIcon` on `sunken`.
+- **Text over photos** always sits on the `overlay` scrim (72% ink), never directly on the
+  image, and uses `textInverse`; the worst case over a white photo is verified at 6.11:1
+  (section 4.3).
+- **Cover images** (profile, place, challenge) use 16:9 (`aspectRatios.cover`), center
+  cropped, with the title on a scrim at the bottom edge.
+- **Avatars** are circles (`pill`) in the `avatar*` sizes; the fallback shows the initials of
+  up to two name parts in `label` on `primarySoft` with `onPrimarySoft`. A 2 pt `surface` ring
+  separates stacked avatars.
+- **Badge art** is square (`aspectRatios.badge`); its rendering rules arrive with BadgeArt in P5-07.
+- Images use `expo-image` with a fixed size or aspect ratio so lists do not jump while loading,
+  and carry an accessibility label or are marked decorative.
+
+### 8.5 Aspect ratios
+
+Width to height. `aspectRatios` holds the numeric value.
+
+| Token | Ratio | Use |
+|---|---|---|
+| `photo` | 4:3 | Check-in photos |
+| `cover` | 16:9 | Profile, place and challenge covers |
+| `square` | 1:1 | Square thumbnails |
+| `badge` | 1:1 | Badge art |
 
 ## 9. Components
 

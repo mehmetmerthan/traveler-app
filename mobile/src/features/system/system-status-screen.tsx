@@ -1,59 +1,87 @@
 import { useQuery } from '@apollo/client/react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+
+import { useTheme } from '@/ui/theme';
 
 import { PingQuery } from './system-queries';
 
 /**
  * Sample screen proving the typed API path end to end: generated document -> Apollo -> UI.
- * Styling is deliberately minimal; the design system arrives in P1-01 and replaces it.
+ * Styled only with theme tokens; the shared component library (P1-02) replaces the raw
+ * primitives used here.
  */
 export function SystemStatusScreen() {
   const { t } = useTranslation();
   const { data, loading, refetch } = useQuery(PingQuery);
+  const theme = useTheme();
+  const { colors, spacing, sizes, textStyles, maxFontSizeMultiplier } = theme;
+
+  const body = [textStyles.body, { color: colors.textPrimary }];
 
   return (
-    <View style={styles.container}>
-      <Text accessibilityRole="header" style={styles.title}>
+    <View
+      style={{
+        flex: 1,
+        justifyContent: 'center',
+        padding: sizes.screenPadding,
+        gap: spacing.md,
+        backgroundColor: colors.canvas,
+      }}
+    >
+      <Text
+        accessibilityRole="header"
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
+        style={[textStyles.display, { color: colors.textPrimary }]}
+      >
         {t('system.title')}
       </Text>
-      <Text style={styles.subtitle}>{t('system.subtitle')}</Text>
+      <Text
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
+        style={[textStyles.bodyLarge, { color: colors.textSecondary }]}
+      >
+        {t('system.subtitle')}
+      </Text>
 
       {data ? (
-        <View>
-          <Text testID="system-connected">{t('system.connected', { message: data.ping })}</Text>
-          <Text testID="system-version">
+        <View style={{ gap: spacing.xs }}>
+          <Text testID="system-connected" style={body}>
+            {t('system.connected', { message: data.ping })}
+          </Text>
+          <Text testID="system-version" style={body}>
             {t('system.serverVersion', { version: data.appInfo.serverVersion })}
           </Text>
         </View>
       ) : loading ? (
-        <View accessibilityRole="progressbar" accessibilityLabel={t('system.loading')}>
-          <ActivityIndicator />
-          <Text>{t('system.loading')}</Text>
+        <View
+          accessibilityRole="progressbar"
+          accessibilityLabel={t('system.loading')}
+          style={{ gap: spacing.sm }}
+        >
+          <ActivityIndicator color={colors.primary} />
+          <Text style={body}>{t('system.loading')}</Text>
         </View>
       ) : (
-        <View accessibilityRole="alert">
-          <Text style={styles.errorTitle}>{t('system.errorTitle')}</Text>
-          <Text>{t('system.errorBody')}</Text>
+        <View accessibilityRole="alert" style={{ gap: spacing.sm }}>
+          <Text style={[textStyles.title3, { color: colors.danger }]}>
+            {t('system.errorTitle')}
+          </Text>
+          <Text style={body}>{t('system.errorBody')}</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('system.retry')}
             onPress={() => void refetch()}
-            style={styles.button}
+            style={{
+              minHeight: sizes.touchTarget,
+              justifyContent: 'center',
+              alignItems: 'center',
+              marginTop: spacing.md,
+            }}
           >
-            <Text style={styles.buttonText}>{t('system.retry')}</Text>
+            <Text style={[textStyles.label, { color: colors.primary }]}>{t('system.retry')}</Text>
           </Pressable>
         </View>
       )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  title: { fontSize: 28, fontWeight: '700' },
-  subtitle: { fontSize: 16, opacity: 0.7 },
-  errorTitle: { fontSize: 18, fontWeight: '600' },
-  button: { minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: 12 },
-  buttonText: { fontSize: 16, fontWeight: '600' },
-});

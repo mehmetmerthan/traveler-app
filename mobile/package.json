@@ -10,7 +10,7 @@
     "codegen": "graphql-codegen --config codegen.ts",
     "codegen:check": "node scripts/codegen-check.mjs",
     "i18n:check": "node scripts/i18n-check.mjs",
-    "doctor": "npx expo-doctor",
+    "doctor": "npx --yes expo-doctor@1.21.9",
     "bundle:check": "expo export --platform android --platform ios --output-dir dist",
     "verify": "npm run typecheck && npm run lint && npm run test && npm run codegen:check && npm run i18n:check && npm run doctor && npm run bundle:check",
     "format": "prettier --write .",
@@ -18,6 +18,9 @@
   },
   "dependencies": {
     "@apollo/client": "4.3.8",
+    "@expo-google-fonts/bricolage-grotesque": "0.4.1",
+    "@expo-google-fonts/figtree": "0.4.1",
+    "@expo/vector-icons": "^15.0.2",
     "expo": "~58.1.0",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.22",

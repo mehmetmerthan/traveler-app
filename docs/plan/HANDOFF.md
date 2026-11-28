@@ -40,6 +40,35 @@ grouped by flow. One line per check: where to go, what to do, what you should se
 - [ ] Small and large screens, larger system font size, reduce motion
 - *(replace with the detailed list)*
 
+### Collected during the run
+
+*(Raw DEVICE_QA_ITEMS as each mobile task reports them; P6-07 regroups them by flow into
+the list above.)*
+
+**P0-05 — Mobile skeleton**
+- [ ] Install a development build: the app launches to the "Gezgin" status screen with no red screen.
+- [ ] With the backend running, the status screen shows "Server replied: pong" and the server version (on a phone, set `EXPO_PUBLIC_API_URL` to the computer's LAN address, not 127.0.0.1).
+- [ ] Android: plain `http://` to the development backend works in the development build (release builds will need HTTPS).
+- [ ] Stop the backend: the error state and "Try again" appear; start it again: retry recovers.
+- [ ] Device language Turkish, English and a third language (for example German): Turkish unless the device is English.
+- [ ] App icon, the name "Gezgin" and the splash screen look right on both platforms (the icon and splash images are still Expo template placeholders until P6-06).
+
+**P1-01 — Design direction and theme tokens** (direction "Çini", DESIGN_SYSTEM §3–§8)
+- [ ] Fonts render on both platforms: Bricolage Grotesque for titles and numbers, Figtree for body text; no flash of the system font (the splash screen holds until fonts are ready, at most 4 s).
+- [ ] Turkish glyphs (ç ğ ı İ ö ş ü, capital İ and dotless ı) render correctly and are not clipped in the large display styles.
+- [ ] Numbers that change (points, ranks) do not jitter: tabular figures work on Android and iOS.
+- [ ] Contrast in direct sunlight and at low brightness, especially the tertiary text color `#58707A`, disabled text, locked icons, and whether white cards stand out from the pale canvas `#F2F6F6`.
+- [ ] Shadows (`low`, `mid`, `high`) on Android 9+ and iOS; on Android 7–8 there are no shadows: cards, tab bar and the check-in button must still be distinguishable by tone, borders and the check-in button's ring.
+- [ ] The check-in button's 3 pt `surface` ring looks right against the tab bar and content, with and without its shadow.
+- [ ] Text over photos sits on a 72 % dark scrim: legible over bright photos, and not too heavy over covers.
+- [ ] Phone in dark mode: the app stays light (`userInterfaceStyle: light`); keyboard, alerts and status bar (dark text) look consistent.
+- [ ] Font scaling at 130–200 %: screens stay usable (text scaling is capped at 1.6×).
+- [ ] The pomegranate-and-blue pairing feels professional and distinctive; gold, silver and bronze rank colors are distinguishable.
+- [ ] All 16 category icons are legible at 24 pt; `star-circle-outline` for monuments and `pillar` for ancient cities are acceptable.
+- [ ] Splash and adaptive-icon background `#F2F6F6` match the first screen (no color jump).
+- [ ] Slow device cold start: the splash hands over at the font timeout without a visible font swap.
+- [ ] The system status screen: layout, the 44 pt retry button and the overall look.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

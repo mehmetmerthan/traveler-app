@@ -324,3 +324,35 @@ owner accepted without comment; the Coordinator may supersede them with a good r
 - Decision: `verify-backend.sh` runs `./gradlew cleanTest check`, so tests execute on every gate run, and prints a test summary from the JUnit reports. `verify-mobile.sh` runs `npm ci` only when `node_modules` is missing or older than the lockfile, then `npm run verify`, and removes the exported bundles afterwards. `verify-all.sh` always runs both gates and ends with exactly `VERIFY-ALL: PASS` or `VERIFY-ALL: FAIL`.
 - Alternatives: Incremental `./gradlew check` (faster, but the Coordinator's run might not execute tests); always `npm ci` (about 40 s extra per run).
 - Consequences: The backend gate's duration grows with the test suite; targeted test runs are used while iterating (TESTING §7).
+
+## D-039 — Which design-system sections each task writes
+- Date: 2026-11-28 · By: coordinator · Task: P1-01
+- Status: ACTIVE
+- Context: DESIGN_SYSTEM §2 step 3 says "fill sections 3–11 completely" in P1-01, while §9 says components are specified in P1-02, §10 gets routes in P1-03 and §11 is finalized in P5-07, and the ROADMAP entry of P1-01 asks for §3–§8.
+- Decision: P1-01 writes §3–§8 in full (no TBD). §9 component specifications are written together with the components in P1-02, §10 routes in P1-03, §11 in P5-07. The existing §9–§11 inventories stay as the binding lists until then.
+- Alternatives: Specify every component and route up front in P1-01 (speculative, would be rewritten by the tasks that build them).
+- Consequences: The P1-02, P1-03 and P5-07 briefs require their sections to be complete.
+
+## D-040 — Visual direction "Çini", light theme only
+- Date: 2026-11-28 · By: coordinator (proposed by mobile-dev, approved by review) · Task: P1-01
+- Status: ACTIVE
+- Context: D-007 leaves the visual identity to the team; it must be professional, distinctive, consistent and legible, and nobody can view it on a device during the run.
+- Decision: Direction "Çini", after the glazed tiles of Anatolia: Çini blue `#0A5C7A` as the brand color, pomegranate ("nar") red `#C23B4E` as the single accent, a cool white-teal canvas `#F2F6F6`, and a passport-stamp motif for badges and check-ins (DESIGN_SYSTEM §3–§4). Only a light theme ships; tokens are semantic and `ThemeProvider` takes a theme object, so a dark palette is one new color object plus one config line. `userInterfaceStyle` is `light`.
+- Alternatives: "Kervan" (dark-first, saffron; harder to read in sunlight and double the contrast work); "Pasaport" (kraft paper and serif; a common look).
+- Consequences: The owner judges the look on a device (HANDOFF §4). Dark mode is a later, contained change.
+
+## D-041 — Typography and icon set
+- Date: 2026-11-28 · By: coordinator (proposed by mobile-dev, approved by review) · Task: P1-01
+- Status: ACTIVE
+- Context: Fonts must cover Turkish (ç ğ ı İ ö ş ü), be licensed for embedding, be bundled, and provide tabular figures for points and ranks; the icon set must cover the 16 place categories without extra native modules.
+- Decision: Bricolage Grotesque (600, 700) for display text and numerals and Figtree (400–700) for reading text, both SIL OFL, bundled through `@expo-google-fonts/*` and loaded with `expo-font`; every glyph above and the `tnum` feature were verified in the font files by the worker and independently by the reviewer. Weight is chosen by family name, never by `fontWeight`. Icons: `MaterialCommunityIcons` from `@expo/vector-icons`, the only Expo-bundled set with mosque, castle, pillar, train and airplane glyphs.
+- Alternatives: Inter or system fonts (generic); Lucide or Phosphor icons (need `react-native-svg` and lack some category glyphs).
+- Consequences: Font loading must never block the app (fallback to system fonts on error or timeout).
+
+## D-042 — Theme implementation conventions
+- Date: 2026-11-28 · By: coordinator (proposed by mobile-dev, refined by review) · Task: P1-01
+- Status: ACTIVE
+- Context: How tokens are consumed and enforced in code.
+- Decision: Elevation tokens are `boxShadow` strings (one value for both platforms on the New Architecture) instead of separate iOS shadow props and Android `elevation`; React Native draws them on Android only from API 28 (minSdk is 24), so hierarchy must also read from tone and borders. The raw-style guard is a local ESLint plugin (`gezgin/no-raw-style-values` in `mobile/eslint-rules/`) run by `npm run lint`. `useTheme()` falls back to the light theme without a provider, so component tests need no wrapper. Fonts are loaded through `@/ui/theme/fonts`, kept out of the theme index. `maxFontSizeMultiplier` is 1.6. Native splash and adaptive-icon colors in `app.config.ts` repeat the `canvas` hex (the Expo config loader cannot import `src/`) and a test fails on drift. Doc-parsing tests keep every token table in DESIGN_SYSTEM equal to the code. Accessibility refinements from the review: the `overlay` scrim is 72 % alpha (`#0F2A33B8`) so white text over a white photo region still reaches 6.11:1; disabled controls use the disabled color tokens only, never an extra opacity; the check-in button always carries a 3 pt `surface` ring (`borderWidths.ring`) so it stays dominant where shadows are not drawn; fonts time out after 4000 ms and the app continues with system fonts. The guard also sees through conditionals, logical and arithmetic expressions, template literals and TypeScript wrappers (`as`, `satisfies`, `!`), covers `fontFamily`, `fontWeight`, `letterSpacing` and border widths, and rejects numeric JSX `size` props.
+- Alternatives: Platform-specific shadow props (two values to keep in sync); a Jest scan instead of an ESLint rule (slower feedback in editors).
+- Consequences: Android 7–8 devices show no shadows (graceful). Any token change is made in DESIGN_SYSTEM and code together or the tests fail.

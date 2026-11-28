@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P1 — Design system and app shell
-- **Next task:** P1-01
+- **Next task:** P1-02
 - **In flight:** none
-- **Notes:** Phase 0 closed: stack pinned, local services, backend skeleton (79 tests), mobile skeleton (10 tests), gates (`bash scripts/verify-all.sh`). Follow-ups from Phase 0 are noted on rows P1-01, P1-04, P2-01, P2-02, P6-05, P6-06.
-- **Last updated:** 2026-11-28 21:53 by the Coordinator
+- **Notes:** Theme tokens, fonts and the raw-style guard exist (P1-01, D-040 to D-042). Next: component library (P1-02).
+- **Last updated:** 2026-11-28 22:22 by the Coordinator
 
 ## Tasks
 
@@ -33,8 +33,8 @@
 
 | ID | Title | Owner | Status | Updated | Notes |
 |---|---|---|---|---|---|
-| P1-01 | Design direction and theme tokens | mobile-dev | TODO | — | From P0-05: migrate the inline styles of `src/features/system/system-status-screen.tsx` to tokens under the new guard; pin `doctor` to `npx --yes expo-doctor@1.21.9` (D-037) |
-| P1-02 | Core component library | mobile-dev | TODO | — | |
+| P1-01 | Design direction and theme tokens | mobile-dev | DONE | 2026-11-28 22:22 | Direction "Çini"; 182 mobile tests; review APPROVE, MINORs fixed in 2 rounds |
+| P1-02 | Core component library | mobile-dev | TODO | — | From P1-01 review (MINOR-6): the shared Text component applies `maxFontSizeMultiplier` to every text |
 | P1-03 | Navigation shell and route map | mobile-dev | TODO | — | |
 | P1-04 | Application infrastructure | mobile-dev | TODO | — | From P0-05: give the sample status screen its offline state once the offline banner exists |
 | P1-GATE | Phase 1 gate | coordinator | TODO | — | |
@@ -91,11 +91,11 @@
 | P5-04 | Backend: challenge engine | backend-dev | TODO | — | |
 | P5-05 | Backend: leaderboards and monthly close | backend-dev | TODO | — | |
 | P5-06 | Backend: statistics | backend-dev | TODO | — | |
-| P5-07 | Mobile: badge artwork system | mobile-dev | TODO | — | |
+| P5-07 | Mobile: badge artwork system | mobile-dev | TODO | — | From P1-01 review (NOTE-3): rank colors fail 3:1 against `surface` (gold 2.30, silver 1.86, bronze 3.09); give medals a ring or outline |
 | P5-08 | Mobile: check-in result and celebration | mobile-dev | TODO | — | |
 | P5-09 | Mobile: badges, hometown, statistics and profile overview | mobile-dev | TODO | — | |
 | P5-10 | Mobile: challenges | mobile-dev | TODO | — | |
-| P5-11 | Mobile: leaderboard | mobile-dev | TODO | — | |
+| P5-11 | Mobile: leaderboard | mobile-dev | TODO | — | From P1-01 review (NOTE-3): podium rank colors need a ring or outline to reach 3:1 non-text contrast |
 | P5-GATE | Phase 5 gate | coordinator | TODO | — | |
 
 ### Phase 6 — Administration, hardening and handoff
