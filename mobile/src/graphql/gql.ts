@@ -55,10 +55,24 @@ type Documents = {
     "\n  mutation UpdateNotificationPreference($input: UpdateNotificationPreferenceInput!) {\n    updateNotificationPreference(input: $input) {\n      preferences {\n        type\n        pushEnabled\n      }\n    }\n  }\n": typeof types.UpdateNotificationPreferenceDocument,
     "\n  query StaticPage($slug: StaticPageSlug!) {\n    staticPage(slug: $slug) {\n      slug\n      title\n      body\n      updatedAt\n    }\n  }\n": typeof types.StaticPageDocument,
     "\n  mutation SendFeedback($input: SendFeedbackInput!) {\n    sendFeedback(input: $input) {\n      success\n    }\n  }\n": typeof types.SendFeedbackDocument,
+    "\n  fragment FollowStateFields on User {\n    id\n    viewerRelationship\n    followsViewer\n    hasRequestedViewer\n    isContentHidden\n    followersCount\n    followingCount\n  }\n": typeof types.FollowStateFieldsFragmentDoc,
+    "\n  fragment RelationshipField on User {\n    id\n    viewerRelationship\n  }\n": typeof types.RelationshipFieldFragmentDoc,
+    "\n  fragment FollowPayloadFields on FollowPayload {\n    user {\n      ...FollowStateFields\n    }\n    viewer {\n      id\n      followersCount\n      followingCount\n    }\n  }\n": typeof types.FollowPayloadFieldsFragmentDoc,
+    "\n  query UserProfile($userId: ID!) {\n    user(id: $userId) {\n      ...ProfileFields\n      ...FollowStateFields\n    }\n  }\n": typeof types.UserProfileDocument,
+    "\n  mutation Follow($input: FollowInput!) {\n    follow(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n": typeof types.FollowDocument,
+    "\n  mutation Unfollow($input: UnfollowInput!) {\n    unfollow(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n": typeof types.UnfollowDocument,
+    "\n  mutation RemoveFollower($input: RemoveFollowerInput!) {\n    removeFollower(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n": typeof types.RemoveFollowerDocument,
+    "\n  mutation CancelFollowRequest($input: CancelFollowRequestInput!) {\n    cancelFollowRequest(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n": typeof types.CancelFollowRequestDocument,
+    "\n  mutation AcceptFollowRequest($input: AcceptFollowRequestInput!) {\n    acceptFollowRequest(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n": typeof types.AcceptFollowRequestDocument,
+    "\n  mutation RejectFollowRequest($input: RejectFollowRequestInput!) {\n    rejectFollowRequest(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n": typeof types.RejectFollowRequestDocument,
+    "\n  query Followers($userId: ID!, $after: String) {\n    user(id: $userId) {\n      id\n      viewerRelationship\n      isContentHidden\n    }\n    followers(userId: $userId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.FollowersDocument,
+    "\n  query Following($userId: ID!, $after: String) {\n    user(id: $userId) {\n      id\n      viewerRelationship\n      isContentHidden\n    }\n    following(userId: $userId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.FollowingDocument,
+    "\n  query IncomingFollowRequests($after: String) {\n    incomingFollowRequests(after: $after) {\n      edges {\n        cursor\n        node {\n          createdAt\n          user {\n            ...UserRowFields\n            ...FollowStateFields\n          }\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.IncomingFollowRequestsDocument,
+    "\n  query IncomingFollowRequestCount {\n    incomingFollowRequestCount\n  }\n": typeof types.IncomingFollowRequestCountDocument,
     "\n  fragment CheckInSocialFields on CheckIn {\n    id\n    likeCount\n    commentCount\n    viewerHasLiked\n  }\n": typeof types.CheckInSocialFieldsFragmentDoc,
     "\n  mutation LikeCheckIn($input: LikeCheckInInput!) {\n    likeCheckIn(input: $input) {\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n": typeof types.LikeCheckInDocument,
     "\n  mutation UnlikeCheckIn($input: UnlikeCheckInInput!) {\n    unlikeCheckIn(input: $input) {\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n": typeof types.UnlikeCheckInDocument,
-    "\n  fragment UserRowFields on User {\n    id\n    username\n    firstName\n    lastName\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n": typeof types.UserRowFieldsFragmentDoc,
+    "\n  fragment UserRowFields on User {\n    id\n    username\n    firstName\n    lastName\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n    viewerRelationship\n    followsViewer\n  }\n": typeof types.UserRowFieldsFragmentDoc,
     "\n  query CheckInLikers($checkInId: ID!, $after: String) {\n    checkInLikers(checkInId: $checkInId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.CheckInLikersDocument,
     "\n  fragment CommentFields on Comment {\n    id\n    checkInId\n    body\n    createdAt\n    viewerCanDelete\n    author {\n      ...UserRowFields\n    }\n  }\n": typeof types.CommentFieldsFragmentDoc,
     "\n  query Comments($checkInId: ID!, $after: String) {\n    comments(checkInId: $checkInId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CommentFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.CommentsDocument,
@@ -109,10 +123,24 @@ const documents: Documents = {
     "\n  mutation UpdateNotificationPreference($input: UpdateNotificationPreferenceInput!) {\n    updateNotificationPreference(input: $input) {\n      preferences {\n        type\n        pushEnabled\n      }\n    }\n  }\n": types.UpdateNotificationPreferenceDocument,
     "\n  query StaticPage($slug: StaticPageSlug!) {\n    staticPage(slug: $slug) {\n      slug\n      title\n      body\n      updatedAt\n    }\n  }\n": types.StaticPageDocument,
     "\n  mutation SendFeedback($input: SendFeedbackInput!) {\n    sendFeedback(input: $input) {\n      success\n    }\n  }\n": types.SendFeedbackDocument,
+    "\n  fragment FollowStateFields on User {\n    id\n    viewerRelationship\n    followsViewer\n    hasRequestedViewer\n    isContentHidden\n    followersCount\n    followingCount\n  }\n": types.FollowStateFieldsFragmentDoc,
+    "\n  fragment RelationshipField on User {\n    id\n    viewerRelationship\n  }\n": types.RelationshipFieldFragmentDoc,
+    "\n  fragment FollowPayloadFields on FollowPayload {\n    user {\n      ...FollowStateFields\n    }\n    viewer {\n      id\n      followersCount\n      followingCount\n    }\n  }\n": types.FollowPayloadFieldsFragmentDoc,
+    "\n  query UserProfile($userId: ID!) {\n    user(id: $userId) {\n      ...ProfileFields\n      ...FollowStateFields\n    }\n  }\n": types.UserProfileDocument,
+    "\n  mutation Follow($input: FollowInput!) {\n    follow(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n": types.FollowDocument,
+    "\n  mutation Unfollow($input: UnfollowInput!) {\n    unfollow(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n": types.UnfollowDocument,
+    "\n  mutation RemoveFollower($input: RemoveFollowerInput!) {\n    removeFollower(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n": types.RemoveFollowerDocument,
+    "\n  mutation CancelFollowRequest($input: CancelFollowRequestInput!) {\n    cancelFollowRequest(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n": types.CancelFollowRequestDocument,
+    "\n  mutation AcceptFollowRequest($input: AcceptFollowRequestInput!) {\n    acceptFollowRequest(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n": types.AcceptFollowRequestDocument,
+    "\n  mutation RejectFollowRequest($input: RejectFollowRequestInput!) {\n    rejectFollowRequest(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n": types.RejectFollowRequestDocument,
+    "\n  query Followers($userId: ID!, $after: String) {\n    user(id: $userId) {\n      id\n      viewerRelationship\n      isContentHidden\n    }\n    followers(userId: $userId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.FollowersDocument,
+    "\n  query Following($userId: ID!, $after: String) {\n    user(id: $userId) {\n      id\n      viewerRelationship\n      isContentHidden\n    }\n    following(userId: $userId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.FollowingDocument,
+    "\n  query IncomingFollowRequests($after: String) {\n    incomingFollowRequests(after: $after) {\n      edges {\n        cursor\n        node {\n          createdAt\n          user {\n            ...UserRowFields\n            ...FollowStateFields\n          }\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.IncomingFollowRequestsDocument,
+    "\n  query IncomingFollowRequestCount {\n    incomingFollowRequestCount\n  }\n": types.IncomingFollowRequestCountDocument,
     "\n  fragment CheckInSocialFields on CheckIn {\n    id\n    likeCount\n    commentCount\n    viewerHasLiked\n  }\n": types.CheckInSocialFieldsFragmentDoc,
     "\n  mutation LikeCheckIn($input: LikeCheckInInput!) {\n    likeCheckIn(input: $input) {\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n": types.LikeCheckInDocument,
     "\n  mutation UnlikeCheckIn($input: UnlikeCheckInInput!) {\n    unlikeCheckIn(input: $input) {\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n": types.UnlikeCheckInDocument,
-    "\n  fragment UserRowFields on User {\n    id\n    username\n    firstName\n    lastName\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n": types.UserRowFieldsFragmentDoc,
+    "\n  fragment UserRowFields on User {\n    id\n    username\n    firstName\n    lastName\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n    viewerRelationship\n    followsViewer\n  }\n": types.UserRowFieldsFragmentDoc,
     "\n  query CheckInLikers($checkInId: ID!, $after: String) {\n    checkInLikers(checkInId: $checkInId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.CheckInLikersDocument,
     "\n  fragment CommentFields on Comment {\n    id\n    checkInId\n    body\n    createdAt\n    viewerCanDelete\n    author {\n      ...UserRowFields\n    }\n  }\n": types.CommentFieldsFragmentDoc,
     "\n  query Comments($checkInId: ID!, $after: String) {\n    comments(checkInId: $checkInId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CommentFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.CommentsDocument,
@@ -303,6 +331,62 @@ export function graphql(source: "\n  mutation SendFeedback($input: SendFeedbackI
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  fragment FollowStateFields on User {\n    id\n    viewerRelationship\n    followsViewer\n    hasRequestedViewer\n    isContentHidden\n    followersCount\n    followingCount\n  }\n"): (typeof documents)["\n  fragment FollowStateFields on User {\n    id\n    viewerRelationship\n    followsViewer\n    hasRequestedViewer\n    isContentHidden\n    followersCount\n    followingCount\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment RelationshipField on User {\n    id\n    viewerRelationship\n  }\n"): (typeof documents)["\n  fragment RelationshipField on User {\n    id\n    viewerRelationship\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment FollowPayloadFields on FollowPayload {\n    user {\n      ...FollowStateFields\n    }\n    viewer {\n      id\n      followersCount\n      followingCount\n    }\n  }\n"): (typeof documents)["\n  fragment FollowPayloadFields on FollowPayload {\n    user {\n      ...FollowStateFields\n    }\n    viewer {\n      id\n      followersCount\n      followingCount\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query UserProfile($userId: ID!) {\n    user(id: $userId) {\n      ...ProfileFields\n      ...FollowStateFields\n    }\n  }\n"): (typeof documents)["\n  query UserProfile($userId: ID!) {\n    user(id: $userId) {\n      ...ProfileFields\n      ...FollowStateFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation Follow($input: FollowInput!) {\n    follow(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation Follow($input: FollowInput!) {\n    follow(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation Unfollow($input: UnfollowInput!) {\n    unfollow(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation Unfollow($input: UnfollowInput!) {\n    unfollow(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RemoveFollower($input: RemoveFollowerInput!) {\n    removeFollower(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation RemoveFollower($input: RemoveFollowerInput!) {\n    removeFollower(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CancelFollowRequest($input: CancelFollowRequestInput!) {\n    cancelFollowRequest(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation CancelFollowRequest($input: CancelFollowRequestInput!) {\n    cancelFollowRequest(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AcceptFollowRequest($input: AcceptFollowRequestInput!) {\n    acceptFollowRequest(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation AcceptFollowRequest($input: AcceptFollowRequestInput!) {\n    acceptFollowRequest(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RejectFollowRequest($input: RejectFollowRequestInput!) {\n    rejectFollowRequest(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation RejectFollowRequest($input: RejectFollowRequestInput!) {\n    rejectFollowRequest(input: $input) {\n      ...FollowPayloadFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Followers($userId: ID!, $after: String) {\n    user(id: $userId) {\n      id\n      viewerRelationship\n      isContentHidden\n    }\n    followers(userId: $userId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"): (typeof documents)["\n  query Followers($userId: ID!, $after: String) {\n    user(id: $userId) {\n      id\n      viewerRelationship\n      isContentHidden\n    }\n    followers(userId: $userId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Following($userId: ID!, $after: String) {\n    user(id: $userId) {\n      id\n      viewerRelationship\n      isContentHidden\n    }\n    following(userId: $userId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"): (typeof documents)["\n  query Following($userId: ID!, $after: String) {\n    user(id: $userId) {\n      id\n      viewerRelationship\n      isContentHidden\n    }\n    following(userId: $userId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query IncomingFollowRequests($after: String) {\n    incomingFollowRequests(after: $after) {\n      edges {\n        cursor\n        node {\n          createdAt\n          user {\n            ...UserRowFields\n            ...FollowStateFields\n          }\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"): (typeof documents)["\n  query IncomingFollowRequests($after: String) {\n    incomingFollowRequests(after: $after) {\n      edges {\n        cursor\n        node {\n          createdAt\n          user {\n            ...UserRowFields\n            ...FollowStateFields\n          }\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query IncomingFollowRequestCount {\n    incomingFollowRequestCount\n  }\n"): (typeof documents)["\n  query IncomingFollowRequestCount {\n    incomingFollowRequestCount\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  fragment CheckInSocialFields on CheckIn {\n    id\n    likeCount\n    commentCount\n    viewerHasLiked\n  }\n"): (typeof documents)["\n  fragment CheckInSocialFields on CheckIn {\n    id\n    likeCount\n    commentCount\n    viewerHasLiked\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -315,7 +399,7 @@ export function graphql(source: "\n  mutation UnlikeCheckIn($input: UnlikeCheckI
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment UserRowFields on User {\n    id\n    username\n    firstName\n    lastName\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n"): (typeof documents)["\n  fragment UserRowFields on User {\n    id\n    username\n    firstName\n    lastName\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n"];
+export function graphql(source: "\n  fragment UserRowFields on User {\n    id\n    username\n    firstName\n    lastName\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n    viewerRelationship\n    followsViewer\n  }\n"): (typeof documents)["\n  fragment UserRowFields on User {\n    id\n    username\n    firstName\n    lastName\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n    viewerRelationship\n    followsViewer\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

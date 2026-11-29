@@ -12,10 +12,11 @@ import {
 } from '@/features/checkin/test-utils';
 
 import { visitMapMock } from '@/features/map/test-utils';
+import { requestCountMock } from '@/features/social/test-utils';
 
 import { OwnProfileDocument } from './profile-operations';
 import { ProfileScreen } from './profile-screen';
-import { ownProfileData, photo, province, renderWithApi } from './test-utils';
+import { ownProfileData, photo, province, renderWithApi as renderApi } from './test-utils';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() },
@@ -26,6 +27,16 @@ jest.mock('expo-router', () => ({
 beforeEach(() => {
   jest.clearAllMocks();
 });
+
+/** The Overview asks for the number of waiting follow requests: nothing waits unless a test says so. */
+const renderWithApi: typeof renderApi = (ui, options) =>
+  renderApi(ui, {
+    ...options,
+    mocks: [
+      ...options.mocks,
+      { ...requestCountMock(0), maxUsageCount: Number.POSITIVE_INFINITY },
+    ] as never,
+  });
 
 /** expo-image hands its source on as a list. */
 function sourceOf(testID: string) {
@@ -319,5 +330,42 @@ describe('own profile: the check-ins journal (PRF-4)', () => {
     await screen.findByTestId('profile-map-empty');
     expect(gate.held()).toBe(false);
     expect(screen.queryByTestId('journal-skeleton')).toBeNull();
+  });
+});
+
+describe('own profile: follow entries', () => {
+  async function openOverview(count: number) {
+    const view = await renderWithApi(<ProfileScreen />, {
+      mocks: [success(), requestCountMock(count), visitMapMock('user-1')] as never,
+    });
+    await view.release();
+    await screen.findByTestId('profile-name');
+    await view.release();
+    return view;
+  }
+
+  it('shows how many follow requests wait on the requests entry', async () => {
+    await openOverview(3);
+    const badge = await screen.findByTestId('profile-requests-badge');
+    expect(badge).toHaveTextContent('3');
+    expect(
+      within(screen.getByTestId('profile-entry-requests')).getByText('3 waiting'),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('profile-entry-requests'));
+    expect(router.push).toHaveBeenLastCalledWith(routes.followRequests);
+  });
+
+  it('shows no badge when nothing waits', async () => {
+    await openOverview(0);
+    await screen.findByTestId('profile-entry-requests');
+    expect(screen.queryByTestId('profile-requests-badge')).toBeNull();
+  });
+
+  it('opens the followers and following lists from the counts of the header', async () => {
+    await openOverview(0);
+    await fireEvent.press(screen.getByLabelText('Followers: 12'));
+    expect(router.push).toHaveBeenLastCalledWith(routes.followers('user-1'));
+    await fireEvent.press(screen.getByLabelText('Following: 7'));
+    expect(router.push).toHaveBeenLastCalledWith(routes.following('user-1'));
   });
 });

@@ -11,6 +11,7 @@ import { DataState, useRefresh } from '@/features/system/data-state';
 import { useRefetchOnRefocus } from '@/features/places/use-refetch-on-refocus';
 import { routes } from '@/lib/routes';
 import {
+  Button,
   IconButton,
   Screen,
   ScreenHeader,
@@ -28,7 +29,7 @@ import { useOwnProfile } from './use-own-profile';
 type ProfileTab = 'overview' | 'checkIns';
 
 /** Placeholder shapes laid out like the header and the first Overview card. */
-function ProfileSkeleton() {
+export function ProfileSkeleton() {
   const { t } = useTranslation();
   const { spacing, sizes } = useTheme();
   return (
@@ -108,7 +109,21 @@ export function ProfileScreen() {
             >
               {(me) => (
                 <View style={{ gap: spacing.lg }}>
-                  <ProfileHeader user={me.profile} onEdit={() => router.push(routes.editProfile)} />
+                  <ProfileHeader
+                    user={me.profile}
+                    onOpenFollowers={() => router.push(routes.followers(me.id))}
+                    onOpenFollowing={() => router.push(routes.following(me.id))}
+                    actions={
+                      <Button
+                        testID="profile-edit"
+                        label={t('shell.editProfile')}
+                        icon="account-edit-outline"
+                        variant="secondary"
+                        fullWidth
+                        onPress={() => router.push(routes.editProfile)}
+                      />
+                    }
+                  />
                 </View>
               )}
             </DataState>

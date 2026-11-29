@@ -11,9 +11,9 @@
 
 - **Current phase:** P4 — Social
 - **Next task:** P4-02 with P4-06 in parallel
-- **In flight:** P4-02 (fix round 1 after review)
+- **In flight:** P4-02 (fix round 2 after the re-review)
 - **Notes:** Phase 4 contract committed (P4-01, D-064). Next: P4-02 (backend follow, privacy, blocking; review required) with P4-06 (mobile feed, likes, comments).
-- **Last updated:** 2026-11-29 15:03 by the Coordinator
+- **Last updated:** 2026-11-29 15:27 by the Coordinator
 
 ## Tasks
 
@@ -75,10 +75,10 @@
 | P4-04 | Backend: notifications and push | backend-dev | TODO | — | From P2-05: `NotificationPreferenceService.isPushEnabled` is ready for the push sender. From P4-01 (D-064): decide push-token storage (DATA_MODEL §3 sketches `user_session.push_token`, but the contract moves a token between accounts); push data is `{ notificationId, type }`; replace this task's cases in `SocialContractIT` |
 | P4-05 | Backend: search, explore, reports and feedback | backend-dev | TODO | — | From P3-02: `place.checkin_count_30d` exists but nothing maintains it; popular places (BR-19.4) need it maintained or computed from `checkin`. From P3-03: popular places can compute from `checkin` (`ix_checkin_place_created`, `scoring_eligible`); flagged check-ins for moderation are `checkin.moderation_flag` (`ix_checkin_flagged`). From P4-01 (D-064): add runtime settings for the explore preview size (at most 10) and a report rate limit (BR-2 has neither, record them); replace this task's cases in `SocialContractIT` |
 | P4-06 | Mobile: home feed, likes and comments | mobile-dev | DONE | 2026-11-29 15:03 | Home feed with merge refresh, race-safe optimistic likes, likers list, comments with pending rows; 1082 mobile tests; D-065 |
-| P4-07 | Mobile: user profiles and follow flows | mobile-dev | TODO | — | From P3-06 (D-061): reuse `useUserCheckIns(userId)`, `JournalEmpty` and `JournalFooter`; read `isContentHidden` from the profile query (`UserCheckIns` does not select it). From P4-06 (D-065): extend UserRowFields with follow state and use the trailing slot of UserRow for follow buttons |
+| P4-07 | Mobile: user profiles and follow flows | mobile-dev | DONE | 2026-11-29 15:27 | Other user's profile with server-driven follow states and private notice, followers, following, requests; 1157 mobile tests; D-067 |
 | P4-08 | Mobile: explore and search | mobile-dev | TODO | — | From P4-06 (D-065): the feed empty state links to routes.search() (still a placeholder) and Explore |
 | P4-09 | Mobile: notification center and push registration | mobile-dev | TODO | — | From P4-01 (D-064): push data is `{ notificationId, type }`; resolve a tap through `notification(id)`; route by `Notification.target` |
-| P4-10 | Mobile: blocking, reporting and privacy controls | mobile-dev | TODO | — | From P3-06 (D-061): the check-in detail offers a Report action when `viewerCanEdit` is false; wire it to `reportContent` |
+| P4-10 | Mobile: blocking, reporting and privacy controls | mobile-dev | TODO | — | From P3-06 (D-061): the check-in detail offers a Report action when `viewerCanEdit` is false; wire it to `reportContent`. From P4-07 (D-067): the other user's profile already has a more menu with Report and Block entries; implement their dialogs there |
 | P4-GATE | Phase 4 gate | coordinator | TODO | — | |
 
 ### Phase 5 — Gamification
@@ -87,13 +87,13 @@
 |---|---|---|---|---|---|
 | P5-01 | Contract: gamification | backend-dev | TODO | — | |
 | P5-02 | Backend: points engine | backend-dev | TODO | — | From P3-03 (D-060): listen to `CheckInCreated` / `CheckInDeleted` (synchronous, in-transaction, `@Order` points → badges → challenges) and record lines in `CheckInAwards` (stored as `checkin.awards`, replayed); award first-visit bonuses from the event flags (a non-scoring first visit is the first visit, literal BR-4.4); normalize `cityKey` case if it becomes a ledger source id; a zero amount is a no-op |
-| P5-03 | Backend: badge engine and catalog | backend-dev | TODO | — | From P3-03 (D-060): add new badge ids to `CheckInAwards` and resolve them to summaries in `gamification/CheckInRewardsController`; reuse the landmark-zone rows of D-057 |
+| P5-03 | Backend: badge engine and catalog | backend-dev | TODO | — | From P3-03 (D-060): add new badge ids to `CheckInAwards` and resolve them to summaries in `gamification/CheckInRewardsController`; reuse the landmark-zone rows of D-057. From P4-02 review (NOTE-3): add the BR-12.7 badges and badge-progress row to `VisibilityMatrixIT` and classify the new badge roots in `PrivacyEnumerationIT` |
 | P5-04 | Backend: challenge engine | backend-dev | TODO | — | From P3-03 (D-060): add completed challenge ids and progress to `CheckInAwards` and resolve them in `gamification/CheckInRewardsController` |
 | P5-05 | Backend: leaderboards and monthly close | backend-dev | TODO | — | |
 | P5-06 | Backend: statistics | backend-dev | TODO | — | |
 | P5-07 | Mobile: badge artwork system | mobile-dev | TODO | — | From P1-01 review (NOTE-3): rank colors fail 3:1 against `surface` (gold 2.30, silver 1.86, bronze 3.09); give medals a ring or outline. From P3-05 (D-059): the place screen's obtainable-badge rows use a medal glyph; swap in `BadgeArt` |
 | P5-08 | Mobile: check-in result and celebration | mobile-dev | TODO | — | From P3-04 (D-058): build on the existing result screen (`mobile/src/features/checkin/result-screen.tsx`, result kept in the compose store); empty sections already hide |
-| P5-09 | Mobile: badges, hometown, statistics and profile overview | mobile-dev | TODO | — | |
+| P5-09 | Mobile: badges, hometown, statistics and profile overview | mobile-dev | TODO | — | From P4-07 (D-067): another user's Overview omits owner-only parts and the Statistics route is still a placeholder; fill the other-user variants too |
 | P5-10 | Mobile: challenges | mobile-dev | TODO | — | |
 | P5-11 | Mobile: leaderboard | mobile-dev | TODO | — | From P1-01 review (NOTE-3): podium rank colors need a ring or outline to reach 3:1 non-text contrast |
 | P5-GATE | Phase 5 gate | coordinator | TODO | — | From P3-GATE: the Phase 3 smoke module asserts an empty points breakdown and empty badge and challenge lists (marked "Phase 5 fills them"); update those assertions when the smoke is extended |
@@ -103,7 +103,7 @@
 | ID | Title | Owner | Status | Updated | Notes |
 |---|---|---|---|---|---|
 | P6-01 | Backend: admin API | backend-dev | TODO | — | From P3-03: flagged check-ins (implausible travel, mocked location) are `checkin.moderation_flag` with index `ix_checkin_flagged`. From P4-02: BR-12.10 suspension effects beyond invisibility (the suspend action itself, session handling with D-047) arrive with `adminSuspendUser`; reuse `VisibilityPolicy` for the suspended state |
-| P6-02 | Security and privacy audit | coordinator | TODO | — | |
+| P6-02 | Security and privacy audit | coordinator | TODO | — | From P4-02 review (NOTE-2, NOTE-4): follower counts include suspended and third-party-blocked followers that the lists omit (count minus list hints at a hidden user, accepted under BR-12.5 — re-check); `PrivacyEnumerationIT` classification of new roots and of fields on existing types is manual — audit it |
 | P6-03 | Mobile: completeness and consistency pass | mobile-dev | TODO | — | From P1-02 (D-043): BottomSheet has no swipe-to-dismiss (decide from device-QA expectations); confirm `/dev/gallery` stays unreachable in production. From P2-06 (D-053): consider adopting `account.language` on first sign-in when no local choice exists. From P3-04 (D-058): consider a discard confirmation when closing compose (`useLeaveGuard`). From P4-06: placeholderIds still lists home and likers, so their screens.* strings are unused copy; remove when the route-map copy test allows |
 | P6-04 | End-to-end API journey and fixes | coordinator | TODO | — | |
 | P6-05 | Backend: packaging and operations guide | backend-dev | TODO | — | From P0-04: `SettingsRegistryTest` reads `docs/product/BUSINESS_RULES.md`; an image build that runs tests needs that path (D-036). From P2-02 (D-050): document `SERVER_FORWARD_HEADERS_STRATEGY` for proxies, a shared limiter store for more than one instance, raising `gezgin.rate-limit.max-keys-per-family` when scaling; fail fast on a blank production token secret. From P2-05 planning: implement the production `MediaStorage` adapter (Google Cloud Storage or Firebase Storage, D-005, D-006) with unit tests against a fake, switched on by configuration (H-007). From P2-05 (D-054): `GEZGIN_MEDIA_PUBLIC_BASE_URL` is required in production; Windows may reserve port 58080 dynamically (excluded port ranges), so scripts must not assume it |

@@ -752,7 +752,7 @@ over the library without any disables.
 | `CoverImage` | Fixed-ratio image: `cover` 16:9, `photo` 4:3, `square`. | Loading (`sunken`), loaded (fade, none under reduce motion), failed or missing (`image-off-outline` in `lockedIcon`), optional title and subtitle on the `overlay` scrim, `children` overlay, optional request `headers` as on `Avatar`. | `aspectRatios`, `overlay`, `textInverse`. Failed state is announced. |
 | `Card` | Family base: `surface`, `md` radius, `low` elevation, `lg` padding. | Static or pressable (scale feedback, role button, needs a label). | `elevation.low`, `radii.md` |
 | `ListItem` | Row: leading (icon in a soft circle, or any node), title, subtitle, trailing (or a chevron when pressable). | Static, pressable, `selected` (`primarySoft`), `disabled`, `singleLine` truncation (full text in the label). | Pressable rows are buttons labelled "title, subtitle". Dividers are placed by the caller. |
-| `StatTile` | Label and a `numeral` value on a `low` card, optional icon. | Number values are formatted for the current language. | Label reads "label: value". |
+| `StatTile` | Label and a `numeral` value on a `low` card, optional icon. With `onPress` the whole tile is one button (scale feedback) that keeps the same label and takes an `accessibilityHint` (followers and following open their lists). | Number values are formatted for the current language. | Label reads "label: value". |
 | `Tag` | Non-interactive pill. | Tones `neutral`, `primary`, `accent`, `success`, `warning`, `danger`, `info`, optional icon. | Soft background with its `on*Soft` text. Status tones always carry text. |
 | `ProgressBar` | `sunken` track and a fill. | `value` over `max` (both from the API), clamped; tones `primary`, `accent`, `success`. | Role progressbar with min, max, now and "n percent" text. `radii.xs`, 8 pt high. |
 | `CounterBadge` | Count bubble: `accentSoft`, `onAccentSoft` text, `accent` hairline. | Caps at `max` (default 99, display only) as `99+`; hidden at zero unless `showZero`. | Announces "n new". Kept soft so the check-in button stays the one loud accent. |
@@ -797,9 +797,9 @@ Inventory for later tasks; each is composed from the components above.
 - **Built (P3-06, journal parts):** `useUserCheckIns(userId, skip)` (cursor-paged `userCheckIns`, newest first), `JournalEmpty` (skeleton while the first page loads, danger `Notice` with "Try again", or the designed empty state, with "Discover places" on the viewer's own journal) and `JournalFooter` (next-page skeleton, retry `Notice`, "Show more" button) in `src/features/checkin/`. They carry no owner logic: another profile (P4-07) passes its own `userId`; content hidden from the viewer arrives as an empty connection and the profile's `isContentHidden` tells the screen to say why. `useLoadMore` (`src/features/system/use-load-more.ts`) is the shared one-request-at-a-time next-page state of the journal and the place list.
 - **Built (P3-04, P3-05):** `PlaceRow` and `PlaceRowsSkeleton` (`src/features/places/place-row.tsx`, P3-04): a pressable `Card` with the category icon in a `primarySoft` circle, the place name (`title3`), the category label and the address (or district and province) in `caption`, and the distance in `numeralSmall`; the card's label reads "name, category, where, distance away". `placeWhere()` picks the one line that says where a place is. Later place lists reuse it. Place-screen parts that are not shared: `PlaceHero`, `PlaceVisitCard`, `PlaceBadges` (`src/features/places/`); `PlaceCheckInItem` was replaced by `CheckInCard` in P3-06.
 - **Built (P4-06):** `LikeButton`, `CheckInCardFooter`, `CheckInSocialSlot`, `UserRow`, `CommentRow`, `LoadMoreFooter` and the comment composer; their specs are in section 10.7.
-- **Domain (later):** the follow button of `UserRow`, NotificationRow, BadgeArt, BadgeTile (earned/locked/progress),
-  ChallengeCard, LeaderboardRow, PointsBreakdown,
-  PrivateAccountNotice. (`Celebration` and `PermissionPrompt` exist since P1-04, section 9.5.)
+- **Built (P4-07):** `FollowButton`, `RequestActions`, the `footer` slot of `UserRow` and the people and request screens; their specs are in section 10.8.
+- **Domain (later):** NotificationRow, BadgeArt, BadgeTile (earned/locked/progress),
+  ChallengeCard, LeaderboardRow, PointsBreakdown. (`Celebration` and `PermissionPrompt` exist since P1-04, section 9.5.)
 
 ### 9.6a Application infrastructure (P1-04)
 
@@ -996,7 +996,7 @@ mutation answers with `{ user, account }`, so the cache stays consistent without
 
 | Screen | Contents and behavior |
 |---|---|
-| Own profile (`profile/profile-screen`) | Header (`ProfileHeader`): cover, avatar overlapping the cover's lower edge (`avatarXl`, `ring`), name (`title1`), `@username`, bio, hometown as an `accent` `Tag` with the province name (the artwork arrives in P5-07), social links as `Chip`s that open the link, a 2 by 2 grid of `StatTile`s (followers, following, places, points) and the Edit profile button. In-screen `Tabs`: **Overview** has a card per section (badges and progress, hometown, visit map, statistics, special achievements); the server's counts are shown, the sections that depend on Phases 3 and 5 hold a quiet `sunken` empty panel saying what will appear. **Check-ins** is the paginated travel journal of section 10.5 (PRF-4). Pull to refresh (also the journal on its tab); the settings button and the Challenges entry work in every state. The screen is one `FlatList`: the header and the Overview are its header, the journal cards are its rows. **Overview map (P3-08):** the "Visit map" section shows `VisitMapPreview`: a static `MapSurface` (16:9) fitted around every visited place with clustered markers and the line "12 places, 4 cities, 2 countries"; the whole preview and the section's "Open" action open the visit map. States: a block skeleton while loading, a danger `Notice` with "Try again", the section's designed empty line when there are no visits, a quiet "private" line when the content is hidden. It reloads when the profile is seen again. |
+| Own profile (`profile/profile-screen`) | Header (`ProfileHeader`): cover, avatar overlapping the cover's lower edge (`avatarXl`, `ring`), name (`title1`), `@username`, bio, hometown as an `accent` `Tag` with the province name (the artwork arrives in P5-07), social links as `Chip`s that open the link, a 2 by 2 grid of `StatTile`s (followers, following, places, points; the first two open their lists, P4-07) and the Edit profile button (the header takes its actions as a slot, `actions`). In-screen `Tabs`: **Overview** has a card per section (badges and progress, hometown, visit map, statistics, special achievements); the server's counts are shown, the sections that depend on Phases 3 and 5 hold a quiet `sunken` empty panel saying what will appear. **Check-ins** is the paginated travel journal of section 10.5 (PRF-4). Pull to refresh (also the journal on its tab); the settings button and the Challenges entry work in every state. The screen is one `FlatList`: the header and the Overview are its header, the journal cards are its rows. **Overview map (P3-08):** the "Visit map" section shows `VisitMapPreview`: a static `MapSurface` (16:9) fitted around every visited place with clustered markers and the line "12 places, 4 cities, 2 countries"; the whole preview and the section's "Open" action open the visit map. States: a block skeleton while loading, a danger `Notice` with "Try again", the section's designed empty line when there are no visits, a quiet "private" line when the content is hidden. It reloads when the profile is seen again. |
 | Edit profile (`profile/edit-profile-screen`) | `ProfilePhotoEditor` (camera button on the cover and on the avatar opens an `ActionSheet`: library, camera, remove; the photo is optimized by the image service, uploaded to `POST /api/media` and kept as a pending change; a busy overlay and "Uploading photo" label show progress, errors are mapped from the code with a Retry button for repeatable ones; the camera permission prompt appears in a `BottomSheet`). Fields: first and last name, username (`USERNAME_TAKEN` on the field), bio with a counter (UX mirror of the 160 limit), hometown row, one https link per platform. Save sends only what changed (`updateProfile`, then `setSocialLinks`), so a retry after a partial failure never repeats a step. Leaving with unsaved edits asks "Discard your changes?". |
 | Hometown picker (`profile/hometown-screen`) | `SearchField` with Turkish-aware matching over the 81 provinces from the `provinces` query, a "Remove my hometown" action when one is set, the current choice checked. Choosing saves at once (`setHometown`) and goes back; failures stay on the screen with a toast. |
 | Settings home | Groups (account, app, about, danger zone), Edit profile first, Sign out below. |
@@ -1145,6 +1145,49 @@ cached field without calling the merge function, so the feed asks for its first 
 retried or overlapping page never repeats an item. Likes use `fetchPolicy: "no-cache"` mutations
 and write the cache by hand, so an answer for an older tap never flashes over a newer one. Likers
 and comments are one list per check-in. A deleted check-in also leaves the feed.
+
+### 10.8 Profiles of others and follow flows (P4-07)
+
+Every state below is the server's: the app never works out a relationship or what the viewer may
+see (API_CONTRACT 7). `viewerRelationship`, `followsViewer`, `hasRequestedViewer`,
+`isContentHidden` and the error codes are the only inputs.
+
+| Screen or part | Contents and behavior |
+|---|---|
+| Other user's profile (`/user/[userId]`, `profile/user-profile-screen.tsx`) | Native header `@username` with the more menu (`ActionSheet`: Report, Block). One `FlatList`; its header is the shared `ProfileHeader` (no edit button; its `actions` slot holds the follow controls), then either the private notice or the in-screen `Tabs`. **Overview** is `ProfileOverview` with `own={false}`: badges count (no action), hometown only when set, the visit map preview (opens `/user/[id]/map`), the check-in and badge counts; owner-only parts (progress, achievements, follow entries, edit actions) are left out. **Check-ins** is the journal of section 10.5 for that user (`useUserCheckIns(userId)`). Pull to refresh; the profile asks again when it is seen again. Own id: `Redirect` to the profile tab without a request, and again when the server answers `SELF`. States: `ProfileSkeleton`, error or offline with a retry (`DataState`), and `NOT_FOUND` (unknown, blocked or suspended) as `EmptyState` "This profile is not available" with a "Go back" action. `screen-user` is present in every state. |
+| Follow controls | `FollowButton` (`lg`, full width) from `viewerRelationship`: `NONE` primary "Follow" (or "Follow back" when `followsViewer`), `FOLLOWING` secondary "Following" with a check, `REQUESTED` secondary "Request sent" with a clock, `SELF` nothing. A `Tag` "Follows you" (`info`) shows whenever `followsViewer`. When `hasRequestedViewer`, a `Card` "{name} wants to follow you" holds `RequestActions`. |
+| Private account | When `isContentHidden`: the basic profile and the counts stay (PRV-3); instead of the tabs an `EmptyState` (`accent`, lock) "This account is private" says follow to see check-ins, map and badges, or that the request is waiting when the relationship is `REQUESTED`. The follower and following tiles are not buttons then. The notice goes away when the server's answer to a follow says the content is no longer hidden. |
+| Followers and following (`/user/[userId]/followers`, `/following`, `social/people-list-screen.tsx`) | Native header "Followers" or "Following". A `FlatList` of `UserRow`s (cursor-paged: end of list and "Show more", a skeleton for the next page, a retry `Notice` that keeps the loaded people). The `trailing` slot holds a small `FollowButton` for every person except the viewer (the server marks the viewer's row `SELF`) and, on the viewer's own followers list (the list owner's relationship is `SELF`), a `plain` `IconButton` "Remove {name} from your followers" that asks in a destructive `Dialog` first (BR-12.4). Unfollowing from a list takes the person out of the loaded lists. States: skeleton rows, `EmptyState` (followers or following wording), a "This list is private" `EmptyState` when the server says `isContentHidden`, "not available" for `NOT_FOUND`, error and offline with a retry; pull to refresh and refresh on focus. |
+| Follow requests (`/follow-requests`, `social/follow-requests-screen.tsx`) | Native header "Follow requests". `UserRow` per requester, newest first, with the `footer` slot holding `RequestActions` (Accept primary, Reject secondary, 50/50). An answered request leaves the list at once from the cache, Accept shows a success toast, a failure shows the localized message and keeps the row, and `NOT_FOUND` (the request was withdrawn) refreshes the list. Paging, skeleton, empty ("No follow requests"), error, offline, pull to refresh and refresh on focus as the other lists. |
+| Requests entry (own profile Overview) | The "Follow requests" row of the connections card shows `incomingFollowRequestCount` as a `CounterBadge` plus the line "{n} waiting" when it is above zero, and asks again whenever the tab is seen again. Answering a request drops the cached count so the badge asks the server again. A failed count query only hides the badge. |
+
+Components and cache rules:
+
+- `FollowButton` (`social/follow-button.tsx`): props `user` (`id`, names, `viewerRelationship`,
+  `followsViewer`), `size`, `fullWidth`. A press while a request runs does nothing and the
+  button shows `loading`. Unfollow and cancel-request ask first (destructive `Dialog`: "Unfollow
+  {name}?", "Cancel your request?", cancel label "Not now"). Failures show the localized message
+  of the error code in an error toast and leave the button usable; every operation is idempotent
+  on the server, so pressing again is safe.
+- `RequestActions` (`social/request-actions.tsx`): Accept and Reject for one requester, used on
+  the requests list and inline on the profile.
+- `UserRow` gained the `footer` slot (full-width content under the row). `UserRowFields` now
+  also selects `viewerRelationship` and `followsViewer`, so every row can carry a follow button.
+- `useFollowActions` (`social/use-follow-actions.ts`) sends the six operations (`follow`,
+  `unfollow`, `removeFollower`, `cancelFollowRequest`, `acceptFollowRequest`,
+  `rejectFollowRequest`). Each answers with `FollowPayload`; Apollo writes its `user` and `viewer`
+  (relationship, `followsViewer`, `hasRequestedViewer`, `isContentHidden`, both counts) into the
+  normalized `User` entries, so every button, count and the own profile follow the server. On top,
+  `applyFollowResult` (`social/follow-cache.ts`) removes only what the operation removed from
+  cached lists (unfollow and remove follower: the person from `following` and `followers`;
+  accept and reject: the request from `incomingFollowRequests`, and the cached
+  `incomingFollowRequestCount` is evicted so the badge asks again), and when the relationship
+  changed it drops that user's cached journal, visit map and people lists so they load again
+  under the new visibility. Nothing is guessed on the client.
+- Cache policies: `followers` and `following` are one cursor list per `userId`;
+  `incomingFollowRequests` is one cursor list (a request is identified by its requester).
+- `StatTile` takes `onPress` (section 9.4); `ProfileHeader` takes an `actions` slot and
+  `onOpenFollowers` and `onOpenFollowing`.
 
 ## 11. Badge artwork system
 

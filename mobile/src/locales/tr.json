@@ -139,27 +139,11 @@
       "title": "Arama sonuçları",
       "body": "Eşleşen kişiler, mekanlar ve şehirler burada görünecek."
     },
-    "user": {
-      "title": "Profil",
-      "body": "Bu gezginin profili ve check-in'leri burada görünecek."
-    },
     "editProfile": {
       "title": "Profili düzenle"
     },
     "hometown": {
       "title": "Memleket"
-    },
-    "followers": {
-      "title": "Takipçiler",
-      "body": "Bu gezgini takip edenler burada görünecek."
-    },
-    "following": {
-      "title": "Takip edilenler",
-      "body": "Bu gezginin takip ettikleri burada görünecek."
-    },
-    "followRequests": {
-      "title": "Takip istekleri",
-      "body": "Gizli hesabını takip etme istekleri burada görünecek."
     },
     "visitMap": {
       "title": "Ziyaret haritası",
@@ -254,9 +238,18 @@
     "zoomIn": "Yakınlaştır",
     "zoomOut": "Uzaklaştır",
     "counts": {
-      "places": { "one": "{{count}} yer", "other": "{{count}} yer" },
-      "cities": { "one": "{{count}} şehir", "other": "{{count}} şehir" },
-      "countries": { "one": "{{count}} ülke", "other": "{{count}} ülke" },
+      "places": {
+        "one": "{{count}} yer",
+        "other": "{{count}} yer"
+      },
+      "cities": {
+        "one": "{{count}} şehir",
+        "other": "{{count}} şehir"
+      },
+      "countries": {
+        "one": "{{count}} ülke",
+        "other": "{{count}} ülke"
+      },
       "line": "{{places}}, {{cities}}, {{countries}}"
     },
     "preview": {
@@ -285,7 +278,10 @@
       "action": "Check-in yap"
     },
     "sheet": {
-      "visits": { "one": "{{count}} ziyaret", "other": "{{count}} ziyaret" },
+      "visits": {
+        "one": "{{count}} ziyaret",
+        "other": "{{count}} ziyaret"
+      },
       "openPlace": "Mekanı aç",
       "visitsTitle": "Ziyaretler"
     },
@@ -646,6 +642,65 @@
       "deleteCancel": "Vazgeç",
       "deleteFailed": "Yorum silinemedi",
       "deleted": "Yorum silindi"
+    },
+    "follow": {
+      "follow": "Takip et",
+      "followBack": "Sen de takip et",
+      "following": "Takip ediliyor",
+      "requested": "İstek gönderildi",
+      "followHint": "{{name}} kişisini takip et",
+      "followingHint": "{{name}} kişisini takibi bırakma seçeneğini açar",
+      "requestedHint": "{{name}} kişisine gönderdiğin isteği geri çekme seçeneğini açar",
+      "unfollowTitle": "{{name}} takipten çıkarılsın mı?",
+      "unfollowBody": "Check-in'leri akışından kalkar. İstediğin zaman yeniden takip edebilirsin.",
+      "unfollowConfirm": "Takibi bırak",
+      "keep": "Şimdi değil",
+      "cancelTitle": "İstek geri çekilsin mi?",
+      "cancelBody": "{{name}} takip isteğini artık görmeyecek.",
+      "cancelConfirm": "İsteği geri çek"
+    },
+    "profile": {
+      "followsYou": "Seni takip ediyor",
+      "requestedYou": "{{name}} seni takip etmek istiyor",
+      "privateTitle": "Bu hesap gizli",
+      "privateBody": "{{name}} kişisinin check-in'lerini, haritasını ve rozetlerini görmek için takip et.",
+      "privateRequestedBody": "İsteğin {{name}} kişisinin yanıtını bekliyor.",
+      "goneTitle": "Bu profil kullanılamıyor",
+      "goneBody": "Hesap kaldırılmış olabilir ya da göremiyorsun.",
+      "goneAction": "Geri dön"
+    },
+    "people": {
+      "loading": "Kişiler yükleniyor",
+      "more": "Daha fazla göster",
+      "moreErrorTitle": "Diğer kişiler yüklenemedi",
+      "hiddenTitle": "Bu liste gizli",
+      "hiddenBody": "Listedekileri görmek için bu hesabı takip et.",
+      "followers": {
+        "emptyTitle": "Henüz takipçi yok",
+        "emptyBody": "Biri bu hesabı takip edince burada görünür."
+      },
+      "following": {
+        "emptyTitle": "Henüz kimseyi takip etmiyor",
+        "emptyBody": "Bu hesabın takip ettiği kişiler burada görünür."
+      },
+      "removeLabel": "{{name}} kişisini takipçilerinden çıkar",
+      "removeTitle": "{{name}} çıkarılsın mı?",
+      "removeBody": "Seni takip etmeyi bırakır ve haberi olmaz. Yeniden takip isteği gönderebilir.",
+      "removeConfirm": "Çıkar",
+      "removed": "{{name}} takipçilerinden çıkarıldı"
+    },
+    "requests": {
+      "loading": "Takip istekleri yükleniyor",
+      "more": "Daha fazla göster",
+      "moreErrorTitle": "Diğer istekler yüklenemedi",
+      "emptyTitle": "Takip isteği yok",
+      "emptyBody": "Biri seni takip etmek isteyince istek burada bekler.",
+      "accept": "Kabul et",
+      "reject": "Reddet",
+      "acceptHint": "{{name}} seni takip edebilsin",
+      "rejectHint": "{{name}} kişisinin isteğini reddet",
+      "accepted": "{{name}} artık seni takip ediyor",
+      "waiting": "{{count}} bekliyor"
     }
   },
   "challenges": {
@@ -853,7 +908,8 @@
       "places": "Gezilen yer",
       "points": "Puan",
       "checkIns": "Check-in",
-      "badges": "Rozet"
+      "badges": "Rozet",
+      "openList": "Listeyi açar"
     },
     "platforms": {
       "INSTAGRAM": "Instagram",
@@ -875,7 +931,9 @@
       "hometownEmpty": "Henüz bir memleket seçmedin.",
       "mapEmpty": "Gezdiğin yerler haritanda işaretlenecek.",
       "achievements": "Özel başarılar",
-      "achievementsEmpty": "Açtığın nadir başarılar burada gösterilecek."
+      "achievementsEmpty": "Açtığın nadir başarılar burada gösterilecek.",
+      "badgesEmptyOther": "Henüz rozet yok.",
+      "mapEmptyOther": "Gösterilecek gezilen yer yok."
     },
     "photos": {
       "library": "Kütüphaneden seç",

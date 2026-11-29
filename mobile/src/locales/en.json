@@ -139,27 +139,11 @@
       "title": "Search results",
       "body": "Matching people, places and cities will appear here."
     },
-    "user": {
-      "title": "Profile",
-      "body": "This traveler's profile and check-ins will appear here."
-    },
     "editProfile": {
       "title": "Edit profile"
     },
     "hometown": {
       "title": "Hometown"
-    },
-    "followers": {
-      "title": "Followers",
-      "body": "People who follow this traveler will appear here."
-    },
-    "following": {
-      "title": "Following",
-      "body": "People this traveler follows will appear here."
-    },
-    "followRequests": {
-      "title": "Follow requests",
-      "body": "Requests to follow your private account will appear here."
     },
     "visitMap": {
       "title": "Visit map",
@@ -254,9 +238,18 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "counts": {
-      "places": { "one": "{{count}} place", "other": "{{count}} places" },
-      "cities": { "one": "{{count}} city", "other": "{{count}} cities" },
-      "countries": { "one": "{{count}} country", "other": "{{count}} countries" },
+      "places": {
+        "one": "{{count}} place",
+        "other": "{{count}} places"
+      },
+      "cities": {
+        "one": "{{count}} city",
+        "other": "{{count}} cities"
+      },
+      "countries": {
+        "one": "{{count}} country",
+        "other": "{{count}} countries"
+      },
       "line": "{{places}}, {{cities}}, {{countries}}"
     },
     "preview": {
@@ -285,7 +278,10 @@
       "action": "Check in"
     },
     "sheet": {
-      "visits": { "one": "{{count}} visit", "other": "{{count}} visits" },
+      "visits": {
+        "one": "{{count}} visit",
+        "other": "{{count}} visits"
+      },
       "openPlace": "Open place",
       "visitsTitle": "Visits"
     },
@@ -646,6 +642,65 @@
       "deleteCancel": "Keep it",
       "deleteFailed": "The comment could not be deleted",
       "deleted": "Comment deleted"
+    },
+    "follow": {
+      "follow": "Follow",
+      "followBack": "Follow back",
+      "following": "Following",
+      "requested": "Request sent",
+      "followHint": "Follow {{name}}",
+      "followingHint": "Opens the option to unfollow {{name}}",
+      "requestedHint": "Opens the option to cancel your request to {{name}}",
+      "unfollowTitle": "Unfollow {{name}}?",
+      "unfollowBody": "Their check-ins will leave your feed. You can follow again later.",
+      "unfollowConfirm": "Unfollow",
+      "keep": "Not now",
+      "cancelTitle": "Cancel your request?",
+      "cancelBody": "{{name}} will no longer see your follow request.",
+      "cancelConfirm": "Cancel request"
+    },
+    "profile": {
+      "followsYou": "Follows you",
+      "requestedYou": "{{name}} wants to follow you",
+      "privateTitle": "This account is private",
+      "privateBody": "Follow {{name}} to see their check-ins, map and badges.",
+      "privateRequestedBody": "Your request is waiting for {{name}} to answer.",
+      "goneTitle": "This profile is not available",
+      "goneBody": "The account may have been removed, or you cannot see it.",
+      "goneAction": "Go back"
+    },
+    "people": {
+      "loading": "Loading people",
+      "more": "Show more",
+      "moreErrorTitle": "More people could not be loaded",
+      "hiddenTitle": "This list is private",
+      "hiddenBody": "Follow this account to see who is on the list.",
+      "followers": {
+        "emptyTitle": "No followers yet",
+        "emptyBody": "When someone follows this account, they will show up here."
+      },
+      "following": {
+        "emptyTitle": "Not following anyone yet",
+        "emptyBody": "The people this account follows will show up here."
+      },
+      "removeLabel": "Remove {{name}} from your followers",
+      "removeTitle": "Remove {{name}}?",
+      "removeBody": "They will stop following you and will not be told. They can ask to follow again.",
+      "removeConfirm": "Remove",
+      "removed": "{{name}} was removed from your followers"
+    },
+    "requests": {
+      "loading": "Loading follow requests",
+      "more": "Show more",
+      "moreErrorTitle": "More requests could not be loaded",
+      "emptyTitle": "No follow requests",
+      "emptyBody": "When someone asks to follow you, the request will wait here.",
+      "accept": "Accept",
+      "reject": "Reject",
+      "acceptHint": "Let {{name}} follow you",
+      "rejectHint": "Decline the request of {{name}}",
+      "accepted": "{{name}} now follows you",
+      "waiting": "{{count}} waiting"
     }
   },
   "challenges": {
@@ -853,7 +908,8 @@
       "places": "Places visited",
       "points": "Points",
       "checkIns": "Check-ins",
-      "badges": "Badges"
+      "badges": "Badges",
+      "openList": "Opens the list"
     },
     "platforms": {
       "INSTAGRAM": "Instagram",
@@ -875,7 +931,9 @@
       "hometownEmpty": "You have not chosen a hometown yet.",
       "mapEmpty": "The places you visit will be pinned on your map.",
       "achievements": "Special achievements",
-      "achievementsEmpty": "Rare achievements you unlock will be shown here."
+      "achievementsEmpty": "Rare achievements you unlock will be shown here.",
+      "badgesEmptyOther": "No badges yet.",
+      "mapEmptyOther": "No visited places to show yet."
     },
     "photos": {
       "library": "Choose from library",

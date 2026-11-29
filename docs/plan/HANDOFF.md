@@ -176,6 +176,14 @@ the list above.)*
 - [ ] Comment composer with the keyboard on the detail: field and Post button stay visible, the counter turns to the danger color at the limit; pending-row and failure-return visuals, the "Post in N s" countdown, the delete dialog with its toast (stacking on Android).
 - [ ] Contrast of the accent heart and the secondary counts on the card surface in sunlight; larger font scales on the footer, comment rows and likers rows; empty states and the two-button discover state on small screens.
 
+**P4-07 — Other users' profiles and follow flows** (needs the backend from P4-02)
+- [ ] Follow button and the Remove icon in one row at 320 pt and large font scales: names truncate cleanly, targets stay at least 44 pt; Accept and Reject side by side in both languages (Turkish labels are longer).
+- [ ] `StatTile` as a button in the profile header: press feedback and screen readers reading "Followers: 12, button" with the hint.
+- [ ] Unfollow, cancel-request and remove-follower dialogs: focus order and the busy state of the follow button during a real request.
+- [ ] Native header on `/user/[id]`: the `@username` title and the more-menu button on iOS and Android; the own id from a followers list or a notification redirects to the profile tab.
+- [ ] Hardware back from the requests screen after answering, and the request badge on the own profile after returning.
+- [ ] The private-account notice, the "not available" state and another user's Overview.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

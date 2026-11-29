@@ -12,8 +12,10 @@ export type UserRowData = UserRowFieldsFragment;
 export type UserRowProps = {
   user: UserRowData;
   onPress: () => void;
-  /** Replaces the forward chevron (a follow button, later). */
+  /** Replaces the forward chevron (a follow button, a remove action). */
   trailing?: ReactNode;
+  /** Full-width content under the row (the accept and reject buttons of a request). */
+  footer?: ReactNode;
   testID?: string;
 };
 
@@ -23,12 +25,12 @@ export function userName(user: Pick<UserRowData, 'firstName' | 'lastName'>): str
 }
 
 /** A person as a card row: avatar, full name, `@username`, and a way into their profile. */
-export function UserRow({ user, onPress, trailing, testID }: UserRowProps) {
+export function UserRow({ user, onPress, trailing, footer, testID }: UserRowProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const name = userName(user);
   return (
-    <Card testID={testID} padding="md">
+    <Card testID={testID} padding="md" style={{ gap: spacing.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <Touchable
           testID={testID ? `${testID}-open` : undefined}
@@ -50,6 +52,7 @@ export function UserRow({ user, onPress, trailing, testID }: UserRowProps) {
         </Touchable>
         {trailing}
       </View>
+      {footer}
     </Card>
   );
 }

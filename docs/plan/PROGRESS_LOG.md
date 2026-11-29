@@ -301,3 +301,12 @@
 - Decisions: D-065 · Human to-do: none
 - Device QA: 6 items added to HANDOFF §4 (like feedback, rapid taps, feed scrolling and refresh, accessibility of the footer, composer and dialogs, contrast and font scales).
 - Follow-ups: STATE rows P4-07 (`UserRowFields`, `trailing` slot), P4-08 (search target), P6-03 (unused placeholder copy).
+
+## 2026-11-29 15:27 — P4-07 — DONE
+- Owner: mobile-dev · Fix rounds: 0 · Review: none (the acceptance criterion "the client never infers visibility" was checked by the Coordinator: `isPrivate` is read only by the profile query selection and fixtures; the only id comparison redirects the own id)
+- Summary: Other user's profile (`/user/[userId]`) with the shared header, server-driven follow button (Follow, Follow back, Following with unfollow confirmation, Request sent with cancel confirmation), a "Follows you" tag, inline accept and reject for their pending request, Overview with the read-only map preview, the Check-ins journal, a designed private notice and a "not available" state; followers and following lists with follow buttons and "Remove" on the own followers list; the incoming follow requests screen with accept and reject and a badge on the own profile; cache updates only from the mutation payloads; relationship changes drop the user's cached journal, map and lists.
+- Key paths: `mobile/src/features/profile/user-profile-screen.tsx`, `mobile/src/features/social/{follow-button,request-actions,follow-cache,follow-operations,use-follow-actions,use-follow-requests,use-people,people-list-screen,follow-requests-screen}.ts(x)`, `mobile/src/ui/components/stat-tile.tsx`, DESIGN_SYSTEM §9.4, §9.6, §10.2, §10.8
+- Verification (Coordinator run): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (85 suites, 1157 tests; codegen OK; i18n 733 keys each; expo-doctor 20/20). Committed alone with a path-limited add while P4-02 is in its second fix round; the generated code does not depend on P4-02's uncommitted `unblockUser` description edit (the generated files never mention `unblock`).
+- Decisions: D-067 · Human to-do: none
+- Device QA: 6 items added to HANDOFF §4 (row layouts at small widths and large fonts, stat tiles as buttons, dialogs and busy state, header and own-id redirect, back from requests, private and not-available states).
+- Follow-ups: STATE rows P4-10 (Report and Block dialogs behind the existing menu), P5-09 (other-user statistics and badges).

@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, View } from 'react-native';
 
-import { Button, Chip, StatTile, Tag, Text, useTheme } from '@/ui';
+import { Chip, StatTile, Tag, Text, useTheme } from '@/ui';
 
 import { ProfileAvatar, ProfileCover } from './profile-images';
 import { socialPlatformIcons, type SocialPlatformCode } from './social-links';
@@ -23,11 +24,23 @@ export type ProfileHeaderUser = {
 };
 
 /**
- * Header of the own profile (PRF-1): cover, avatar that overlaps its lower edge, name, username,
- * bio, hometown chip, social links, the four counters and the Edit profile action. The hometown
- * is a plain text chip until the artwork arrives (P5-07).
+ * Header of a profile (PRF-1, OPR-1): cover, avatar that overlaps its lower edge, name, username,
+ * bio, hometown chip, social links, the four counters and a slot for the actions under them (Edit
+ * profile on the own profile, the follow controls on another one). The follower and following
+ * tiles open their lists when a handler is given. The hometown is a plain text chip until the
+ * artwork arrives (P5-07).
  */
-export function ProfileHeader({ user, onEdit }: { user: ProfileHeaderUser; onEdit: () => void }) {
+export function ProfileHeader({
+  user,
+  actions,
+  onOpenFollowers,
+  onOpenFollowing,
+}: {
+  user: ProfileHeaderUser;
+  actions?: ReactNode;
+  onOpenFollowers?: () => void;
+  onOpenFollowing?: () => void;
+}) {
   const { t } = useTranslation();
   const { spacing, sizes } = useTheme();
   const fullName = `${user.firstName} ${user.lastName}`.trim();
@@ -94,12 +107,16 @@ export function ProfileHeader({ user, onEdit }: { user: ProfileHeaderUser; onEdi
           style={{ flexGrow: 1, flexBasis: '45%' }}
           value={user.followersCount}
           label={t('profile.stats.followers')}
+          onPress={onOpenFollowers}
+          accessibilityHint={onOpenFollowers ? t('profile.stats.openList') : undefined}
         />
         <StatTile
           testID="stat-following"
           style={{ flexGrow: 1, flexBasis: '45%' }}
           value={user.followingCount}
           label={t('profile.stats.following')}
+          onPress={onOpenFollowing}
+          accessibilityHint={onOpenFollowing ? t('profile.stats.openList') : undefined}
         />
         <StatTile
           testID="stat-places"
@@ -115,14 +132,7 @@ export function ProfileHeader({ user, onEdit }: { user: ProfileHeaderUser; onEdi
         />
       </View>
 
-      <Button
-        testID="profile-edit"
-        label={t('shell.editProfile')}
-        icon="account-edit-outline"
-        variant="secondary"
-        fullWidth
-        onPress={onEdit}
-      />
+      {actions}
     </View>
   );
 }

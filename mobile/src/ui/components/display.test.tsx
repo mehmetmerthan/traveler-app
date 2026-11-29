@@ -180,6 +180,25 @@ describe('StatTile', () => {
   });
 });
 
+describe('StatTile as a button', () => {
+  it('is one control with the same label when it has an action', async () => {
+    const onPress = jest.fn();
+    await renderUi(
+      <StatTile
+        value={12}
+        label="Followers"
+        onPress={onPress}
+        accessibilityHint="Opens the list"
+      />,
+    );
+    const tile = screen.getByRole('button', { name: 'Followers: 12' });
+    expect(tile.props.accessibilityHint).toBe('Opens the list');
+    await fireEvent.press(tile);
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByLabelText('Followers: 12')).toHaveLength(1);
+  });
+});
+
 describe('Tag', () => {
   it.each([
     ['neutral', colors.sunken],

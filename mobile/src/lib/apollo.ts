@@ -28,9 +28,15 @@ type MergeOptions = {
   readField: (name: string, from: never) => unknown;
 };
 
-/** The id of the node of an edge, as the cache stores it. */
+/**
+ * The id of the node of an edge, as the cache stores it. A node without an id of its own (a follow
+ * request) is identified by the user it carries.
+ */
 function edgeNodeId(edge: unknown, options: MergeOptions): string | undefined {
-  const id = options.readField('id', options.readField('node', edge as never) as never);
+  const node = options.readField('node', edge as never) as never;
+  const id =
+    options.readField('id', node) ??
+    options.readField('id', options.readField('user', node) as never);
   return typeof id === 'string' ? id : undefined;
 }
 
@@ -104,6 +110,10 @@ export function createAppCache() {
           // Likers (most recent first) and comments (oldest first), one list per check-in.
           checkInLikers: cursorList(['checkInId']),
           comments: cursorList(['checkInId']),
+          // The people of a profile (one list per user) and the viewer's incoming follow requests.
+          followers: cursorList(['userId']),
+          following: cursorList(['userId']),
+          incomingFollowRequests: cursorList(false),
           // A check-in already loaded by a list answers `checkIn(id)` the same way, so opening it is
           // instant; fields the list did not select are fetched as usual.
           checkIn: {

@@ -35,7 +35,10 @@ export const UnlikeCheckInDocument = graphql(`
   }
 `);
 
-/** A person in a list (likers now; followers, following and search later). */
+/**
+ * A person in a list (likers, comments, followers, following). `viewerRelationship` and `followsViewer`
+ * are what the row's follow button needs; the server decides them (API_CONTRACT 7).
+ */
 export const UserRowFieldsFragment = graphql(`
   fragment UserRowFields on User {
     id
@@ -49,6 +52,8 @@ export const UserRowFieldsFragment = graphql(`
       width
       height
     }
+    viewerRelationship
+    followsViewer
   }
 `);
 

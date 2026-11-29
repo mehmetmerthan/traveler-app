@@ -213,3 +213,80 @@ describe('app cache: likers and comments', () => {
     expect(idsOf(cache, 'b')).toEqual(['u9']);
   });
 });
+
+describe('app cache: followers, following and follow requests', () => {
+  const people = parse(`
+    query P($userId: ID!, $after: String) {
+      followers(userId: $userId, after: $after) {
+        edges { cursor node { id } }
+        pageInfo { hasNextPage endCursor }
+      }
+    }`);
+  const requests = parse(`
+    query R($after: String) {
+      incomingFollowRequests(after: $after) {
+        edges { cursor node { createdAt user { id } } }
+        pageInfo { hasNextPage endCursor }
+      }
+    }`);
+  const user = (id: string) => ({ __typename: 'User', id });
+  const pageInfo = (next: string | null) => ({
+    __typename: 'PageInfo',
+    hasNextPage: next !== null,
+    endCursor: next,
+  });
+  const followers = (ids: string[], next: string | null) => ({
+    followers: {
+      __typename: 'UserConnection',
+      edges: ids.map((id) => ({ __typename: 'UserEdge', cursor: id, node: user(id) })),
+      pageInfo: pageInfo(next),
+    },
+  });
+  const read = (cache: ReturnType<typeof createAppCache>, userId: string) =>
+    (
+      cache.readQuery({ query: people, variables: { userId } }) as ReturnType<
+        typeof followers
+      > | null
+    )?.followers.edges.map((edge) => edge.node.id);
+
+  it('keeps one followers list per user and appends pages with a cursor', () => {
+    const cache = createAppCache();
+    cache.writeQuery({ query: people, variables: { userId: 'a' }, data: followers(['u2'], 'u2') });
+    cache.writeQuery({ query: people, variables: { userId: 'b' }, data: followers(['u9'], null) });
+    cache.writeQuery({
+      query: people,
+      variables: { userId: 'a', after: 'u2' },
+      data: followers(['u3', 'u2'], null),
+    });
+    expect(read(cache, 'a')).toEqual(['u2', 'u3']);
+    expect(read(cache, 'b')).toEqual(['u9']);
+  });
+
+  it('appends pages of incoming follow requests without repeating a person', () => {
+    const cache = createAppCache();
+    const edge = (id: string) => ({
+      __typename: 'FollowRequestEdge',
+      cursor: id,
+      node: { __typename: 'FollowRequest', createdAt: '2026-11-28T10:00:00Z', user: user(id) },
+    });
+    const page = (ids: string[], next: string | null) => ({
+      incomingFollowRequests: {
+        __typename: 'FollowRequestConnection',
+        edges: ids.map(edge),
+        pageInfo: pageInfo(next),
+      },
+    });
+    cache.writeQuery({ query: requests, variables: {}, data: page(['u2', 'u3'], 'u3') });
+    cache.writeQuery({
+      query: requests,
+      variables: { after: 'u3' },
+      data: page(['u3', 'u4'], null),
+    });
+    const result = cache.readQuery({ query: requests, variables: {} }) as ReturnType<typeof page>;
+    expect(result.incomingFollowRequests.edges.map((e) => e.node.user.id)).toEqual([
+      'u2',
+      'u3',
+      'u4',
+    ]);
+  });
+});
