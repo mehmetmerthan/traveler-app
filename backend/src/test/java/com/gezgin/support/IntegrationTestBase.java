@@ -92,6 +92,14 @@ public abstract class IntegrationTestBase {
         jdbc.update("DELETE FROM user_account");
         // Finalized months are not user data: a test that closes a month must not leak it into the next test.
         jdbc.update("DELETE FROM monthly_close");
+        // Badges: earned rows went with the accounts; a test may add its own definitions (code TEST_*) or deactivate seeded
+        // ones, so the catalog returns to its seeded state here.
+        jdbc.update("DELETE FROM badge WHERE code LIKE 'TEST\\_%'");
+        jdbc.update("UPDATE badge SET active = TRUE WHERE NOT active");
+        // A test may edit a point rule; the seeded amounts (V13, SEED_CATALOG section 2) are restored here.
+        jdbc.update("UPDATE point_rule SET amount = CASE code WHEN 'CHECKIN_BASE' THEN 10 WHEN 'FIRST_VISIT_PLACE' THEN 15"
+                + " WHEN 'CHECKIN_WITH_PHOTO' THEN 5 WHEN 'FIRST_VISIT_CITY' THEN 50 WHEN 'FIRST_VISIT_COUNTRY' THEN 100"
+                + " WHEN 'BADGE_STANDARD' THEN 50 WHEN 'BADGE_SPECIAL' THEN 100 END");
         // Places added by tests (visits went with the accounts); the seeded landmarks stay.
         jdbc.update("DELETE FROM place WHERE NOT (provider = 'SEED' AND external_id LIKE 'LM\\_%')");
     }

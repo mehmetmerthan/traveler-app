@@ -119,7 +119,7 @@ class NotificationsIT extends NotificationTestBase {
     @Test
     void thePhaseFiveTypesCanBeCreatedAndListedWithTheirReferences_BR15_1() {
         TestUser user = createSignedInUser();
-        UUID badge = UUID.randomUUID();
+        UUID badge = jdbc.queryForObject("SELECT id FROM badge WHERE code = 'ACH_FIRST_STEP'", UUID.class);
         UUID challenge = UUID.randomUUID();
 
         transaction.executeWithoutResult(status -> {

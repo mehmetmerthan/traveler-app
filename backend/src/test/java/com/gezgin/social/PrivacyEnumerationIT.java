@@ -136,8 +136,12 @@ class PrivacyEnumerationIT extends SocialTestBase {
                 "notification", "searchUsers")) {
             ROOTS.put("Query." + name, RootKind.PROBED_QUERY);
         }
-        // P5-01 stubs: each task of P5-02 to P5-06 moves its roots to OWN or to a probed kind, with the probe.
-        for (String name : List.of("badgeCollection", "badge", "challenges", "leaderboard", "userStatistics")) {
+        // P5-03: a user's badges are content of that user, probed below.
+        for (String name : List.of("badgeCollection", "badge")) {
+            ROOTS.put("Query." + name, RootKind.PROBED_QUERY);
+        }
+        // P5-01 stubs: each task of P5-04 to P5-06 moves its roots to OWN or to a probed kind, with the probe.
+        for (String name : List.of("challenges", "leaderboard", "userStatistics")) {
             ROOTS.put("Query." + name, RootKind.NOT_IMPLEMENTED);
         }
         // P5-02: the viewer's own ledger; there is no argument that names another user (GamificationContractIT checks it).
@@ -283,14 +287,17 @@ class PrivacyEnumerationIT extends SocialTestBase {
     }
 
     private record World(TestUser viewer, TestUser owner, UUID place, Posted post, String caption, String linkUrl,
-            TestUser friend, String avatarUrl, UUID commentId, String commentBody, UUID notificationId) {
+            TestUser friend, String avatarUrl, UUID commentId, String commentBody, UUID notificationId, UUID badgeId) {
 
         /** Everything that identifies the owner's content; none of it may appear in an answer to the viewer. */
         List<String> markers() {
             return List.of(post.checkInId().toString(), caption, post.photoUrl(), place.toString(), linkUrl,
-                    friend.id().toString(), commentId.toString(), commentBody);
+                    friend.id().toString(), commentId.toString(), commentBody, EARNED_STAMP);
         }
     }
+
+    /** The moment the owner earned a badge in every world: it appears in no answer to a viewer who may not see it. */
+    static final String EARNED_STAMP = "2025-02-03T04:05:06";
 
     private World world(Scenario scenario) {
         TestUser owner = createSignedInUser();
@@ -320,10 +327,14 @@ class PrivacyEnumerationIT extends SocialTestBase {
             case OWNER_BLOCKED_VIEWER -> arrangeBlock(owner, viewer);
             case OWNER_SUSPENDED -> suspend(owner);
         }
+        UUID badgeId = jdbc.queryForObject("SELECT id FROM badge WHERE code = 'CITY_ISTANBUL'", UUID.class);
+        jdbc.update("INSERT INTO earned_badge (id, user_id, badge_id, earned_at) VALUES (?, ?, ?, '2025-02-03T04:05:06.789Z')"
+                + " ON CONFLICT ON CONSTRAINT uq_earned_badge DO UPDATE SET earned_at = EXCLUDED.earned_at",
+                UUID.randomUUID(), owner.id(), badgeId);
         UUID notificationId = UUID.randomUUID();
         jdbc.update("INSERT INTO notification (id, recipient_id, type, actor_id, created_at) VALUES (?, ?, 'NEW_FOLLOWER', ?, now())",
                 notificationId, viewer.id(), owner.id());
-        return new World(viewer, owner, place, post, caption, link, friend, avatar, commentId, commentBody, notificationId);
+        return new World(viewer, owner, place, post, caption, link, friend, avatar, commentId, commentBody, notificationId, badgeId);
     }
 
     /** One attack: the document the viewer sends, and what an answer may contain. */
@@ -391,6 +402,11 @@ class PrivacyEnumerationIT extends SocialTestBase {
                 .formatted(w.owner().id().toString().replace("-", "").substring(0, 12), USER_ALL), false));
         PROBES.put("Mutation.reportContent", new Probe(w -> ("mutation { reportContent(input: { targetType: CHECKIN,"
                 + " targetId: \"%s\", reason: SPAM }) { reportId status alreadyReported } }").formatted(w.post().checkInId()), true));
+        PROBES.put("Query.badgeCollection", new Probe(w -> ("{ badgeCollection(userId: \"%s\") { badges { badge { code } isEarned earnedAt"
+                + " progress { current target } } earnedCount totalCount isContentHidden monthlyBadges { month earnedAt }"
+                + " hometown { code } } }").formatted(w.owner().id()), true));
+        PROBES.put("Query.badge", new Probe(w -> ("{ badge(id: \"%s\", userId: \"%s\") { badge { code } isEarned earnedAt"
+                + " progress { current target } isContentHidden } }").formatted(w.badgeId(), w.owner().id()), true));
         PROBES.put("Mutation.deleteCheckIn", new Probe(w -> ("mutation { deleteCheckIn(input: { checkInId: \"%s\" })"
                 + " { success } }").formatted(w.post().checkInId()), true));
     }
@@ -417,6 +433,8 @@ class PrivacyEnumerationIT extends SocialTestBase {
             assertThat(response.body()).as("%s as %s must not contain %s", root, scenario, marker).doesNotContain(marker);
         }
         assertThat(response.body()).doesNotContain("hijack");
+        // A hidden or absent owner never shows an earned badge (BR-12.7: badges and badge progress are content).
+        assertThat(response.body()).doesNotContain("\"isEarned\":true");
         // No report was filed by the attempt (the check-in is not visible to the viewer in any scenario).
         assertThat(count("SELECT count(*) FROM report")).isZero();
         // No like of the viewer, no new comment, the arranged comment untouched, the counters as arranged.
@@ -448,6 +466,16 @@ class PrivacyEnumerationIT extends SocialTestBase {
             if (root.equals("Query.userCheckIns") || root.equals("Query.placeCheckIns")) {
                 assertThat((List<?>) response.path("$.data.%s.edges".formatted(root.substring("Query.".length()))))
                         .isEmpty();
+            }
+            if (root.equals("Query.badgeCollection")) {
+                assertThat((Boolean) response.path("$.data.badgeCollection.isContentHidden")).isTrue();
+                assertThat((List<?>) response.path("$.data.badgeCollection.badges")).isEmpty();
+                assertThat((List<?>) response.path("$.data.badgeCollection.monthlyBadges")).isEmpty();
+            }
+            if (root.equals("Query.badge")) {
+                assertThat((Boolean) response.path("$.data.badge.isContentHidden")).isTrue();
+                assertThat((Boolean) response.path("$.data.badge.isEarned")).isFalse();
+                assertThat((Object) response.path("$.data.badge.progress")).isNull();
             }
             if (root.equals("Query.visitedPlaces")) {
                 assertThat((List<?>) response.path("$.data.visitedPlaces")).isEmpty();
@@ -518,8 +546,6 @@ class PrivacyEnumerationIT extends SocialTestBase {
         String id = UUID.randomUUID().toString();
         // The Phase 5 contract stubs (P5-01); a task that implements one removes its document and classifies its root.
         Map<String, String> documents = new LinkedHashMap<>();
-        documents.put("Query.badgeCollection", "{ badgeCollection(userId: \"" + id + "\") { earnedCount } }");
-        documents.put("Query.badge", "{ badge(id: \"" + id + "\") { isEarned } }");
         documents.put("Query.challenges", "{ challenges(section: ACTIVE) { pageInfo { hasNextPage } } }");
         documents.put("Query.leaderboard",
                 "{ leaderboard(audience: GLOBAL, period: ALL_TIME) { viewer { isRanked } } }");

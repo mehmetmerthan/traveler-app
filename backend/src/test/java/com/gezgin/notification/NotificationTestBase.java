@@ -34,6 +34,8 @@ abstract class NotificationTestBase extends MediaTestBase {
 
     @BeforeEach
     void resetPushAndLimits() {
+        // These suites are about notifications of social events; badges (and their notifications) have their own (BadgesIT).
+        jdbc.update("UPDATE badge SET active = FALSE");
         pushes.reset();
         settings.set(Settings.CHECKIN_MAX_PER_HOUR, 1000, null);
         settings.set(Settings.CHECKIN_MAX_PER_DAY, 1000, null);

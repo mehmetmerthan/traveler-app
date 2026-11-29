@@ -3,6 +3,7 @@ package com.gezgin.place;
 import com.gezgin.common.settings.RuntimeSettings;
 import com.gezgin.common.settings.Settings;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,11 +37,13 @@ public class PlaceDirectory {
     private final PlaceRepository repository;
     private final RuntimeSettings settings;
     private final PlaceService service;
+    private final ExploreService explore;
 
-    PlaceDirectory(PlaceRepository repository, RuntimeSettings settings, PlaceService service) {
+    PlaceDirectory(PlaceRepository repository, RuntimeSettings settings, PlaceService service, ExploreService explore) {
         this.repository = repository;
         this.settings = settings;
         this.service = service;
+        this.explore = explore;
     }
 
     /**
@@ -56,6 +59,21 @@ public class PlaceDirectory {
         Map<UUID, String> names = new java.util.HashMap<>();
         repository.findAll(placeIds).forEach(row -> names.put(row.id(), row.name()));
         return names;
+    }
+
+    /** The place categories with names in the request language (for the condition of a category badge). */
+    public List<PlaceViews.CategoryView> categories() {
+        return service.categories();
+    }
+
+    /** The id of the seeded landmark place with this code (provider SEED, external id = landmark code), if it exists. */
+    public Optional<UUID> seedPlaceId(String landmarkCode) {
+        return repository.findByReference("SEED", landmarkCode).map(PlaceRow::id);
+    }
+
+    /** The city with this key (a plate code in Turkey), as the city page shows it, or empty when there is none. */
+    public Optional<ExploreViews.CityView> city(String code) {
+        return code == null || code.isBlank() ? Optional.empty() : explore.findCity(code.strip());
     }
 
     /** The place, or empty when no place has this id (callers answer PLACE_NOT_FOUND). */

@@ -52,12 +52,6 @@ class ExploreController {
         return explore.city(code);
     }
 
-    /** {@code City.badge}: null until the badge catalog exists (Phase 5, BR-7). */
-    @SchemaMapping(typeName = "City", field = "badge")
-    Object badge(CityView city) {
-        return null;
-    }
-
     @SchemaMapping(typeName = "City", field = "placeGroups")
     List<CityPlaceGroupInfoView> placeGroups(CityView city) {
         return explore.groups(city);

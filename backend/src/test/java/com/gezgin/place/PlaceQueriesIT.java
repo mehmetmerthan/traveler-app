@@ -71,7 +71,10 @@ class PlaceQueriesIT extends PlaceTestBase {
         assertThat(response.<String>path("$.data.nearbyPlaces[0].place.countryCode")).isEqualTo("TR");
         assertThat(response.<Boolean>path("$.data.nearbyPlaces[0].place.grantsBadge")).isTrue();
         assertThat(response.<Integer>path("$.data.nearbyPlaces[0].place.viewerVisitCount")).isZero();
-        assertThat(response.<List<?>>path("$.data.nearbyPlaces[0].place.obtainableBadges")).isEmpty();
+        // P5-03: the badges obtainable at a landmark are its zone badge and the city badge (BR-7.8).
+        assertThat(response.<List<String>>path("$.data.nearbyPlaces[0].place.obtainableBadges[*].id")).contains(
+                jdbc.queryForObject("SELECT id::text FROM badge WHERE code = 'LM_SULTANAHMET'", String.class),
+                jdbc.queryForObject("SELECT id::text FROM badge WHERE code = 'CITY_ISTANBUL'", String.class));
         assertThat(response.<String>path("$.data.nearbyPlaces[0].place.id"))
                 .isEqualTo(seededPlaceId("LM_SULTANAHMET").toString());
     }

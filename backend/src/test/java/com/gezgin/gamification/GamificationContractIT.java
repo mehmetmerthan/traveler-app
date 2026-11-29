@@ -27,7 +27,7 @@ import org.springframework.graphql.execution.GraphQlSource;
 
 /**
  * The Phase 5 contract (API_CONTRACT section 10, "Gamification"): every new operation needs a token and answers
- * NOT_IMPLEMENTED to a signed-in caller until P5-02 to P5-06 make it real, and its document, which selects every field of
+ * NOT_IMPLEMENTED to a signed-in caller until P5-02 to P5-06 make it real (P5-02 and P5-03 did), and its document, which selects every field of
  * its payload, is valid against the schema. The P3-01 gamification types only grew (D-056).
  */
 class GamificationContractIT extends IntegrationTestBase {
@@ -66,17 +66,6 @@ class GamificationContractIT extends IntegrationTestBase {
     /** One document per operation, selecting every field of what it returns. */
     static Stream<Arguments> operations() {
         return Stream.of(
-                Arguments.of("badgeCollection", """
-                        { badgeCollection(userId: "%s") { badges { %s } earnedCount totalCount
-                          hometown { code name artworkKey } monthlyBadges { %s } isContentHidden } }"""
-                        .formatted(ID, USER_BADGE, USER_BADGE)),
-                Arguments.of("badge", """
-                        { badge(id: "%s", userId: "%s", month: "2026-10") { badge { %s } isEarned earnedAt month
-                          progress { current target }
-                          condition { rule target fromHour toHour categories { code name iconKey } text }
-                          relatedPlace { %s } relatedCity { %s } isContentHidden } }"""
-                        .formatted(ID, ID, BADGE, PLACE, CITY)),
-                Arguments.of("badge for the viewer", "{ badge(id: \"%s\") { isEarned } }".formatted(ID)),
                 Arguments.of("challenges", """
                         { challenges(section: PAST, first: 10, after: "x") { edges { cursor node { %s } } %s } }"""
                         .formatted(CHALLENGE, PAGE_INFO)),
@@ -136,6 +125,30 @@ class GamificationContractIT extends IntegrationTestBase {
 
         assertThat(response.status()).isEqualTo(200);
         assertThat(response.value("$.errors")).as(response.body()).isNull();
+    }
+
+    /** P5-03: the two badge operations are real; their documents select every field and answer a signed-in viewer. */
+    @Test
+    void theBadgeOperationsAreRealAndTheirDocumentsSelectEveryField() {
+        TestUser user = createSignedInUser();
+        String badgeId = jdbc.queryForObject("SELECT id::text FROM badge WHERE code = 'LM_GALATA'", String.class);
+
+        GraphQlResponse collection = graphql("""
+                { badgeCollection(userId: "%s") { badges { %s } earnedCount totalCount
+                  hometown { code name artworkKey } monthlyBadges { %s } isContentHidden } }"""
+                .formatted(user.id(), USER_BADGE, USER_BADGE), user.accessToken());
+        GraphQlResponse detail = graphql("""
+                { badge(id: "%s", userId: "%s", month: "2026-10") { badge { %s } isEarned earnedAt month
+                  progress { current target }
+                  condition { rule target fromHour toHour categories { code name iconKey } text }
+                  relatedPlace { %s } relatedCity { %s } isContentHidden } }"""
+                .formatted(badgeId, user.id(), BADGE, PLACE, CITY), user.accessToken());
+        GraphQlResponse own = graphql("{ badge(id: \"%s\") { isEarned } }".formatted(badgeId), user.accessToken());
+
+        assertThat(collection.value("$.errors")).as(collection.body()).isNull();
+        assertThat(detail.value("$.errors")).as(detail.body()).isNull();
+        assertThat(own.value("$.errors")).as(own.body()).isNull();
+        assertThat(graphql("{ badge(id: \"%s\") { isEarned } }".formatted(badgeId)).errorCode()).isEqualTo("UNAUTHENTICATED");
     }
 
     @Test

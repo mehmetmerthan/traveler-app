@@ -20,6 +20,12 @@ import org.junit.jupiter.api.Test;
  */
 class CheckInCreateIT extends CheckInTestBase {
 
+    /** This class is about the check-in pipeline and its points lines; the badge engine has its own suite (BadgesIT). */
+    @org.junit.jupiter.api.BeforeEach
+    void withoutBadges() {
+        jdbc.update("UPDATE badge SET active = FALSE");
+    }
+
     private static String code(GraphQlResponse response) {
         return response.errorCodeOrNull();
     }

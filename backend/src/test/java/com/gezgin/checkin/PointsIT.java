@@ -49,6 +49,8 @@ class PointsIT extends CheckInTestBase {
 
     @BeforeEach
     void relaxRateLimits() {
+        // The points engine is tested alone; the points of badges are the badge engine's (BadgesIT).
+        jdbc.update("UPDATE badge SET active = FALSE");
         settings.set(Settings.CHECKIN_MAX_PER_HOUR, 100, null);
         settings.set(Settings.CHECKIN_MAX_PER_DAY, 100, null);
     }

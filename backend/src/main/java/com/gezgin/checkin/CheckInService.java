@@ -151,7 +151,7 @@ class CheckInService {
         UUID checkInId = UUID.randomUUID();
         repository.insert(new NewCheckIn(checkInId, viewerId, place.id(), valid.caption(), requestId,
                 position.latitude(), position.longitude(), position.accuracyMeters(), mocked,
-                (int) Math.ceil(distance), reason == null, reason, flag, now));
+                (int) Math.ceil(distance), reason == null, reason, flag, valid.mediaIds().size(), now));
         attachPhotos(viewerId, checkInId, valid.mediaIds(), List.of());
 
         // BR-5 step 2: the visit; step 3: the counters.

@@ -91,12 +91,6 @@ class NotificationController {
         return new SuccessPayload(true);
     }
 
-    /** {@code Notification.badge}: null until Phase 5 (BADGE_EARNED, MONTHLY_CHAMPION). */
-    @SchemaMapping(typeName = "Notification", field = "badge")
-    Object badge(NotificationView notification) {
-        return null;
-    }
-
     /** {@code Notification.challenge}: null until Phase 5 (CHALLENGE_COMPLETED). */
     @SchemaMapping(typeName = "Notification", field = "challenge")
     Object challenge(NotificationView notification) {

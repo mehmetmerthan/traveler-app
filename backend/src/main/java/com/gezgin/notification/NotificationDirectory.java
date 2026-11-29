@@ -5,6 +5,8 @@ import java.time.Clock;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -16,6 +18,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  */
 @Component
 public class NotificationDirectory {
+
+    private static final Logger LOG = LoggerFactory.getLogger(NotificationDirectory.class);
 
     /**
      * A notification to create. Set the references that belong to the type (API_CONTRACT section 10, table of the eight
@@ -78,6 +82,28 @@ public class NotificationDirectory {
                 n.badgeId(), n.challengeId(), n.month(), clock.instant().truncatedTo(ChronoUnit.MICROS), null));
         push.afterCommit(id);
         return Optional.of(id);
+    }
+
+    /**
+     * Like {@link #create}, but a failure is undone and logged instead of reaching the caller: the notification is a side
+     * effect of the badge, challenge or monthly close that calls it, and none of those may fail or roll back because of it
+     * (D-071, BR-15.6). The work runs between a savepoint and its release, so only the notification is undone. A programming
+     * error in the references is still an {@link IllegalArgumentException}.
+     *
+     * @return the id, or empty when nothing was created or the notification failed
+     */
+    public Optional<UUID> createSafely(NewNotification n) {
+        validate(n);
+        repository.savepoint();
+        try {
+            Optional<UUID> created = create(n);
+            repository.releaseSavepoint();
+            return created;
+        } catch (RuntimeException e) {
+            repository.rollbackToSavepoint();
+            LOG.warn("Notification {} failed ({})", n.type(), e.getClass().getSimpleName());
+            return Optional.empty();
+        }
     }
 
     private static void validate(NewNotification n) {

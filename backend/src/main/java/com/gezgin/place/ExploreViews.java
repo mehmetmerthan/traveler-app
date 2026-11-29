@@ -34,7 +34,7 @@ public final class ExploreViews {
 
     /**
      * {@code City}. {@code badge}, {@code placeGroups} and {@code places} are resolved by {@link ExploreController}
-     * (the badge by Phase 5).
+     * (the badge by the gamification module).
      */
     public record CityView(String code, String name, String provinceCode, String countryCode, int placesCount) {}
 

@@ -168,7 +168,7 @@ Push delivery and other slow work happens after commit and never rolls the check
   - `NIGHT_CHECKINS(n, fromHour, toHour)`, `PHOTO_CHECKINS(n)`.
   - `CATEGORY_DISTINCT_PLACES(categories, n)`.
   - `MONTHLY_RANK(rank)` — granted only by the monthly close job (BR-11).
-- **BR-7.4** Landmark and city rules need a *valid* check-in. Count-based rules count *scoring-eligible* check-ins only.
+- **BR-7.4** Landmark and city rules need a *valid* check-in that carries no moderation flag (not `MOCKED_LOCATION` or `IMPLAUSIBLE_TRAVEL`; a same-place cooldown is fine), and a flagged check-in earns them neither then nor later. Count-based rules count *scoring-eligible* check-ins only. (Clarified in P5-03, D-080.)
 - **BR-7.5 Once only.** `(user, badge)` is unique. Monthly winner badges are unique per `(user, badge, month)`.
 - **BR-7.6 Progress.** For every count-based badge the API returns `current` and `target` so the
   collection screen can show progress (BDG-8). Landmark and city badges report 0/1 or 1/1.

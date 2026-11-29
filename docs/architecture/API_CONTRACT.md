@@ -336,7 +336,7 @@ UUID is `VALIDATION_FAILED` (rule `Format`). Every operation of this section is 
 | `searchPlaces` (query) *(implemented)* | | | Unchanged (see "Places and check-ins"). |
 | `exploreSections(position?)` (query) *(implemented)* | `position?` | `[ExploreSection!]!` | BR-19.4. With a position `NEARBY`, `POPULAR`, `BADGE_PLACES`; without one `NEARBY` is absent and `distanceMeters` is null. Each section has a server-sized preview (`places`) and `hasMore`. `VALIDATION_FAILED` (position out of range) |
 | `exploreSection(kind, position?, first, after)` (query) *(implemented)* | | `ExplorePlaceConnection` | The full list of one section, same order as its preview. `NEARBY` without a position is `VALIDATION_FAILED` (field `position`, rule `Required`). |
-| `city(code)` (query) *(implemented)* | plate code or `<country>:<area>` | `City!` | BR-19.5. `badge` is null until Phase 5. `placeGroups` (LANDMARKS, HISTORIC_TOURIST, OTHER, with counts) and `places(group, first, after)` (a `PlaceConnection`). `VALIDATION_FAILED`, `NOT_FOUND` (unknown city) |
+| `city(code)` (query) *(implemented)* | plate code or `<country>:<area>` | `City!` | BR-19.5. `badge` is the city badge of the catalog (P5-03; null for a city without one). `placeGroups` (LANDMARKS, HISTORIC_TOURIST, OTHER, with counts) and `places(group, first, after)` (a `PlaceConnection`). `VALIDATION_FAILED`, `NOT_FOUND` (unknown city) |
 
 *Notifications and push (P4-04, implemented).*
 
@@ -377,7 +377,7 @@ the type are null. `target` tells the client which screen to open.
 | `FOLLOW_REQUEST_ACCEPTED` | `USER` | `actor` (who accepted) | the actor's profile |
 | `CHECKIN_LIKED` | `CHECKIN` | `actor`, `checkIn` | the check-in |
 | `CHECKIN_COMMENTED` | `CHECKIN` | `actor`, `checkIn`, `comment` | the check-in, at the comment |
-| `BADGE_EARNED` | `BADGE` | `badge` | the badge (filled by Phase 5) |
+| `BADGE_EARNED` | `BADGE` | `badge` | the badge (filled since P5-03) |
 | `CHALLENGE_COMPLETED` | `CHALLENGE` | `challenge` | the challenge (filled by Phase 5) |
 | `MONTHLY_CHAMPION` | `LEADERBOARD` | `month` (`YYYY-MM`), `badge` when it exists | that month's leaderboard (Phase 5) |
 
@@ -387,12 +387,12 @@ Push messages carry `data: { notificationId, type }`; tapping one reads `notific
 `badge.graphqls`, `challenge.graphqls`, `leaderboard.graphqls`, `statistics.graphqls`, `points.graphqls`. Every operation is a query,
 authenticated, and answers `NOT_IMPLEMENTED` until its task makes it real (it is then marked *(implemented)*). There is no mutation:
 rewards are granted by the check-in, the challenge and monthly-close jobs, never by a client call (BR-4.9). No error code was added.
-The fields of `CheckInResult` exist since P3-01; P5-02 to P5-04 fill them (decision D-060: through `CheckInAwards`). `points` is filled since P5-02 (the five BR-4.4 lines, one per reason in the order of `PointReason`, and their total; replays show the stored lines); `newBadges`, `completedChallenges` and `challengeProgress` follow in P5-03 and P5-04.
+The fields of `CheckInResult` exist since P3-01; P5-02 to P5-04 fill them (decision D-060: through `CheckInAwards`). `points` is filled since P5-02 (the five BR-4.4 lines, one per reason in the order of `PointReason`, and their total; replays show the stored lines); `newBadges` is filled since P5-03 (the badges the check-in earned, in catalog order, also in a replay); `completedChallenges` and `challengeProgress` follow in P5-04.
 
 | Operation | Access | Input | Payload | Error codes |
 |---|---|---|---|---|
-| `badgeCollection(userId)` | authenticated; any visible user | `userId` | `BadgeCollection!` | `VALIDATION_FAILED`, `NOT_FOUND` (unknown, blocked either way, suspended) |
-| `badge(id, userId?, month?)` | authenticated; `userId` defaults to the viewer | `id`, `userId?`, `month?` (`YYYY-MM`, monthly badges only) | `BadgeDetail!` | `VALIDATION_FAILED` (id, `month`), `NOT_FOUND` (unknown or inactive badge; unknown, blocked or suspended user) |
+| `badgeCollection(userId)` *(implemented, P5-03)* | authenticated; any visible user | `userId` | `BadgeCollection!` | `VALIDATION_FAILED`, `NOT_FOUND` (unknown, blocked either way, suspended) |
+| `badge(id, userId?, month?)` *(implemented, P5-03)* | authenticated; `userId` defaults to the viewer | `id`, `userId?`, `month?` (`YYYY-MM`, monthly badges only) | `BadgeDetail!` | `VALIDATION_FAILED` (id, `month`), `NOT_FOUND` (unknown or inactive badge; unknown, blocked or suspended user) |
 | `challenges(section, first, after)` | authenticated; the viewer's own progress only | `section` (`ACTIVE`, `COMPLETED`, `PAST`), `first`, `after` | `ChallengeConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
 | `leaderboard(audience, period, first, after)` | authenticated | `audience` (`GLOBAL`, `FRIENDS`), `period` (`THIS_MONTH`, `ALL_TIME`), `first`, `after` | `LeaderboardConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
 | `userStatistics(userId)` | authenticated; any visible user | `userId` | `UserStatistics` (null when hidden) | `VALIDATION_FAILED`, `NOT_FOUND` |
@@ -629,8 +629,7 @@ No schema change: the contract of P2-04 is implemented as it was committed.
   client narrows with `query` or `text`. This is the exception to section 4 for bounded results.
 - **Place detail and its check-ins.** `place(id)` carries the viewer's visit info (`viewerVisitCount`,
   `viewerFirstVisitAt`, `viewerLastVisitAt`) and `grantsBadge`; the check-ins come from `placeCheckIns(placeId)` (a connection),
-  which keeps `Place` cheap in lists. `obtainableBadges` exists now and is an empty list until Phase 5 (P5-02 fills it,
-  BR-7.8); `BadgeSummary` and `ChallengeSummary` gain fields additively later.
+  which keeps `Place` cheap in lists. `obtainableBadges` is filled since P5-03 (BR-7.8); `BadgeSummary` and `ChallengeSummary` gain fields additively later.
 - **Categories.** `PlaceCategoryCode` is the stable enum; `PlaceCategory` adds the localized name and `iconKey`
   (lowercase code with hyphens). The radius classes are rule values and are not exposed. A new category later is an
   additive enum value; the app falls back to the `other` icon.
@@ -1068,3 +1067,29 @@ No schema or error-code change. How the four place operations behave where the c
   and `deleteCheckIn.user`) is the ledger total after the transaction.
 - **No operation changes points directly (BR-4.9).** There is no mutation or input field named for points; the only writers are the check-in
   listeners, the award API used by the badge and challenge engines and, later, the admin API (P6-01). `PointsIT` scans the schema for it.
+
+### Badge engine (P5-03)
+
+- **`badgeCollection(userId)` and `badge(id, userId?, month?)` are real.** No schema or field changed (the mobile code generation was not re-run). `badgeCollection.badges` is the active
+  collection in catalog order (`badge.sort_order`); `totalCount` is its size (50 with the seed), `earnedCount` is `User.earnedBadgesCount` (the counter `user_stats.badge_count`, collection badges only).
+  `progress` is `current` of `target`, never above the target: count rules read the user's scoring-eligible, non-deleted check-ins (`FIRST_CHECKIN` 0/1 or 1/1, `ALL_TR_PROVINCES` over the number of
+  provinces, 81), landmark, city and monthly badges 0/1 until earned, and an earned badge is `target` of `target`. `monthlyBadges` lists the user's monthly winner badges, most recent month first, with the
+  month in the name (`Kasım 2026 Şampiyonu`, `November 2026 Champion`); they are in neither count. `badge` of a monthly badge with `month` answers that month (earned or not); without it the most recent earned month,
+  or the unearned catalog entry with the generic name. `condition.target` is null for landmark, city and monthly rules, 1 for `FIRST_CHECKIN`, 81 for the provinces badge; `condition.text` is built from the rule
+  data in the request language; `relatedPlace` is the seeded landmark place (with the viewer's visit fields) and `relatedCity` the city page entry of a city badge. Privacy as section 7 says:
+  hidden content gives empty lists and `isContentHidden` (`earnedCount` and `hometown` stay), `badge` of hidden content has no state, no date and no progress but its catalog data; unknown, blocked
+  (either way) and suspended users are `NOT_FOUND`; an unknown or inactive badge is `NOT_FOUND`; a malformed `id`, `userId` or a `month` that is not `YYYY-MM` is `VALIDATION_FAILED`.
+- **Embedded badges.** `Place.obtainableBadges` (BR-7.8): the active landmark badges whose zone contains the place (distance from the zone centre to the place `<=` the radius), then the city badge of its
+  city; it agrees with `Place.grantsBadge` for the seeded zones (a test checks every seeded landmark and rings of places around it). `City.badge` is the active city badge of the province (null for a province
+  without one and for cities outside Turkey). `Notification.badge` resolves `BADGE_EARNED` and `MONTHLY_CHAMPION` (also for a badge deactivated since; the month names a monthly badge).
+  `PointTransaction.badge` is filled for badge awards. `CheckInResult.newBadges` lists the badges of the check-in; the lines `BADGE_STANDARD` and `BADGE_SPECIAL` of `points` carry their points, so `points.total`
+  includes them; a replay returns the stored ids and lines. The catalog is read once per request (kept in the GraphQL context), so lists of places, cities or notifications cost a fixed number of statements.
+- **Names and amounts.** `BadgeSummary.name`, `description` and `rewardPoints` follow the request language and the badge's reward (its own number, else the tier amount from `point_rule`, 0 for monthly badges).
+- **Hometown** (BR-8): unchanged since P2-05 (`User.hometown { code name artworkKey }`, `artworkKey` `hometown-<plate code>`); setting it awards nothing, creates no notification and no `earned_badge` row (tested).
+- **Behavior notes.** Landmark and city badges are earned by a valid, unflagged check-in (BR-7.4, see "Flagged check-ins"); count badges only by scoring-eligible ones. A badge is never revoked: deleting a
+  check-in keeps badge, points and count (BR-6.5). No error code was added.
+- **Flagged check-ins (fix round 1).** A check-in whose reason is `MOCKED_LOCATION` or `IMPLAUSIBLE_TRAVEL` earns no landmark or city badge, now or later; a `SAME_PLACE_COOLDOWN` check-in stays valid for them;
+  count badges still need a scoring-eligible check-in. `Place.obtainableBadges` and `grantsBadge` describe the place and are unchanged by this.
+- **`earnedCount` after a deactivation.** `earnedCount` is the counter `badge_count` (every collection badge ever earned) while `badges` and `totalCount` cover active badges only, so it can exceed the number of
+  earned rows after a badge was deactivated; whether deactivation corrects holders' counters is a P6-01 decision (pinned by a test). `obtainableBadges` reads the badge rules and `grantsBadge` the seeded landmark places:
+  an admin edit of one side makes them differ until P6-01 updates both.

@@ -109,6 +109,7 @@ These scenarios must exist as automated tests by the end of the listed task. Add
 - Each rule type earns at the threshold and not before; earned once only (BR-7.3 to BR-7.5).
 - Landmark zone boundaries; city badge on first visit; progress values (BR-7.6).
 - Badges survive check-in deletion (BR-6.5). Exactly 50 collection badges are seeded.
+- Landmark and city badges are not earned by a check-in flagged `MOCKED_LOCATION` or `IMPLAUSIBLE_TRAVEL`, also not retroactively; a `SAME_PLACE_COOLDOWN` check-in still earns them (BR-7.4, D-080).
 
 **Challenges (P5-04)**
 - Each rule type; hour windows that wrap midnight; consecutive days versus same-day check-ins (CHL-5).

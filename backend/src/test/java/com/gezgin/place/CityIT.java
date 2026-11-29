@@ -226,7 +226,9 @@ class CityIT extends PlaceTestBase {
         assertThat((String) ankara.path("$.data.city.provinceCode")).isEqualTo("06");
         assertThat((String) ankara.path("$.data.city.countryCode")).isEqualTo("TR");
         assertThat((Integer) ankara.path("$.data.city.placesCount")).isEqualTo(1);         // Anitkabir
-        assertThat((Object) ankara.path("$.data.city.badge")).isNull();
+        // P5-03: the city badge of Ankara exists in the seeded catalog.
+        assertThat((String) ankara.path("$.data.city.badge.id")).isEqualTo(
+                jdbc.queryForObject("SELECT id FROM badge WHERE code = 'CITY_ANKARA'", String.class));
 
         // Any spelling of the key finds the city, and the answer carries the canonical key.
         for (String key : new String[] {"DE:Bavaria", "de:bavaria", " DE:BAVARIA "}) {

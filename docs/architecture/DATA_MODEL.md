@@ -68,8 +68,8 @@ desc), and a feed-friendly index on created_at.
 | `point_rule` | — | code (PK), amount | seeded (SEED_CATALOG §2) |
 | `point_transaction` | PointTransaction | id, user_id, amount, reason, source_type, source_id, month, affects_month, reverses_id, created_at | unique (user, reason, source_type, source_id); append-only |
 | `user_monthly_points` | MonthlyLeaderboard | user_id, month, points, last_changed_at | PK (user, month) |
-| `badge` | Badge | id, code, group, tier, rule_type, rule_params (json), reward_points, artwork_key, in_collection, active, names and descriptions per language | code unique |
-| `earned_badge` | EarnedBadge, MonthlyWinnerBadge | id, user_id, badge_id, month (null except monthly badges), earned_at, source_checkin_id | unique (user, badge, month) with null-safe semantics |
+| `badge` | Badge | id, code, badge_group, tier, rule_type, rule_params (jsonb), reward_points (null = tier default), artwork_key, in_collection, active, sort_order, name_tr/en, month_name_tr/en, description_tr/en, created_at | code and sort_order unique; deviations in section 10 "Badges (V14, P5-03)" |
+| `earned_badge` | EarnedBadge, MonthlyWinnerBadge | id, user_id, badge_id, month (null except monthly badges), earned_at, source_checkin_id (set null when the check-in is hard-deleted) | `UNIQUE NULLS NOT DISTINCT (user_id, badge_id, month)` |
 | `challenge_template` | Challenge | id, code, rule_type, rule_params, target, reward_points, reward_badge_id, recurrence, active, names and descriptions per language | code unique |
 | `challenge` (instance) | Challenge | id, template_id, period_key, title per language, starts_at, ends_at, rule snapshot, reward snapshot | unique (template, period_key) |
 | `user_challenge` | UserChallenge | user_id, challenge_id, progress, target, status, completed_at | PK (user, challenge); completed at most once |
@@ -128,6 +128,7 @@ Migrations are Flyway SQL files in `backend/src/main/resources/db/migration`; Hi
 | V11 | `V11__notifications.sql` | `notification`, `checkin_like_notice`, `push_token` with the indexes of the list, the unread count and the token lookups |
 | V12 | `V12__search_reports.sql` | the SQL function `gezgin_fold`, the index `ix_checkin_popular`, and `report` with its indexes |
 | V13 | `V13__points.sql` | `point_rule` (7 seeded rows), `point_transaction`, `user_monthly_points`, `monthly_close`, and a non-negative check on `user_stats.total_points` |
+| V14 | `V14__badges.sql` | `badge` (53 seeded rows: the 50 of the collection and the 3 monthly winner badges), `earned_badge`, the foreign key `notification.badge_id` to `badge`, and `checkin.photo_count` |
 
 - `app_config` holds only overrides. A missing row means the default declared in code
   (`com.gezgin.common.settings.Settings`, one entry per BR-2 key) applies. Reads go through
@@ -452,3 +453,43 @@ A module that stores files removes them after commit, not inside `erase`.
 - Account deletion: `PointsAccountEraser` (`@Order(12)`): locks the user's account and statistics rows and deletes the ledger and the monthly rows (the
   self-reference `reverses_id` is deleted with its row in one statement). Finalized leaderboard rows (`monthly_leaderboard_entry`, P5-05) keep their
   entry with the user reference cleared.
+
+### Badges (V14, P5-03)
+
+- **`badge`** (BR-7.1: definitions are data). `badge_group` (`LANDMARK`, `CITY`, `ACHIEVEMENT`, `MONTHLY`), `tier` (`STANDARD`, `SPECIAL`), `rule_type` (the 11 types of BR-7.3), `rule_params jsonb`, `reward_points`
+  (**null means the default of the tier**: `point_rule` `BADGE_STANDARD` or `BADGE_SPECIAL`, read at use, so editing the rule changes every badge that follows it; a number overrides
+  it; monthly winner badges are seeded with 0 and always award 0), `artwork_key` (the code lower-cased with `_` replaced by `-`, D-074; check `^[a-z0-9]+(-[a-z0-9]+)*$`), `in_collection`, `active`,
+  `sort_order` (unique: the catalog order of SEED_CATALOG section 3, monthly badges 51 to 53), the four texts per language (`month_name_*` is the pattern of a monthly badge earned for a month,
+  `{month}` replaced by "Kasım 2026"; `name_*` is the generic name). Constraints: `ck_badge_monthly` (group `MONTHLY` exactly when the rule is `MONTHLY_RANK`) and `ck_badge_monthly_not_collected`
+  (BR-7.2). Ids of the seed are `md5('gezgin-badge:' || code)::uuid`; the seed is `INSERT ... ON CONFLICT DO NOTHING`, so it is idempotent. The 25 landmark rows take their zone from the seeded
+  landmark place of V7 (position and check-in radius), so they equal SEED_CATALOG 3.1 (a test compares them).
+- **Rule parameters** (`rule_params`; a definition whose parameters do not parse is logged by code and ignored, never an error for a check-in; unknown keys are rejected):
+  `LANDMARK_ZONE {lat, lng, radiusMeters}`; `CITY_VISIT {countryCode, provinceCode}` (Turkey, plate code) or `{countryCode, adminArea}` (elsewhere, case-insensitive);
+  `FIRST_CHECKIN {}`; `DISTINCT_PLACES`, `DISTINCT_CITIES`, `DISTINCT_COUNTRIES`, `PHOTO_CHECKINS` `{n}`; `ALL_TR_PROVINCES {}` (the target is the number of rows of `province`, 81);
+  `NIGHT_CHECKINS {n, fromHour, toHour}` (hours of the app time zone, the window is `[fromHour, toHour)` and wraps midnight when `fromHour > toHour`); `CATEGORY_DISTINCT_PLACES {categories: [codes], n}`;
+  `MONTHLY_RANK {rank}` (granted only by the monthly close, never evaluated).
+- **`earned_badge`**: `uq_earned_badge UNIQUE NULLS NOT DISTINCT (user_id, badge_id, month)` is the BR-7.5 and BR-22.2 guard (an ordinary badge has `month` null, a monthly winner badge one row per
+  month). `badge_id` has no cascade (a badge with history is deactivated, never deleted); `user_id` cascades; `source_checkin_id` is `ON DELETE SET NULL` (BR-6.5: the badge stays when the check-in goes;
+  a soft-deleted check-in keeps its row and the reference). Indexes: `ix_earned_badge_badge`, `ix_earned_badge_user_month` (a user's monthly badges, partial), `ix_earned_badge_checkin` (partial).
+- **Foreign key** `fk_notification_badge` (`notification.badge_id` to `badge`, `ON DELETE CASCADE`), the one V11 left open.
+- **`checkin.photo_count`** (new, default 0, backfilled from `checkin_photo`): the photos at creation (BR-4.8). `PHOTO_CHECKINS` counts check-ins with `photo_count >= 1`, so editing photos later never
+  changes progress; the points path still decides its photo bonus from the event.
+- **What counts.** Count rules (`FIRST_CHECKIN`, the `DISTINCT_*` rules, `ALL_TR_PROVINCES`, `NIGHT_CHECKINS`, `PHOTO_CHECKINS`, `CATEGORY_DISTINCT_PLACES`) count the user's **scoring-eligible, non-deleted**
+  check-ins (BR-7.4, BR-1.5) and are evaluated only when the check-in being created is scoring-eligible. `LANDMARK_ZONE` and `CITY_VISIT` need a **valid** check-in (BR-1.4) **without a moderation flag**: a check-in whose reason is `MOCKED_LOCATION` or `IMPLAUSIBLE_TRAVEL`
+  earns no landmark or city badge, now or retroactively (also not when moderation clears the flag later), while a `SAME_PLACE_COOLDOWN` check-in stays valid for them. Then the place of the new check-in
+  inside the zone (distance from the zone centre to the place position `<=` the radius, `GeoDistance`, the rule behind `Place.grantsBadge`) or in the city. Cities as in BR-1.3.
+- **`user_stats.badge_count`** counts earned **collection** badges only (D-074), incremented in the grant transaction under the statistics row lock; monthly winner badges are not counted.
+- **Evaluation and locks.** `CheckInBadgeListener` (`@Order(GamificationOrder.BADGES)`, 200) calls `BadgeEngine.evaluateCheckIn` in the check-in transaction. Every grant first calls
+  `PointRepository.lockStats` (account `FOR NO KEY UPDATE`, then statistics `FOR UPDATE`: the order of "Lock order"), so one user's grants are serialized and an account deletion is waited for; then it
+  inserts `earned_badge` (a conflict means "already earned": nothing else happens), increments `badge_count`, awards the points through `PointLedger.award` (reason `BADGE_STANDARD` or `BADGE_SPECIAL`,
+  source `EARNED_BADGE` with the earned-badge id; the amount is the badge's own number or the tier rule; 0 is a no-op), adds the badge id and the points line to the check-in's `CheckInAwards`, and creates
+  `BADGE_EARNED` through `NotificationDirectory.createSafely` (a savepoint: a notification problem never fails the check-in). Public engine API for P5-04 and P5-05: `reevaluate` (BR-5 step 7, idempotent),
+  `grantReward` (a challenge's reward badge, with points and notification) and `grantMonthlyWinner(user, rank, month, at)` (once per month, 0 points, no `BADGE_EARNED`, not counted).
+- **Account deletion**: `BadgeAccountEraser` (`@Order(13)`, between the points eraser 12 and the check-in eraser 15) takes the account and statistics locks and deletes the user's `earned_badge` rows; the
+  cascade on `user_id` is only the safety net.
+- **Two sources of the landmark zone (hand-off to P6-01).** `Place.obtainableBadges` reads `badge.rule_params` (zone centre and radius), while `Place.grantsBadge` and the explore badge places read the
+  seeded landmark place rows (`ExploreRepository.GRANTS_BADGE`, D-057). They agree for the seed (tests check all 25 landmarks and rings of places around them) and diverge when an admin edits only one
+  side. P6-01 must update both together or derive the zone in one place.
+- **`earnedCount` after a deactivation (decision point for P6-01).** `earnedCount` and `User.earnedBadgesCount` are `user_stats.badge_count` (D-074: every collection badge ever earned), while the list and
+  `totalCount` cover active badges only, so after a deactivation `earnedCount` can exceed the earned rows of the list. The current behavior is pinned by a test; P6-01 decides whether deactivation
+  corrects the counters of holders.

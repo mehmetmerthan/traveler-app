@@ -64,9 +64,9 @@ class VisibilityMatrixIT extends SocialTestBase {
         }
     }
 
-    /** The data rows of BR-12.7 (the badges row has no field before Phase 5; its count is part of the basic profile). */
+    /** The data rows of BR-12.7 (the count of earned badges is part of the basic profile; the badges and their progress are content). */
     enum Row { BASIC_PROFILE, CHECK_INS, CHECK_IN_DETAIL, PHOTOS, PLACE_CHECK_INS, VISIT_MAP, VISIT_STATISTICS,
-        FOLLOWER_AND_FOLLOWING_LISTS, SOCIAL_LINKS, ACCOUNT_ONLY_DATA }
+        FOLLOWER_AND_FOLLOWING_LISTS, SOCIAL_LINKS, ACCOUNT_ONLY_DATA, BADGES, BADGE_PROGRESS }
 
     private static final Outcome Y = Outcome.YES;
     private static final Outcome N = Outcome.NO;
@@ -78,6 +78,9 @@ class VisibilityMatrixIT extends SocialTestBase {
     static {
         TABLE.put(Row.BASIC_PROFILE, new Outcome[] {Y, Y, Y, Y, NF});
         TABLE.put(Row.CHECK_INS, new Outcome[] {Y, Y, Y, N, NF});
+        // "Earned badges and badge progress" is one line of BR-12.7; the suite reads the earned list and the progress separately.
+        TABLE.put(Row.BADGES, new Outcome[] {Y, Y, Y, N, NF});
+        TABLE.put(Row.BADGE_PROGRESS, new Outcome[] {Y, Y, Y, N, NF});
         TABLE.put(Row.CHECK_IN_DETAIL, new Outcome[] {Y, Y, Y, N, NF});
         TABLE.put(Row.PHOTOS, new Outcome[] {Y, Y, Y, N, NF});
         TABLE.put(Row.PLACE_CHECK_INS, new Outcome[] {Y, Y, Y, N, NF});
@@ -132,6 +135,9 @@ class VisibilityMatrixIT extends SocialTestBase {
         String avatar = setAvatar(target);
         Posted post = checkInWithPhoto(target, place);
         jdbc.update("INSERT INTO social_link (id, user_id, platform, url) VALUES (?, ?, 'WEBSITE', 'https://example.com')",
+                UUID.randomUUID(), target.id());
+        jdbc.update("INSERT INTO earned_badge (id, user_id, badge_id, earned_at) SELECT ?, ?, id, now() FROM badge WHERE code = 'CITY_ISTANBUL'"
+                + " ON CONFLICT ON CONSTRAINT uq_earned_badge DO NOTHING",
                 UUID.randomUUID(), target.id());
         arrangeFollow(friend, target);
         arrangeFollow(target, friend);
@@ -229,6 +235,38 @@ class VisibilityMatrixIT extends SocialTestBase {
                         .formatted(target), viewerToken);
                 List<String> urls = links.path("$.data.user.socialLinks[*].url");
                 yield urls.contains("https://example.com") ? Outcome.YES : Outcome.NO;
+            }
+            case BADGES -> {
+                GraphQlResponse r = graphql("query($u: ID!) { badgeCollection(userId: $u) { badges { badge { code } isEarned earnedAt }"
+                        + " monthlyBadges { month } isContentHidden } }", Map.of("u", target), viewerToken);
+                if (r.errorCodeOrNull() != null) {
+                    yield notFoundOrFail(r);
+                }
+                List<String> earned = r.path("$.data.badgeCollection.badges[?(@.isEarned == true)].badge.code");
+                boolean hidden = r.path("$.data.badgeCollection.isContentHidden");
+                if (earned.contains("CITY_ISTANBUL")) {
+                    assertThat(hidden).isFalse();
+                    yield Outcome.YES;
+                }
+                assertThat(hidden).as("an empty list says why").isTrue();
+                yield emptyOrFail(r.path("$.data.badgeCollection.badges[*].badge.code"));
+            }
+            case BADGE_PROGRESS -> {
+                String badge = jdbc.queryForObject("SELECT id::text FROM badge WHERE code = 'CITY_ISTANBUL'", String.class);
+                GraphQlResponse r = graphql("query($id: ID!, $u: ID) { badge(id: $id, userId: $u) { isEarned earnedAt"
+                        + " progress { current target } isContentHidden } }", Map.of("id", badge, "u", target), viewerToken);
+                if (r.errorCodeOrNull() != null) {
+                    yield notFoundOrFail(r);
+                }
+                if (r.path("$.data.badge.progress") != null) {
+                    assertThat((Boolean) r.path("$.data.badge.isEarned")).isTrue();
+                    assertThat((Integer) r.path("$.data.badge.progress.current")).isEqualTo(1);
+                    yield Outcome.YES;
+                }
+                assertThat((Boolean) r.path("$.data.badge.isContentHidden")).isTrue();
+                assertThat((Boolean) r.path("$.data.badge.isEarned")).isFalse();
+                assertThat((Object) r.path("$.data.badge.earnedAt")).isNull();
+                yield Outcome.NO;
             }
             case ACCOUNT_ONLY_DATA -> {
                 // No field of User holds the email or settings (the schema rejects it), and the account reads of another

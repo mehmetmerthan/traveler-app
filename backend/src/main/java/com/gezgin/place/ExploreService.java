@@ -32,6 +32,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 import org.springframework.jdbc.core.simple.JdbcClient.StatementSpec;
@@ -193,8 +194,13 @@ class ExploreService {
         if (key.isEmpty()) {
             throw new ValidationFailedException("code", "NotBlank");
         }
-        return repository.findCity(key, places.freshAfter()).map(ExploreService::view)
-                .orElseThrow(() -> new NotFoundException("No such city"));
+        return findCity(key).orElseThrow(() -> new NotFoundException("No such city"));
+    }
+
+    /** The city with this key, or empty; never an exception, so a caller inside its own transaction is not marked rollback-only. */
+    @Transactional(readOnly = true)
+    Optional<CityView> findCity(String key) {
+        return repository.findCity(key, places.freshAfter()).map(ExploreService::view);
     }
 
     @Transactional(readOnly = true)

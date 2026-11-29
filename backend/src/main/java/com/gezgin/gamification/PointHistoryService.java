@@ -30,6 +30,36 @@ class PointHistoryService {
     static final int DEFAULT_PAGE_SIZE = 20;
     static final int MAX_PAGE_SIZE = 50;
 
+    /** The earned-badge records the page's badge rows are about (the user's own, so nothing of anyone else's is read). */
+    private Map<UUID, BadgeRepository.EarnedRow> earnedBadgesOf(UUID viewerId, List<HistoryRow> page) {
+        Set<UUID> ids = new HashSet<>();
+        for (HistoryRow row : page) {
+            Subject subject = Subject.of(row);
+            if (subject.type() == PointSourceType.EARNED_BADGE) {
+                ids.add(earnedId(subject));
+            }
+        }
+        return badgeRepository.earnedByIds(viewerId, ids);
+    }
+
+    /** The earned-badge id of a badge source; a ledger row written with another kind of id has no badge (a null key matches nothing). */
+    private static UUID earnedId(Subject subject) {
+        try {
+            return UUID.fromString(subject.id());
+        } catch (IllegalArgumentException e) {
+            return new UUID(0, 0);
+        }
+    }
+
+    private static com.gezgin.gamification.GamificationViews.BadgeView badge(BadgeCatalog catalog,
+            Map<UUID, BadgeRepository.EarnedRow> earned, Subject subject) {
+        if (subject.type() != PointSourceType.EARNED_BADGE || catalog == null) {
+            return null;
+        }
+        BadgeRepository.EarnedRow row = earned.get(earnedId(subject));
+        return row == null ? null : catalog.view(row.badgeId(), row.month());
+    }
+
     /** What a row is about: its own source, or for a reversal the source of the award it takes back. */
     private record Subject(PointSourceType type, String id) {
 
@@ -54,10 +84,14 @@ class PointHistoryService {
     private final PointLedger ledger;
     private final CheckInDirectory checkIns;
     private final PlaceDirectory places;
+    private final BadgeRepository badgeRepository;
+    private final BadgeQueries badgeQueries;
     private final Clock clock;
 
     PointHistoryService(PointRepository repository, PointLedger ledger, CheckInDirectory checkIns, PlaceDirectory places,
-            Clock clock) {
+            BadgeRepository badgeRepository, BadgeQueries badgeQueries, Clock clock) {
+        this.badgeRepository = badgeRepository;
+        this.badgeQueries = badgeQueries;
         this.repository = repository;
         this.ledger = ledger;
         this.checkIns = checkIns;
@@ -94,6 +128,8 @@ class PointHistoryService {
             }
         }
         Map<UUID, String> names = places.names(placeIds);
+        Map<UUID, BadgeRepository.EarnedRow> earnedBadges = earnedBadgesOf(viewerId, page);
+        BadgeCatalog catalog = earnedBadges.isEmpty() ? null : badgeQueries.catalog();
 
         List<PointTransactionEdgeView> edges = new ArrayList<>();
         for (HistoryRow row : page) {
@@ -101,8 +137,8 @@ class PointHistoryService {
             UUID placeId = subject.placeId() != null ? subject.placeId() : placeOfCheckIn.get(subject.checkInId());
             edges.add(new PointTransactionEdgeView(TimeIdCursor.of(row.createdAt(), row.id()).encode(),
                     new PointTransactionView(row.id(), row.amount(), row.reason(), row.reversedReason(), row.createdAt(),
-                            row.month(), placeId == null ? null : names.get(placeId), null, null, subject.type(),
-                            subject.id())));
+                            row.month(), placeId == null ? null : names.get(placeId), badge(catalog, earnedBadges, subject), null,
+                            subject.type(), subject.id())));
         }
         HistoryRow last = page.isEmpty() ? null : page.get(page.size() - 1);
         String end = last == null ? null : TimeIdCursor.of(last.createdAt(), last.id()).encode();

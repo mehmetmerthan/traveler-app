@@ -62,6 +62,7 @@ class CheckInRepository {
             boolean scoringEligible,
             NonScoringReason nonScoringReason,
             NonScoringReason moderationFlag,
+            int photoCount,
             Instant createdAt) {}
 
     /** The most recent check-in of a user with the position of its place. */
@@ -182,9 +183,9 @@ class CheckInRepository {
         jdbc.sql("""
                 INSERT INTO checkin (id, user_id, place_id, caption, client_request_id, device_lat, device_lng,
                                      device_accuracy_m, device_mocked, distance_m, scoring_eligible, ineligible_reason,
-                                     moderation_flag, created_at)
+                                     moderation_flag, photo_count, created_at)
                 VALUES (:id, :user, :place, :caption, :request, :lat, :lng, :accuracy, :mocked, :distance, :eligible,
-                        :reason, :flag, :createdAt)
+                        :reason, :flag, :photoCount, :createdAt)
                 """)
                 .param("id", row.id()).param("user", row.userId()).param("place", row.placeId())
                 .param("caption", row.caption()).param("request", row.clientRequestId())
@@ -193,6 +194,7 @@ class CheckInRepository {
                 .param("distance", row.distanceMeters()).param("eligible", row.scoringEligible())
                 .param("reason", row.nonScoringReason() == null ? null : row.nonScoringReason().name())
                 .param("flag", row.moderationFlag() == null ? null : row.moderationFlag().name())
+                .param("photoCount", row.photoCount())
                 .param("createdAt", utc(row.createdAt())).update();
     }
 
