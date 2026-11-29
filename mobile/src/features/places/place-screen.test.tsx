@@ -244,6 +244,10 @@ describe('place detail: obtainable badges', () => {
     expect(within(line).getByText('Galata Keeper')).toBeTruthy();
     expect(within(line).getByText('+250 points')).toBeTruthy();
     expect(within(line).getByText('Special')).toBeTruthy();
+    // The medal glyph was replaced by the badge artwork (this key is unknown: the group default).
+    expect(
+      within(line).getByTestId('place-badge-art-badge-1', { includeHiddenElements: true }),
+    ).toBeTruthy();
     expect(screen.getByText('A valid check-in here can earn one of these badges.')).toBeTruthy();
   });
 

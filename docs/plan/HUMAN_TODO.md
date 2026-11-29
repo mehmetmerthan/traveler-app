@@ -102,8 +102,8 @@
 - Status: OPEN
 - Needed for: illustrated badges instead of generated ones.
 - What works without it: generated artwork for all badges.
-- What the owner must do: supply artwork per badge code and province code if desired.
-- Where it plugs in: to be filled by P5-07.
+- What the owner must do: supply artwork per badge code and province code if desired (the generated set from P5-07 is complete: 50 collection glyphs, 3 monthly medals, 81 hometown plates; Pamukkale and Uzungöl are the weakest at a glance).
+- Where it plugs in: `mobile/src/ui/components/badge-art/` — artwork is chosen by the artwork key (badge code lowercased with hyphens, `hometown-NN` for provinces, D-074); DESIGN_SYSTEM §11 describes the procedure for giving a badge new art (§11.9) and the test that checks every seeded key against SEED_CATALOG.
 - Added by: planning session
 
 ## H-012 — Optional: git remote

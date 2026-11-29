@@ -96,3 +96,10 @@ export { CelebrationProvider, useCelebration } from './celebration';
 export type { CelebrationApi, CelebrationOptions } from './celebration';
 export { Confetti } from './confetti';
 export type { ConfettiProps } from './confetti';
+
+// Badge artwork (P5-07)
+export { BadgeArt } from './badge-art/badge-art';
+export type { BadgeArtProps } from './badge-art/badge-art';
+export { describeBadgeArt } from './badge-art/badge-art-model';
+export type { BadgeArtSize, BadgeArtSpec, BadgeArtState } from './badge-art/badge-art-model';
+export { hometownArtworkKey, resolveBadgeArt } from './badge-art/catalog';

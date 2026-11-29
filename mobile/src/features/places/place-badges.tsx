@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useFormat } from '@/lib/format/use-format';
-import { Icon, Tag, Text, useTheme } from '@/ui';
+import { BadgeArt, Tag, Text, useTheme } from '@/ui';
 
 import type { ObtainableBadge, PlaceDetail } from './place-types';
 
@@ -11,7 +11,7 @@ const tierTone = { STANDARD: 'neutral', SPECIAL: 'accent' } as const;
 function BadgeLine({ badge, onAccent }: { badge: ObtainableBadge; onAccent: boolean }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const { colors, spacing, sizes, radii } = useTheme();
+  const { spacing } = useTheme();
   const tone = Object.hasOwn(tierTone, badge.tier)
     ? tierTone[badge.tier as keyof typeof tierTone]
     : null;
@@ -24,18 +24,14 @@ function BadgeLine({ badge, onAccent }: { badge: ObtainableBadge; onAccent: bool
       accessibilityLabel={t('places.detail.badges.lineLabel', { name: badge.name, points })}
       style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
     >
-      <View
-        style={{
-          width: sizes.avatarMd,
-          height: sizes.avatarMd,
-          borderRadius: radii.pill,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: colors.surface,
-        }}
-      >
-        <Icon name="medal-outline" color="textPrimary" />
-      </View>
+      <BadgeArt
+        artworkKey={badge.artworkKey}
+        group={badge.group}
+        tier={badge.tier}
+        size="sm"
+        decorative
+        testID={`place-badge-art-${badge.id}`}
+      />
       <View style={{ flex: 1, gap: spacing.xxs }}>
         <Text variant="bodyStrong" color={ink}>
           {badge.name}

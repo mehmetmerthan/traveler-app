@@ -207,6 +207,14 @@ the list above.)*
 - [ ] The photo viewer flag is visible on the dark background, not under the status bar, and absent on the own check-in.
 - [ ] The privacy screen and the going-public dialog in Turkish and English; reduce motion and the Android back button on the modals.
 
+**P5-07 — Badge artwork** (rebuild the development build: `react-native-svg` was added)
+- [ ] The 50 glyphs at 40 pt and 64 pt on a real phone: stroke details do not mush; the weakest still read (Pamukkale, Uzungöl, Bergama, Nemrut, İshak Paşa).
+- [ ] SVG text with the app fonts: the Bricolage numerals and monograms render, including İ, Ş, Ğ, Ç, Ö and Ü as hometown monograms.
+- [ ] The progress arc starts at 12 o'clock and runs clockwise on iOS and Android; the padlock disc on locked badges does not hide the glyph at 40 pt.
+- [ ] Month label and rank numeral legibility on monthly medals at 64 and 96 pt; the SPECIAL sparkle visible on the place screen panels.
+- [ ] Screen readers read "Galata Tower, locked" and "45 percent complete", and decorative badges in labelled rows are not read twice.
+- [ ] Performance of a 50-badge grid in locked and in-progress states and at large font scales; outdoor contrast of the dashed locked outline.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

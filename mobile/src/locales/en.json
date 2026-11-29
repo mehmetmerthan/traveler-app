@@ -45,6 +45,19 @@
       "dismiss": "Continue"
     }
   },
+  "badgeArt": {
+    "earned": "{{name}}, earned",
+    "locked": "{{name}}, locked",
+    "inProgress": "{{name}}, {{percent}} percent complete",
+    "hometown": "Hometown badge: {{province}}",
+    "hometownUnknown": "Hometown badge",
+    "group": {
+      "LANDMARK": "Landmark badge",
+      "CITY": "City badge",
+      "ACHIEVEMENT": "Achievement badge",
+      "MONTHLY": "Monthly winner badge"
+    }
+  },
   "nav": {
     "home": "Home",
     "explore": "Explore",

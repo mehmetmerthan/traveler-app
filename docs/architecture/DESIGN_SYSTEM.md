@@ -216,6 +216,13 @@ from AA by the standard but is still held at 3:1.
 | `lockedIcon` | `lockedBg` | 3.70 | 3 | Lock glyph on a locked badge |
 | `borderStrong` | `surface` | 3.82 | 3 | Input and control outlines on cards |
 | `borderStrong` | `canvas` | 3.51 | 3 | Input and control outlines on the background |
+| `onRank` | `surface` | 15.87 | 3 | Ink ring of medals, rank discs and badges on cards |
+| `onRank` | `canvas` | 14.58 | 3 | Ink ring of medals, rank discs and badges on the background |
+| `lockedIcon` | `surface` | 4.73 | 3 | Dashed outline and padlock of a locked badge on cards |
+| `lockedIcon` | `canvas` | 4.35 | 3 | Dashed outline and padlock of a locked badge on the background |
+| `accent` | `primarySoft` | 4.16 | 3 | Accent parts of badge artwork on the standard face |
+| `accent` | `accentSoft` | 4.24 | 3 | Accent parts of badge artwork on the special face |
+| `primary` | `accentSoft` | 6.04 | 3 | Ink parts of badge artwork on the special face |
 
 Notes: `textTertiary` fails 4.5:1 on `sunken` (4.37) and is therefore not allowed there. The
 `accent` fill carries white text at 5.21:1, which is why the check-in button can use it.
@@ -802,7 +809,8 @@ Inventory for later tasks; each is composed from the components above.
 - **Built (P4-07):** `FollowButton`, `RequestActions`, the `footer` slot of `UserRow` and the people and request screens; their specs are in section 10.8.
 - **Built (P4-08):** `PlaceRow` gained `note`, `CityRow` (`src/features/city/city-row.tsx`), `NearbyOptIn` and the explore parts; their specs are in section 10.9.
 - **Built (P4-09):** `NotificationRow`, `NotificationRowsSkeleton`, `NotificationBell` and `PushOptIn`; their specs are in section 10.10.
-- **Domain (later):** BadgeArt, BadgeTile (earned/locked/progress),
+- **Built (P5-07):** `BadgeArt` (`src/ui/components/badge-art/`): any badge drawn as vector art from its artwork key, group, tier, state (`earned`, `locked`, `inProgress` with a 0 to 1 progress) and size (`sm`, `md`, `lg`, `xl`); props `name`, `monthLabel`, `decorative`; also exports `describeBadgeArt` and `resolveBadgeArt` (what is drawn, without drawing it) and `hometownArtworkKey`. Full specification in section 11. Uses `react-native-svg`.
+- **Domain (later):** BadgeTile (earned/locked/progress, P5-09),
   ChallengeCard, LeaderboardRow, PointsBreakdown. (`Celebration` and `PermissionPrompt` exist since P1-04, section 9.5.)
 
 ### 9.6a Application infrastructure (P1-04)
@@ -1071,7 +1079,7 @@ are its rows. Everything viewer-relative (`viewerVisitCount`, first and last vis
 | Check-in action | Primary `lg` full-width "Check in here" that opens Compose for this place. Eligibility (distance, limits) is the server's: the flow explains refusals. | Always shown. |
 | Visit card | `Card` with a circle glyph, `title3` text and facts. **Never visited:** neutral circle, "You haven't been here yet" and a line on how to add it. **Visited:** `successSoft` circle with a check marker, "Visited once / n times", then "First visit" and "Last visit" dates. | Never visited, visited. |
 | Map preview | `MapSurface` (section 9.6), static, centered on the place with one marker, labelled "Map showing {place}". | Frame is `sunken` until tiles draw; without a key the map is blank but the frame, label and layout hold. |
-| Badges | `title3` "Badges". **Grants a badge** (`grantsBadge`): `accentSoft` panel, "A badge can be earned here" and a line (without names while `obtainableBadges` is empty, which is the case until Phase 5); each named badge is a row with a medal glyph, name, "+n points" and a tier `Tag` (`Standard` neutral, `Special` accent; an unknown tier shows no tag). **Names but no landmark badge** (a city badge): same rows on a `sunken` panel. **Nothing linked:** one quiet `textSecondary` line. | Grants with and without names, list only, none. |
+| Badges | `title3` "Badges". **Grants a badge** (`grantsBadge`): `accentSoft` panel, "A badge can be earned here" and a line (without names while `obtainableBadges` is empty, which is the case until Phase 5); each named badge is a row with its `BadgeArt` (size `sm`, decorative: the row carries the label; section 11), name, "+n points" and a tier `Tag` (`Standard` neutral, `Special` accent; an unknown tier shows no tag). **Names but no landmark badge** (a city badge): same rows on a `sunken` panel. **Nothing linked:** one quiet `textSecondary` line. | Grants with and without names, list only, none. |
 | Check-ins | `title3` "Check-ins here", then `CheckInCard` rows (`list` variant, without the place line), newest first, as the server lets the viewer see them. Cursor pagination: reaching the end of the list loads the next page, and a "Show more" secondary button does the same (one request at a time). | **Loading:** two skeleton cards. **Empty:** "No check-ins to show yet". **List error:** danger `Notice` with "Try again" that retries only the list. **Next page loading:** skeleton card under the loaded items. **Next page error:** danger `Notice` with "Try again" under the loaded items, which stay. |
 
 Screen states: **loading** (skeleton shaped like the hero, name, button and visit card),
@@ -1300,17 +1308,132 @@ confirmation says the same in its body.
 ## 11. Badge artwork system
 
 There are 50 collection badges, 81 hometown badges and monthly winner badges, and admins
-can add more without an app release (ADM-9). Artwork is therefore **generated from data**,
-not drawn one by one:
+can add more without an app release (ADM-9). There is no image URL anywhere (API_CONTRACT
+section 11): artwork is original vector drawing bundled in the app (D-011) and chosen from
+data, so a new badge always renders. `BadgeArt` (`src/ui/components/badge-art/`) draws any
+badge from its `artworkKey`, `group` and `tier` plus a state and a size.
 
-- A badge is rendered from its `artworkKey`, group and tier by a single `BadgeArt`
-  component (SVG): a frame shape per group, a ring or finish per tier, a central glyph, and
-  colors from the theme.
-- Known artwork keys map to specific glyphs (for example a landmark silhouette or symbol).
-  Unknown keys fall back to a tasteful default for the badge's group, so new badges always render.
-- Locked state: desaturated with a lock treatment. In-progress state can show a progress ring.
-- Hometown badges: a shared frame with the province plate code and a simple emblem. The
-  owner may replace them with illustrated artwork later (tracked in HUMAN_TODO).
-- Monthly winner badges: rank styling (gold, silver, bronze) with the month label.
+### 11.1 Inputs
 
-*(P5-07: document the final system, the list of supported artwork keys, and how to add one.)*
+| Prop | Meaning |
+|---|---|
+| `artworkKey` | `BadgeSummary.artworkKey`, or `Province.artworkKey` (`hometown-NN`). Compared in lowercase and trimmed. |
+| `group` | `LANDMARK`, `CITY`, `ACHIEVEMENT` or `MONTHLY`. Used for keys the app does not know; for a known key the key decides the frame. An unknown group is treated as `ACHIEVEMENT`. |
+| `tier` | `SPECIAL` gets the accent frame and the sparkle; any other value is standard. Never applied to monthly winner medals. |
+| `state` | `earned` (default), `locked`, `inProgress`. |
+| `progress` | 0 to 1, drawn as a ring for `inProgress` (clamped; the server supplies the value, the art does no arithmetic on business numbers). |
+| `size` | `sm`, `md`, `lg`, `xl` (11.4). |
+| `name` | The badge name, spoken with the state. Without it the group or the hometown province is spoken. |
+| `monthLabel` | Short month text on a monthly winner medal (size `md` and up, not when locked). |
+| `decorative` | Hides the art from assistive technology when the parent row already names the badge (the place screen). |
+
+### 11.2 Artwork rules
+
+- **Original work.** Every glyph is drawn by the team from simple geometry (rectangles,
+  domes, arches, polygons, arcs); nothing is traced or copied and no logo or brand mark is
+  used. Real buildings are suggested by their silhouette, not reproduced.
+- **Tile language.** Flat fills in three theme colors (`primary` ink, `accent`, `surface`
+  light) with a 1.2 unit `primary` outline and rounded joins, like glazed tile pieces; thin
+  detail is a 2.6 unit round-capped line. No gradients, no shadows, no photographs.
+- **Frame per group** (shape tells the group even without color), all in a 100 by 100 art
+  box with the glyph drawn in a 48 by 48 box centered inside it:
+  - Landmark: a scalloped **stamp** (18 bumps) with a double ring (the stamp motif of section 3.3).
+  - City: an **eight-pointed star** tile.
+  - Achievement: a **hexagon**.
+  - Monthly winner: a **medal disc** with ribbon tails, a laurel and the rank numeral.
+  - Hometown: a **mihrab arch plate** (see 11.5).
+- **Tier.** Standard: `primary` frame on a `primarySoft` face. Special: `accent` frame on an
+  `accentSoft` face plus a four-pointed **sparkle** on the upper right, so the tier shows in
+  shape as well as color.
+- **Colors come only from tokens.** Gold, silver and bronze appear only on monthly winner
+  medals (principle 2 of section 3.2).
+
+### 11.3 States
+
+| State | Frame | Glyph | Extra mark |
+|---|---|---|---|
+| `earned` | Solid, ring color fill, face inside | Full tile colors | none |
+| `locked` | **Dashed** outline (`lockedIcon`), `lockedBg` face, no fill | **Outline only** in `lockedIcon` | **Padlock** disc lower right |
+| `inProgress` | Solid thin outline (`borderStrong`), `sunken` face, art shrunk to 80% | **Outline only** in `primary` | **Progress ring** around it: dotted track and a solid `accent` arc from 12 o'clock clockwise |
+
+Locked, in-progress and earned therefore differ in line style (dashed or solid), fill
+(hollow or filled), and an added shape (padlock or ring): nothing depends on color alone.
+The special sparkle stays in every state, in outline when not earned.
+
+**Contrast.** The ring and every outline carry the non-text 3:1 requirement (WCAG 1.4.11)
+on `surface` and `canvas`; the rows are in the table of section 4.2 and checked by tests:
+`onRank` (the ink ring of medals) 15.87 on `surface`, `lockedIcon` 4.73 on `surface`, `accent`
+and `primary` on the two faces. The rank fills fail 3:1 on `surface` by themselves (gold
+2.30, silver 1.86; bronze 3.09 passes) which is why every medal, `RankMedal` included, has the
+`onRank` ink ring around it, and the rank numeral is `onRank` on the fill (4.5:1 or better).
+
+### 11.4 Sizes
+
+| Size | Points | Use |
+|---|---|---|
+| `sm` | `avatarMd` (40) | Rows and lists (place screen, notifications, profile strip) |
+| `md` | `avatarLg` (64) | Collection grid tiles |
+| `lg` | `avatarXl` (96) | Badge detail, hometown on the profile header |
+| `xl` | `avatarXl` x 2 (192) | Celebration (P5-08) |
+
+The art is scalable vector: strokes are in art units, so detail thins gracefully at `sm`.
+The container is a square `View` of the given size; callers place it, never recolor it.
+
+### 11.5 Hometown badge (P5-07 decision)
+
+The hometown badge is **one shared frame with a per-province monogram, ornament and plate
+code**, so 81 provinces are distinct and recognisable without 81 illustrations: a mihrab-arch
+plate in `primary`, the province's **first letter** large in the display face (from the
+catalog name, `provinces.ts`), a small **ornament** chosen by plate code (code mod 4: diamond,
+three dots, eight-pointed star, tulip) and a `primary` band with the **plate code** in
+`textInverse`. The owner may replace them with illustrated artwork later (HUMAN_TODO);
+the key format `hometown-NN` stays. A plate code the app does not list draws the same plate
+without a letter and is reported as a fallback.
+
+### 11.6 Fallback for unknown keys
+
+Anything the app cannot match (an admin-created badge, a key from a newer server, a missing
+key) is drawn as a **neutral group drawing** in the group's own frame and the tier styling,
+so it still looks designed: landmark a map pin, city two towers, achievement a star,
+monthly a laurel with a star (no rank colors, no numeral). Unknown groups use the
+achievement drawing. The component never throws and never shows an empty box.
+
+### 11.7 Accessibility
+
+The art is one image for assistive technology: role `image`, label "name, earned",
+"name, locked" or "name, 46 percent complete" (with an accessibility value 0 to 100 for the
+progress); without a name the group ("Landmark badge") or the hometown ("Hometown badge:
+İstanbul") is spoken. Every string is localized (`badgeArt.*`, Turkish and English).
+`decorative` removes it from the accessibility tree when the parent row already has a label.
+The SVG text (monogram, plate code, numeral, month) is part of the image and does not scale
+with the system font size; the same information is in the label.
+
+### 11.8 Supported artwork keys
+
+The 50 collection keys are the badge code in lowercase with `_` replaced by `-`
+(SEED_CATALOG section 3). A test reads SEED_CATALOG and fails when a seeded key has no
+glyph, when a glyph has no seeded badge, or when any of the 81 provinces does not render.
+
+| Group | Keys (glyph) |
+|---|---|
+| Landmark (25) | `lm-topkapi` palace with two towers, `lm-ayasofya` great dome and two minarets, `lm-galata` conical tower, `lm-sultanahmet` cascading domes with crescent, `lm-kiz-kulesi` tower on an islet, `lm-dolmabahce` palace front with pediment, `lm-anitkabir` colonnade temple, `lm-efes` two-storey library front, `lm-gobeklitepe` T-shaped pillars, `lm-kapadokya` fairy chimneys and a balloon, `lm-pamukkale` terraced pools, `lm-sumela` cliff monastery, `lm-nemrut` stone heads on a mound, `lm-troya` wooden horse, `lm-aspendos` theatre tiers, `lm-bergama` temple on an acropolis, `lm-ani` ruined walls, `lm-ishak-pasa` hill palace with minaret, `lm-mevlana` fluted cone dome, `lm-selimiye` dome with four tall minarets, `lm-safranbolu` timber houses, `lm-zeugma` mosaic face, `lm-oludeniz` paraglider over a lagoon, `lm-uzungol` mountain lake, `lm-bodrum-kalesi` crenellated castle |
+| City (12) | `city-istanbul` suspension bridge, `city-ankara` tower with a disc, `city-izmir` clock tower, `city-antalya` fluted minaret, `city-bursa` many-domed mosque, `city-konya` whirling dervish, `city-trabzon` sailing boat, `city-gaziantep` pistachio, `city-edirne` arched bridge, `city-mardin` stepped stone town, `city-canakkale` anchor, `city-mugla` sea turtle |
+| Achievement (13) | `ach-first-step` footprint, `ach-new-traveler` suitcase, `ach-experienced-traveler` compass, `ach-master-traveler` crown, `ach-city-explorer` skyline with a pin, `ach-anatolia-explorer` summit flag, `ach-turkey-explorer` map with a star, `ach-world-traveler` globe with an orbit, `ach-night-traveler` crescent and sparkles, `ach-photographer` camera, `ach-museum-lover` amphora, `ach-nature-lover` leaf, `ach-history-buff` scroll |
+| Monthly (3, outside the collection) | `monthly-champion` gold 1, `monthly-second` silver 2, `monthly-third` bronze 3 |
+| Hometown (81) | `hometown-01` to `hometown-81` |
+
+### 11.9 How a new badge gets art
+
+1. **No release needed (ADM-9):** an admin-created badge with any new key renders the group
+   fallback (11.6) and a SPECIAL tier still gets its accent frame. This is the supported path
+   until the owner commissions art.
+2. **A glyph for a new key (needs a release):** add the key and its drawing to `glyphs.ts`
+   (48 by 48 box, built from the helpers in `geometry.ts`: `rect`, `circle`, `poly`, `dome`,
+   `arch`, `wave`, `star`, `sparkle`; roles `ink`, `accent`, `light` and the three lines),
+   keep the key format of API_CONTRACT section 11, add the badge to SEED_CATALOG (the test
+   cross-checks), and run the tests: they validate every path, reject a duplicate drawing and
+   render the key without falling back. Keys are never renamed.
+3. **A new province** needs no art: add the code and name to `provinces.ts`.
+
+Glyph rules of thumb: one clear silhouette that still reads at 40 points; at most about ten
+parts; the key detail in `accent`; never more than three tile colors.

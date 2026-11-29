@@ -389,3 +389,12 @@
 - Verification (Coordinator run): `bash scripts/verify-all.sh` → `VERIFY-ALL: PASS` (backend 1253 run / 0 failed; mobile 103 suites, 1340 tests). A test pins that the P3-01 types only grew and that Java and schema enums match.
 - Decisions: D-074 · Human to-do: none
 - Follow-ups: STATE rows P5-02 to P5-06 (remove their stub cases, classify roots), P5-03 (artwork keys, collection-only count, badge rows in the privacy suites), P5-05 (dense ranks over visible rows).
+
+## 2026-11-29 17:59 — P5-07 — DONE
+- Owner: mobile-dev · Fix rounds: 0 · Review: none
+- Summary: `BadgeArt`, the original SVG artwork system: 50 collection glyphs in three group frames with SPECIAL tier styling, monthly winner medals with an ink ring and month banner, the hometown plate for all 81 provinces, locked and in-progress states that read without color, graceful fallbacks for unknown keys and groups, screen-reader labels with progress values. Seven non-text contrast pairs added (the medal ring closes the P1-01 rank-color note). The place screen's medal placeholder now uses `BadgeArt`. DESIGN_SYSTEM §11 completed.
+- Key paths: `mobile/src/ui/components/badge-art/`, `mobile/src/ui/theme/colors.ts`, `mobile/src/features/places/place-badges.tsx`, DESIGN_SYSTEM §4.2, §9.6, §10.4, §11
+- Verification (Coordinator run): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (104 suites, 1442 tests; codegen OK; i18n 889 keys each; expo-doctor 20/20). The art test parses SEED_CATALOG §3 and §4 and proves every seeded key (25, 12, 13 and 3) and all 81 provinces render without falling back, and seven unknown-key cases fall back. Committed alone with a path-limited add while P5-02 is in review; no schema file changed.
+- Decisions: D-075 · Human to-do: H-011 updated (where custom art plugs in)
+- Device QA: 6 items added to HANDOFF §4 (glyph legibility, SVG fonts and Turkish monograms, progress arc and padlock, medals and sparkle, screen readers, grid performance and outdoor contrast).
+- Follow-ups: STATE row P5-09 (place rows may switch to `locked` once viewer state exists).

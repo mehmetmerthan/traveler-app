@@ -45,6 +45,19 @@
       "dismiss": "Devam"
     }
   },
+  "badgeArt": {
+    "earned": "{{name}}, kazanıldı",
+    "locked": "{{name}}, kilitli",
+    "inProgress": "{{name}}, yüzde {{percent}} tamamlandı",
+    "hometown": "Memleket rozeti: {{province}}",
+    "hometownUnknown": "Memleket rozeti",
+    "group": {
+      "LANDMARK": "Mekân rozeti",
+      "CITY": "Şehir rozeti",
+      "ACHIEVEMENT": "Başarı rozeti",
+      "MONTHLY": "Aylık kazanan rozeti"
+    }
+  },
   "nav": {
     "home": "Ana sayfa",
     "explore": "Keşfet",
