@@ -3,6 +3,7 @@ import { i18n, initI18n } from '@/lib/i18n';
 import {
   formatBytes,
   formatCount,
+  formatCountry,
   formatDate,
   formatDateTime,
   formatDistance,
@@ -119,5 +120,20 @@ describe('file size', () => {
   it('formats kilobytes and megabytes with the locale decimal', () => {
     expect(formatBytes(512 * 1024, 'en')).toBe('512 KB');
     expect(formatBytes(2.5 * 1024 * 1024, 'tr')).toBe('2,5 MB');
+  });
+});
+
+describe('formatCountry', () => {
+  it('names a country or falls back to the code when the runtime cannot', () => {
+    const name = formatCountry('TR', 'en');
+    expect(['Turkey', 'Türkiye', 'TR']).toContain(name);
+    const spy = jest.spyOn(Intl, 'DisplayNames').mockImplementation(() => {
+      throw new Error('DisplayNames is not available');
+    });
+    try {
+      expect(formatCountry('TR', 'tr')).toBe('TR');
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

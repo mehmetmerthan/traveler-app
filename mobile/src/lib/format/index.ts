@@ -166,3 +166,16 @@ export function formatBytes(bytes: number, lang: LanguageCode): string {
   if (bytes < 1024 * 1024) return `${formatNumber(Math.max(1, Math.round(bytes / 1024)), lang)} KB`;
   return `${formatNumber(bytes / (1024 * 1024), lang, 1)} MB`;
 }
+
+/**
+ * The country's name in the UI language ("Türkiye" / "Turkey") from an ISO 3166-1 alpha-2 code.
+ * `Intl.DisplayNames` may be missing on a runtime; then the code itself is shown.
+ */
+export function formatCountry(code: string, lang: LanguageCode): string {
+  try {
+    const names = new Intl.DisplayNames([intlLocales[lang]], { type: 'region' });
+    return names.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}

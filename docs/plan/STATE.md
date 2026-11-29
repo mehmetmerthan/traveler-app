@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P3 — Places, check-ins and the personal map
-- **Next task:** P3-03 with P3-05 in parallel
-- **In flight:** none
-- **Notes:** P3-01, P3-02 and P3-04 committed. Next: P3-03 (backend check-in lifecycle, review required) and P3-05 (mobile place detail) in parallel.
-- **Last updated:** 2026-11-29 12:44 by the Coordinator
+- **Next task:** P3-06 (mobile) while P3-03 runs
+- **In flight:** P3-03 (backend-dev)
+- **Notes:** P3-01, P3-02, P3-04 and P3-05 committed. P3-03 (review required) is in flight; P3-06 can run beside it.
+- **Last updated:** 2026-11-29 12:58 by the Coordinator
 
 ## Tasks
 
@@ -57,12 +57,12 @@
 |---|---|---|---|---|---|
 | P3-01 | Contract: places and check-ins | backend-dev | DONE | 2026-11-29 12:06 | 12 queries, 3 mutations with stubs in 5 new schema files; 402 backend tests; D-056 |
 | P3-02 | Backend: places | backend-dev | DONE | 2026-11-29 12:40 | 16 categories, 25 verified landmark places (2 catalog corrections), database and Google adapters, nearby, search, detail; 533 backend tests; D-057 |
-| P3-03 | Backend: check-in lifecycle | backend-dev | TODO | — | From P2-05 review: wire `createCheckIn.mediaIds` to `MediaService.attach` (`AttachmentType.CHECKIN`); `MediaService.photos(ids)` does no visibility check, so every caller must gate on `VisibilityPolicy` first; add an `AccountDataEraser` for check-ins (D-049). From P3-01 (D-056): add a `checkin.edited_at` column (not in DATA_MODEL §3); points breakdown and gamification lists stay empty until P5-02 to P5-04; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT`. From P3-02 (D-057): use `PlaceDirectory.find(id)` for the effective radius and region fields; write `user_place_visit`; remove `VERIFIED_CORRECTIONS` from `PlaceSeedIT` so all 25 landmark rows are compared strictly with the corrected SEED_CATALOG §3.1 |
+| P3-03 | Backend: check-in lifecycle | backend-dev | IN_PROGRESS | 2026-11-29 12:46 | From P2-05 review: wire `createCheckIn.mediaIds` to `MediaService.attach` (`AttachmentType.CHECKIN`); `MediaService.photos(ids)` does no visibility check, so every caller must gate on `VisibilityPolicy` first; add an `AccountDataEraser` for check-ins (D-049). From P3-01 (D-056): add a `checkin.edited_at` column (not in DATA_MODEL §3); points breakdown and gamification lists stay empty until P5-02 to P5-04; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT`. From P3-02 (D-057): use `PlaceDirectory.find(id)` for the effective radius and region fields; write `user_place_visit`; remove `VERIFIED_CORRECTIONS` from `PlaceSeedIT` so all 25 landmark rows are compared strictly with the corrected SEED_CATALOG §3.1 |
 | P3-04 | Mobile: check-in flow | mobile-dev | DONE | 2026-11-29 12:44 | Nearby, compose, result with every failure state; stable request id; 813 mobile tests; D-058 |
-| P3-05 | Mobile: place detail | mobile-dev | TODO | — | |
-| P3-06 | Mobile: check-in history, detail and editing | mobile-dev | TODO | — | From P3-04 (D-058): the result screen's "View check-in" opens `/check-in/[checkInId]`, a placeholder until this task |
+| P3-05 | Mobile: place detail | mobile-dev | DONE | 2026-11-29 12:58 | Place screen with hero, visit card, static map preview, badge area, paginated check-ins; react-native-maps 1.29.11 behind `MapSurface`; 848 mobile tests; D-059 |
+| P3-06 | Mobile: check-in history, detail and editing | mobile-dev | TODO | — | From P3-04 (D-058): the result screen's "View check-in" opens `/check-in/[checkInId]`, a placeholder until this task. From P3-05 (D-059): replace or extend `PlaceCheckInItem` (reads only the `PlaceCheckInFields` fragment) with `CheckInCard`; `userCheckIns` can use the `placeCheckIns` field-policy pattern |
 | P3-07 | Backend: visited places and regions | backend-dev | TODO | — | From P3-01 (D-056): `visitedPlaces` is a plain list of lean entries; `userCheckIns(userId, placeId)` serves the marker sheet; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT` |
-| P3-08 | Mobile: personal visit map | mobile-dev | TODO | — | |
+| P3-08 | Mobile: personal visit map | mobile-dev | TODO | — | From P3-05 (D-059): reuse `MapSurface` (`src/features/map/`, props `interactive`, `points`, `onPointPress`; library mocked in `jest.setup.js`); the designed `MapMarker` and cluster marker of DESIGN_SYSTEM §9.6 are still to build |
 | P3-GATE | Phase 3 gate | coordinator | TODO | — | |
 
 ### Phase 4 — Social
@@ -91,7 +91,7 @@
 | P5-04 | Backend: challenge engine | backend-dev | TODO | — | |
 | P5-05 | Backend: leaderboards and monthly close | backend-dev | TODO | — | |
 | P5-06 | Backend: statistics | backend-dev | TODO | — | |
-| P5-07 | Mobile: badge artwork system | mobile-dev | TODO | — | From P1-01 review (NOTE-3): rank colors fail 3:1 against `surface` (gold 2.30, silver 1.86, bronze 3.09); give medals a ring or outline |
+| P5-07 | Mobile: badge artwork system | mobile-dev | TODO | — | From P1-01 review (NOTE-3): rank colors fail 3:1 against `surface` (gold 2.30, silver 1.86, bronze 3.09); give medals a ring or outline. From P3-05 (D-059): the place screen's obtainable-badge rows use a medal glyph; swap in `BadgeArt` |
 | P5-08 | Mobile: check-in result and celebration | mobile-dev | TODO | — | From P3-04 (D-058): build on the existing result screen (`mobile/src/features/checkin/result-screen.tsx`, result kept in the compose store); empty sections already hide |
 | P5-09 | Mobile: badges, hometown, statistics and profile overview | mobile-dev | TODO | — | |
 | P5-10 | Mobile: challenges | mobile-dev | TODO | — | |

@@ -226,3 +226,12 @@
 - Decisions: D-058 · Human to-do: none
 - Device QA: 8 items added to HANDOFF §4 (permission flow, GPS and mocked location, camera and gallery, small screens and large fonts, keyboard, navigation after sharing, flaky network and replay, notice legibility).
 - Follow-ups: STATE rows P3-06 ("View check-in" target), P5-08 (celebration on this result screen), P6-03 (discard confirmation on compose close).
+
+## 2026-11-29 12:58 — P3-05 — DONE
+- Owner: mobile-dev · Fix rounds: 0 · Review: none
+- Summary: Place detail (PLC-1, PLC-2) as one list: hero with photo and attribution or a designed fallback (Google places have no photo, D-057), name, category tag, address, city, province and country, a "Check in here" action into the existing flow, a visit card (never visited / visited n times with first and last visit), a static map preview, a badge area driven by `grantsBadge` and `obtainableBadges` (empty until Phase 5, stated honestly), and the viewer-visible check-ins with cursor pagination (end-of-list and "Show more", one request at a time, failed page with retry), pull-to-refresh and refetch on refocus. `react-native-maps` 1.29.11 added behind `MapSurface` (`src/features/map/`), keys only through the config plugin, iOS falls back to the system map without the Google SDK; `formatCountry` via `Intl.DisplayNames`.
+- Key paths: `mobile/src/features/places/`, `mobile/src/features/map/`, `mobile/src/lib/apollo.ts` (`placeCheckIns` field policy), `mobile/app.config.ts`, `mobile/jest.setup.js`, DESIGN_SYSTEM §9.6, §10.4
+- Verification (Coordinator run): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (67 suites, 848 tests; codegen OK; i18n 552 keys each; expo-doctor 20/20). Committed alone with a path-limited add while P3-03 runs: the committed backend is unchanged since P3-04's full gate and no schema file changed.
+- Decisions: D-059 · Human to-do: H-002 updated (config plugin, iOS fallback, rebuild)
+- Device QA: 8 items added to HANDOFF §4 (map with and without keys, scroll over the preview, country names on Hermes, photo attribution, pagination and refresh, refetch after a check-in, screen readers, header and back gesture).
+- Follow-ups: STATE rows P3-06 (`PlaceCheckInItem` → `CheckInCard`, field-policy pattern), P3-08 (reuse `MapSurface`; build `MapMarker` and the cluster marker), P5-07 (`BadgeArt` in the badge rows).

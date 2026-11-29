@@ -139,6 +139,16 @@ the list above.)*
 - [ ] Flaky network: airplane mode during submit, then retry — the retry reuses the request id and a lost response comes back as a replay with no duplicate check-in.
 - [ ] Sunlight legibility of the warning and danger notice colors.
 
+**P3-05 — Place detail** (`react-native-maps` was added, so rebuild the development build first; map keys: H-002)
+- [ ] Map preview: blank frame without keys on Android (expected); with keys, tiles and the marker on both platforms; Android lite mode shows a static preview; a keyless iOS build uses the system map and a keyed one Google.
+- [ ] Scrolling the screen across the map preview: the preview never captures vertical drags.
+- [ ] `Intl.DisplayNames` on Hermes: the country shows as "Türkiye" / "Turkey", not "TR".
+- [ ] Provider photo loads from its https URL; the attribution stays readable and unclipped at large font scales.
+- [ ] Long check-in lists: end-of-list loading, the "Show more" button and pull-to-refresh on both platforms.
+- [ ] After a check-in and "Done", returning to the place updates the visit count and the list (refetch on focus).
+- [ ] Screen reader order and labels (hero, visit card, map label, badge area, check-in items); largest font scale; reduce motion with the skeletons.
+- [ ] The native header shows the place name and the back gesture works; real `placeCheckIns` data once P3-03 is in (only `MockLink` tests so far).
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

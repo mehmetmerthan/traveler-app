@@ -24,10 +24,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   userInterfaceStyle: 'light',
   ios: {
     bundleIdentifier: 'com.gezgin.app',
-    // Google Maps SDK key for iOS. Wired through the built-in config field now; when
-    // react-native-maps is added (map task) the same variable feeds its config plugin option
-    // `iosGoogleMapsApiKey`.
-    config: { googleMapsApiKey: googleMapsIosApiKey },
   },
   android: {
     package: 'com.gezgin.app',
@@ -38,8 +34,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
-    // Google Maps SDK key for Android (same note as iOS: plugin option `androidGoogleMapsApiKey`).
-    config: { googleMaps: { apiKey: googleMapsAndroidApiKey } },
   },
   plugins: [
     'expo-router',
@@ -80,6 +74,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     // Permission only; registering for push tokens is P4-09.
     'expo-notifications',
+    // Google Maps SDK keys from the build environment. Without a key the app still builds: Android
+    // shows an empty map and iOS uses the system map (see `extra.googleMapsIos` and src/lib/maps.ts).
+    [
+      'react-native-maps',
+      {
+        androidGoogleMapsApiKey: googleMapsAndroidApiKey,
+        iosGoogleMapsApiKey: googleMapsIosApiKey,
+      },
+    ],
   ],
+  // Not secret: tells the app whether the iOS build carries the Google Maps SDK, so it never asks
+  // for the Google provider where it is not linked.
+  extra: { ...config.extra, googleMapsIos: Boolean(googleMapsIosApiKey) },
   experiments: { typedRoutes: true },
 });

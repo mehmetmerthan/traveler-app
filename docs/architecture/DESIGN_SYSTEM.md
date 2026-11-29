@@ -780,6 +780,8 @@ decisions (animation library, overlay approach, toast placement, Checkbox and Ra
 Inventory for later tasks; each is composed from the components above.
 
 - **Built:** `PlaceRow` and `PlaceRowsSkeleton` (`src/features/places/place-row.tsx`, P3-04): a pressable `Card` with the category icon in a `primarySoft` circle, the place name (`title3`), the category label and the address (or district and province) in `caption`, and the distance in `numeralSmall`; the card's label reads "name, category, where, distance away". `placeWhere()` picks the one line that says where a place is. Later place lists reuse it.
+- **Built (P3-05):** `MapSurface` (`src/features/map/map-surface.tsx`, with `mapProvider()`), the one wrapper around the native map: a rounded `sunken` frame (`radii.md`, 16:9 by default) holding a `react-native-maps` view and one `Marker` (token `primary`) per point. `interactive={false}` (default) is a **static preview**: no pan, zoom, rotate or tilt, touches pass through to the screen behind it, Android lite mode, and the frame is one labelled image for assistive technology. `interactive` is for the visit map (P3-08). Provider: Google on Android always, on iOS only when the build carries an iOS key (`extra.googleMapsIos`), otherwise the system map. Screens never import `react-native-maps` directly; tests get a plain view from the global mock in `jest.setup.js` (`native-map`, `native-map-marker`).
+- **Built (P3-05):** `PlaceCheckInItem` and `PlaceCheckInsSkeleton` (`src/features/places/place-check-in-item.tsx`): a pressable `Card` with the author `Avatar` (`md`), the name in `bodyStrong`, the relative time in `caption`, a two-line caption excerpt in `body` and the first photo as a square thumbnail (`avatarLg` wide). The label reads "name, time. caption. n photos" and pressing opens the check-in. It is the compact stand-in for `CheckInCard`: P3-06 replaces or extends it behind the same props (`checkIn`, `onPress`) and widens the `PlaceCheckInFields` fragment. Place-screen parts that are not shared: `PlaceHero`, `PlaceVisitCard`, `PlaceBadges` (`src/features/places/`).
 - **Domain:** CheckInCard, PhotoCarousel, PhotoViewer (zoom), UserRow with follow
   button, CommentRow, NotificationRow, BadgeArt, BadgeTile (earned/locked/progress),
   ChallengeCard, LeaderboardRow, MapMarker and cluster marker, PointsBreakdown,
@@ -1035,6 +1037,33 @@ there is no reordering beyond replace and remove; the result is read from that s
 `CheckInResult` is only returned once); `place(id)` is answered from the cache when the nearby
 list already loaded the place; the name search uses `nearbyPlaces(query)` (`searchPlaces`
 belongs to Explore).
+
+### 10.4 Place detail (P3-05)
+
+`/place/[placeId]`, opened from place rows, search and (later) markers. One `FlatList` under a
+native header titled with the place name; the header block is the list's header, the check-ins
+are its rows. Everything viewer-relative (`viewerVisitCount`, first and last visit, `grantsBadge`,
+`obtainableBadges`, which check-ins appear) comes from the server and is never inferred.
+
+| Block | Contents | States |
+|---|---|---|
+| Hero | `CoverImage` 16:9 with the provider **attribution** in `caption` under it, or the designed **fallback** (category glyph, `xl`, on `primarySoft`; every Google place has no photo). Name in `title1` (header), category `Tag` with its glyph, address in `body`, then locality, province and country in `textSecondary` (country name from `Intl.DisplayNames`, the code when the runtime lacks it). | Photo, no photo, photo that fails (`CoverImage` failure glyph). |
+| Check-in action | Primary `lg` full-width "Check in here" that opens Compose for this place. Eligibility (distance, limits) is the server's: the flow explains refusals. | Always shown. |
+| Visit card | `Card` with a circle glyph, `title3` text and facts. **Never visited:** neutral circle, "You haven't been here yet" and a line on how to add it. **Visited:** `successSoft` circle with a check marker, "Visited once / n times", then "First visit" and "Last visit" dates. | Never visited, visited. |
+| Map preview | `MapSurface` (section 9.6), static, centered on the place with one marker, labelled "Map showing {place}". | Frame is `sunken` until tiles draw; without a key the map is blank but the frame, label and layout hold. |
+| Badges | `title3` "Badges". **Grants a badge** (`grantsBadge`): `accentSoft` panel, "A badge can be earned here" and a line (without names while `obtainableBadges` is empty, which is the case until Phase 5); each named badge is a row with a medal glyph, name, "+n points" and a tier `Tag` (`Standard` neutral, `Special` accent; an unknown tier shows no tag). **Names but no landmark badge** (a city badge): same rows on a `sunken` panel. **Nothing linked:** one quiet `textSecondary` line. | Grants with and without names, list only, none. |
+| Check-ins | `title3` "Check-ins here", then `PlaceCheckInItem` rows, newest first, as the server lets the viewer see them. Cursor pagination: reaching the end of the list loads the next page, and a "Show more" secondary button does the same (one request at a time). | **Loading:** two skeleton rows. **Empty:** "No check-ins to show yet". **List error:** danger `Notice` with "Try again" that retries only the list. **Next page loading:** skeleton row under the loaded items. **Next page error:** danger `Notice` with "Try again" under the loaded items, which stay. |
+
+Screen states: **loading** (skeleton shaped like the hero, name, button and visit card),
+**error** (`ApiErrorState` with a safe retry; `PLACE_NOT_FOUND` reads "We could not find this
+place."), **offline** (the offline panel; refetches by itself when the connection returns).
+**Pull to refresh** reloads the place and the check-ins (back to the first page). The screen
+also reloads both when it regains focus after another screen was on top of it, so a check-in
+just made shows in the visit count and the list.
+
+Cache: `Query.placeCheckIns` is one list per `placeId` (`keyArgs`); a page with a cursor is
+appended, a first page replaces the list. `Query.place` is answered from the cache when the
+place is known but the detail fields are still fetched.
 
 ## 11. Badge artwork system
 

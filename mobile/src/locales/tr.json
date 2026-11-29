@@ -259,6 +259,54 @@
       "body": "Bu kişiyi engellemeyi onaylama burada olacak."
     }
   },
+  "places": {
+    "detail": {
+      "title": "Mekan",
+      "loading": "Mekan yükleniyor",
+      "photoLabel": "{{name}} fotoğrafı",
+      "mapLabel": "{{name}} konumunu gösteren harita",
+      "checkInHere": "Burada check-in yap",
+      "visits": {
+        "one": "{{count}} kez ziyaret ettin",
+        "other": "{{count}} kez ziyaret ettin"
+      },
+      "neverVisited": {
+        "title": "Henüz buraya gelmedin",
+        "body": "Buradayken check-in yap, ziyaret ettiğin mekanlara eklensin."
+      },
+      "firstVisit": "İlk ziyaret",
+      "lastVisit": "Son ziyaret",
+      "badges": {
+        "title": "Rozetler",
+        "none": "Bu mekana şu an bağlı bir rozet yok.",
+        "grantsTitle": "Burada rozet kazanılabilir",
+        "grantsBody": "Burada geçerli bir check-in yaparak bu rozetlerden birini kazanabilirsin.",
+        "grantsBodyNoNames": "Burada geçerli bir check-in yaparak rozet kazanabilirsin.",
+        "reward": "+{{points}} puan",
+        "lineLabel": "{{name}}, {{points}} puan",
+        "tier": {
+          "STANDARD": "Standart",
+          "SPECIAL": "Özel"
+        }
+      },
+      "checkIns": {
+        "title": "Buradaki check-in'ler",
+        "loading": "Check-in'ler yükleniyor",
+        "errorTitle": "Check-in'ler yüklenemedi",
+        "empty": {
+          "title": "Gösterilecek check-in yok",
+          "body": "Görmene izin verilen check-in'ler burada görünecek."
+        },
+        "more": "Daha fazla göster",
+        "moreErrorTitle": "Diğer check-in'ler yüklenemedi",
+        "itemLabel": "{{name}}, {{when}}",
+        "photos": {
+          "one": "{{count}} fotoğraf",
+          "other": "{{count}} fotoğraf"
+        }
+      }
+    }
+  },
   "checkin": {
     "nearby": {
       "title": "Check-in yap",

@@ -35,6 +35,15 @@ export function createAppCache() {
           notificationPreferences: { merge: false },
           // A place the app has already loaded (a nearby result, a check-in) answers `place(id)`
           // from the cache; a place with missing fields is fetched as usual.
+          // The check-ins of a place are one growing list per place: a page that has a cursor is
+          // appended, a first page (also a refetch) replaces it. Newest first, as the server sends.
+          placeCheckIns: {
+            keyArgs: ['placeId'],
+            merge(existing, incoming, { args }) {
+              if (!existing || !args?.after) return incoming;
+              return { ...incoming, edges: [...existing.edges, ...incoming.edges] };
+            },
+          },
           place: {
             read(existing, { args, toReference }) {
               if (existing) return existing;

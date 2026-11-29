@@ -259,6 +259,54 @@
       "body": "Confirming that you want to block this person will be here."
     }
   },
+  "places": {
+    "detail": {
+      "title": "Place",
+      "loading": "Loading place",
+      "photoLabel": "Photo of {{name}}",
+      "mapLabel": "Map showing {{name}}",
+      "checkInHere": "Check in here",
+      "visits": {
+        "one": "Visited once",
+        "other": "Visited {{count}} times"
+      },
+      "neverVisited": {
+        "title": "You haven't been here yet",
+        "body": "Check in when you are at this place to add it to your visited places."
+      },
+      "firstVisit": "First visit",
+      "lastVisit": "Last visit",
+      "badges": {
+        "title": "Badges",
+        "none": "No badge is linked to this place right now.",
+        "grantsTitle": "A badge can be earned here",
+        "grantsBody": "A valid check-in here can earn one of these badges.",
+        "grantsBodyNoNames": "A valid check-in here can earn you a badge.",
+        "reward": "+{{points}} points",
+        "lineLabel": "{{name}}, {{points}} points",
+        "tier": {
+          "STANDARD": "Standard",
+          "SPECIAL": "Special"
+        }
+      },
+      "checkIns": {
+        "title": "Check-ins here",
+        "loading": "Loading check-ins",
+        "errorTitle": "Check-ins could not be loaded",
+        "empty": {
+          "title": "No check-ins to show yet",
+          "body": "Check-ins you are allowed to see will appear here."
+        },
+        "more": "Show more",
+        "moreErrorTitle": "More check-ins could not be loaded",
+        "itemLabel": "{{name}}, {{when}}",
+        "photos": {
+          "one": "{{count}} photo",
+          "other": "{{count}} photos"
+        }
+      }
+    }
+  },
   "checkin": {
     "nearby": {
       "title": "Check in",

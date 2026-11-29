@@ -31,7 +31,7 @@
 - Needed for: map display in the app.
 - What works without it: everything except map tiles; map screens cannot be verified.
 - What the owner must do: enable Maps SDK for Android and Maps SDK for iOS; create one key per platform, restricted to the app identifiers.
-- Where it plugs in: environment variables `GOOGLE_MAPS_ANDROID_API_KEY` and `GOOGLE_MAPS_IOS_API_KEY` (in `mobile/.env`, git-ignored, or the build environment), read by `mobile/app.config.ts` (from P0-05; see `mobile/.env.example`). Build-time details are completed by P6-06 in `docs/ops/MOBILE_RUN.md`.
+- Where it plugs in: environment variables `GOOGLE_MAPS_ANDROID_API_KEY` and `GOOGLE_MAPS_IOS_API_KEY` (in `mobile/.env`, git-ignored, or the build environment), read by `mobile/app.config.ts` (from P0-05; see `mobile/.env.example`) and passed to the `react-native-maps` config plugin (from P3-05). Without the iOS key the iOS build uses the system map; with it, the Google provider (D-059). A development-build rebuild is needed after setting them. Build-time details are completed by P6-06 in `docs/ops/MOBILE_RUN.md`.
 - Added by: planning session
 
 ## H-003 — Expo account and project

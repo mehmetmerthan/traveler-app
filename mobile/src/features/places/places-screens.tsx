@@ -1,8 +1,6 @@
 import { PlaceholderScreen } from '@/features/shell/placeholder-screen';
 
-export function PlaceScreen() {
-  return <PlaceholderScreen id="place" icon="map-marker-outline" />;
-}
+export { PlaceScreen } from './place-screen';
 
 export function CityScreen() {
   return <PlaceholderScreen id="city" icon="city-variant-outline" />;

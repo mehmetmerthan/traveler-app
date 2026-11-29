@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { LanguageCode } from '../i18n/languages';
 import {
   formatCount,
+  formatCountry,
   formatDate,
   formatDateTime,
   formatDistance,
@@ -31,6 +32,7 @@ export function useFormat() {
       lang,
       number: (value: number, fractionDigits?: number) => formatNumber(value, lang, fractionDigits),
       points: (value: number) => formatPoints(value, lang),
+      country: (code: string) => formatCountry(code, lang),
       distance: (meters: number) => formatDistance(meters, lang),
       count: (baseKey: string, count: number) => formatCount(t, lang, baseKey, count),
       date: (value: Date | number | string, style?: DateStyle) => formatDate(value, lang, style),
