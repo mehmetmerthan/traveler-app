@@ -60,6 +60,35 @@ class PointHistoryService {
         return row == null ? null : catalog.view(row.badgeId(), row.month());
     }
 
+    /** The titles of the challenges the page's rows are about (the instance ids are in the viewer's own ledger rows). */
+    private Map<UUID, String> challengeTitles(List<HistoryRow> page) {
+        List<UUID> ids = new ArrayList<>();
+        for (HistoryRow row : page) {
+            UUID id = challengeId(Subject.of(row));
+            if (id != null && !ids.contains(id)) {
+                ids.add(id);
+            }
+        }
+        return ids.isEmpty() ? Map.of() : challengeQueries.titles(ids);
+    }
+
+    private static String challengeTitle(Map<UUID, String> titles, Subject subject) {
+        UUID id = challengeId(subject);
+        return id == null ? null : titles.get(id);
+    }
+
+    /** The challenge instance of a challenge source (the source id is the instance id, the user is part of the key); null otherwise. */
+    private static UUID challengeId(Subject subject) {
+        if (subject.type() != PointSourceType.USER_CHALLENGE) {
+            return null;
+        }
+        try {
+            return UUID.fromString(subject.id());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
     /** What a row is about: its own source, or for a reversal the source of the award it takes back. */
     private record Subject(PointSourceType type, String id) {
 
@@ -86,10 +115,12 @@ class PointHistoryService {
     private final PlaceDirectory places;
     private final BadgeRepository badgeRepository;
     private final BadgeQueries badgeQueries;
+    private final ChallengeQueries challengeQueries;
     private final Clock clock;
 
     PointHistoryService(PointRepository repository, PointLedger ledger, CheckInDirectory checkIns, PlaceDirectory places,
-            BadgeRepository badgeRepository, BadgeQueries badgeQueries, Clock clock) {
+            BadgeRepository badgeRepository, BadgeQueries badgeQueries, ChallengeQueries challengeQueries, Clock clock) {
+        this.challengeQueries = challengeQueries;
         this.badgeRepository = badgeRepository;
         this.badgeQueries = badgeQueries;
         this.repository = repository;
@@ -131,13 +162,15 @@ class PointHistoryService {
         Map<UUID, BadgeRepository.EarnedRow> earnedBadges = earnedBadgesOf(viewerId, page);
         BadgeCatalog catalog = earnedBadges.isEmpty() ? null : badgeQueries.catalog();
 
+        Map<UUID, String> titles = challengeTitles(page);
+
         List<PointTransactionEdgeView> edges = new ArrayList<>();
         for (HistoryRow row : page) {
             Subject subject = Subject.of(row);
             UUID placeId = subject.placeId() != null ? subject.placeId() : placeOfCheckIn.get(subject.checkInId());
             edges.add(new PointTransactionEdgeView(TimeIdCursor.of(row.createdAt(), row.id()).encode(),
                     new PointTransactionView(row.id(), row.amount(), row.reason(), row.reversedReason(), row.createdAt(),
-                            row.month(), placeId == null ? null : names.get(placeId), badge(catalog, earnedBadges, subject), null,
+                            row.month(), placeId == null ? null : names.get(placeId), badge(catalog, earnedBadges, subject), challengeTitle(titles, subject),
                             subject.type(), subject.id())));
         }
         HistoryRow last = page.isEmpty() ? null : page.get(page.size() - 1);

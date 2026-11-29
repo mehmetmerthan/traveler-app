@@ -140,12 +140,14 @@ class PrivacyEnumerationIT extends SocialTestBase {
         for (String name : List.of("badgeCollection", "badge")) {
             ROOTS.put("Query." + name, RootKind.PROBED_QUERY);
         }
-        // P5-01 stubs: each task of P5-04 to P5-06 moves its roots to OWN or to a probed kind, with the probe.
-        for (String name : List.of("challenges", "leaderboard", "userStatistics")) {
+        // P5-01 stubs: each task of P5-05 and P5-06 moves its roots to OWN or to a probed kind, with the probe.
+        for (String name : List.of("leaderboard", "userStatistics")) {
             ROOTS.put("Query." + name, RootKind.NOT_IMPLEMENTED);
         }
         // P5-02: the viewer's own ledger; there is no argument that names another user (GamificationContractIT checks it).
         ROOTS.put("Query.pointHistory", RootKind.OWN);
+        // P5-04: the viewer's own challenges and progress; no argument names another user (ChallengesIT and GamificationContractIT).
+        ROOTS.put("Query.challenges", RootKind.OWN);
         for (String name : List.of("register", "verifyEmail", "resendVerificationCode", "login", "refreshSession",
                 "logout", "requestPasswordReset", "resetPassword", "changePassword", "deleteAccount", "updateProfile",
                 "setProfilePrivacy", "setHometown", "setSocialLinks", "setLanguage", "createCheckIn",
@@ -544,9 +546,8 @@ class PrivacyEnumerationIT extends SocialTestBase {
         // not quietly return content. SocialContractIT holds the documents; here one minimal document per operation.
         TestUser viewer = createSignedInUser();
         String id = UUID.randomUUID().toString();
-        // The Phase 5 contract stubs (P5-01); a task that implements one removes its document and classifies its root.
+        // The Phase 5 contract stubs (P5-01, P5-04 done); a task that implements one removes its document and classifies its root.
         Map<String, String> documents = new LinkedHashMap<>();
-        documents.put("Query.challenges", "{ challenges(section: ACTIVE) { pageInfo { hasNextPage } } }");
         documents.put("Query.leaderboard",
                 "{ leaderboard(audience: GLOBAL, period: ALL_TIME) { viewer { isRanked } } }");
         documents.put("Query.userStatistics", "{ userStatistics(userId: \"" + id + "\") { totalCheckIns } }");

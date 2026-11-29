@@ -451,3 +451,11 @@
 - Decisions: D-081 · Human to-do: none
 - Device QA: 5 items added to HANDOFF §4 (podium and large fonts, screen readers, the pinned row, paging and refresh, empty-state actions and the saved view).
 - Follow-ups: none.
+
+## 2026-11-29 20:01 — P5-04 — DONE
+- Owner: backend-dev · Fix rounds: 1 · Review: APPROVE (0 BLOCKER, 0 MAJOR, 4 MINOR, 6 NOTE) → the MINORs fixed in one round (instances created inside a check-in when missing, deletion-cap and per-type deletion tests, a `userId` refusal test, a documentation typo)
+- Summary: Flyway V15 (`challenge_template` with the 12 seeded templates, `challenge` instances with rule and reward snapshots and a unique template-period key, `user_challenge` with progress and completion checks, the foreign key on `notification.challenge_id`). An idempotent instance job with startup catch-up and on-check-in generation; all eight BR-9.3 rule types in the app time zone; progress recounted inside the check-in transaction (order 300) and on deletion; completion exactly once with reward points, the optional reward badge and a notification; read-time expiry; `challenges(section)` for the viewer's active, completed and past challenges; the result's completed challenges and progress; `Notification.challenge`; `PointTransaction.challengeTitle`; the challenge eraser at order 14.
+- Key paths: `backend/src/main/java/com/gezgin/gamification/Challenge*.java`, `backend/src/main/resources/db/migration/V15__challenges.sql`, `backend/src/test/java/com/gezgin/checkin/ChallengesIT.java`, `ChallengeInstanceJobIT`, `ChallengeLazyInstancesIT`
+- Verification (Coordinator runs): `bash scripts/verify-backend.sh` → PASS before review (1420) and after the fix round (1423 run, 0 failed, 0 errors, 0 skipped). Tests changed on purpose: `NotificationsIT` uses a real instance (new foreign key); the contract and enumeration suites reclassify `challenges`; `IntegrationTestBase` clears challenge rows.
+- Decisions: D-082 · Human to-do: none
+- Follow-ups: STATE rows P5-06 (`challenge_completed_count`), P6-01 (one-off instances), P6-02 (resolver batching).

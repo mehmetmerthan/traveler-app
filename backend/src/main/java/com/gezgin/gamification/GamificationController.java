@@ -18,8 +18,8 @@ import org.springframework.stereotype.Controller;
 /**
  * Stub resolvers of the Phase 5 operations (API_CONTRACT section 10, "Gamification"). All of them are authenticated
  * (deny by default, so an anonymous call is UNAUTHENTICATED before a resolver runs) and answer NOT_IMPLEMENTED until
- * their task replaces the body: {@code pointHistory} P5-02 and {@code badgeCollection} and {@code badge} P5-03 (done),
- * {@code challenges} P5-04, {@code leaderboard} P5-05, {@code userStatistics} P5-06. The task that makes one real also
+ * their task replaces the body: {@code pointHistory} P5-02, {@code badgeCollection} and {@code badge} P5-03 and {@code challenges} P5-04 (done),
+ * {@code leaderboard} P5-05, {@code userStatistics} P5-06. The task that makes one real also
  * moves it out of the NOT_IMPLEMENTED list of {@code PrivacyEnumerationIT} and adds its probe.
  */
 @Controller
@@ -27,10 +27,12 @@ class GamificationController {
 
     private final PointHistoryService pointHistory;
     private final BadgeQueries badges;
+    private final ChallengeQueries challenges;
 
-    GamificationController(PointHistoryService pointHistory, BadgeQueries badges) {
+    GamificationController(PointHistoryService pointHistory, BadgeQueries badges, ChallengeQueries challenges) {
         this.pointHistory = pointHistory;
         this.badges = badges;
+        this.challenges = challenges;
     }
 
     @QueryMapping
@@ -46,7 +48,7 @@ class GamificationController {
     @QueryMapping
     ChallengeConnectionView challenges(@Argument ChallengeSection section, @Argument Integer first,
             @Argument String after) {
-        throw new NotImplementedException("challenges");
+        return challenges.list(CurrentUser.require().userId(), section, first, after);
     }
 
     @QueryMapping

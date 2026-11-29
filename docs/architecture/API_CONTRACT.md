@@ -387,13 +387,13 @@ Push messages carry `data: { notificationId, type }`; tapping one reads `notific
 `badge.graphqls`, `challenge.graphqls`, `leaderboard.graphqls`, `statistics.graphqls`, `points.graphqls`. Every operation is a query,
 authenticated, and answers `NOT_IMPLEMENTED` until its task makes it real (it is then marked *(implemented)*). There is no mutation:
 rewards are granted by the check-in, the challenge and monthly-close jobs, never by a client call (BR-4.9). No error code was added.
-The fields of `CheckInResult` exist since P3-01; P5-02 to P5-04 fill them (decision D-060: through `CheckInAwards`). `points` is filled since P5-02 (the five BR-4.4 lines, one per reason in the order of `PointReason`, and their total; replays show the stored lines); `newBadges` is filled since P5-03 (the badges the check-in earned, in catalog order, also in a replay); `completedChallenges` and `challengeProgress` follow in P5-04.
+The fields of `CheckInResult` exist since P3-01; P5-02 to P5-04 fill them (decision D-060: through `CheckInAwards`). `points` is filled since P5-02 (the five BR-4.4 lines, one per reason in the order of `PointReason`, and their total; replays show the stored lines); `newBadges` is filled since P5-03 (the badges the check-in earned, in catalog order, also in a replay); `completedChallenges` and `challengeProgress` are filled since P5-04 (the challenges the check-in completed, and the active challenges whose progress it changed with the progress they had then; also in a replay).
 
 | Operation | Access | Input | Payload | Error codes |
 |---|---|---|---|---|
 | `badgeCollection(userId)` *(implemented, P5-03)* | authenticated; any visible user | `userId` | `BadgeCollection!` | `VALIDATION_FAILED`, `NOT_FOUND` (unknown, blocked either way, suspended) |
 | `badge(id, userId?, month?)` *(implemented, P5-03)* | authenticated; `userId` defaults to the viewer | `id`, `userId?`, `month?` (`YYYY-MM`, monthly badges only) | `BadgeDetail!` | `VALIDATION_FAILED` (id, `month`), `NOT_FOUND` (unknown or inactive badge; unknown, blocked or suspended user) |
-| `challenges(section, first, after)` | authenticated; the viewer's own progress only | `section` (`ACTIVE`, `COMPLETED`, `PAST`), `first`, `after` | `ChallengeConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
+| `challenges(section, first, after)` *(implemented, P5-04)* | authenticated; the viewer's own progress only | `section` (`ACTIVE`, `COMPLETED`, `PAST`), `first`, `after` | `ChallengeConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
 | `leaderboard(audience, period, first, after)` | authenticated | `audience` (`GLOBAL`, `FRIENDS`), `period` (`THIS_MONTH`, `ALL_TIME`), `first`, `after` | `LeaderboardConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
 | `userStatistics(userId)` | authenticated; any visible user | `userId` | `UserStatistics` (null when hidden) | `VALIDATION_FAILED`, `NOT_FOUND` |
 | `pointHistory(first, after)` *(implemented, P5-02)* | authenticated; the viewer's own ledger only | `first`, `after` | `PointTransactionConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
@@ -1093,3 +1093,23 @@ No schema or error-code change. How the four place operations behave where the c
 - **`earnedCount` after a deactivation.** `earnedCount` is the counter `badge_count` (every collection badge ever earned) while `badges` and `totalCount` cover active badges only, so it can exceed the number of
   earned rows after a badge was deactivated; whether deactivation corrects holders' counters is a P6-01 decision (pinned by a test). `obtainableBadges` reads the badge rules and `grantsBadge` the seeded landmark places:
   an admin edit of one side makes them differ until P6-01 updates both.
+
+### Challenge engine (P5-04)
+
+- **`challenges(section, first, after)` is real.** No schema or field changed (the mobile code generation was not re-run). It is the viewer's own: no argument names another user. Orders as the schema says:
+  `ACTIVE` soonest `endsAt` first, `COMPLETED` most recent `completedAt` first, `PAST` most recent `endsAt` first, ties by id descending; page size 1 to 50 (default 20, else `VALIDATION_FAILED` on `first`),
+  an opaque keyset cursor on (the ordering time, id) (a malformed one is `VALIDATION_FAILED` on `after`).
+- **Sections (BR-9.6).** `ACTIVE`: instances whose window contains the answer time and that the viewer has not completed, also those the viewer has no progress row for (`current` 0, BR-9.2); listing writes nothing.
+  `COMPLETED`: every challenge the viewer completed, of any period. `PAST`: ended instances the viewer did not complete, with status `EXPIRED` and the progress reached; instances that ended before the viewer's account was created are
+  left out (the viewer could not take part; recorded as D-proposal in the P5-04 report). A completed challenge is never in `PAST`.
+- **Fields.** `status`: `COMPLETED` when the viewer's row is completed, else `EXPIRED` once `endsAt` has passed, else `ACTIVE` (expiry is a read-time rule, nothing is stored). `current` is within [0, `target`] (BR-9.7) and equals `target`
+  when completed. `remainingSeconds` is computed at answer time from the server clock (rounded up, 0 once ended, also for a completed challenge of a past period). `title` is "<template name> \u— <month and year>" in the request
+  language ("Night Traveler — December 2026", "Gece Gezgini — Aralık 2026"); `description` is built from the rule (hours as `21:00` and `06:00`, categories by their localized names) so it cannot disagree with what is counted; `unit`
+  follows the rule type (`CHECKINS`, `DAYS`, `BADGES`, `PLACES`, `CITIES`); `periodMonth` is the app-timezone month of the instance (null for a one-off instance); `rewardBadge` is the reward badge or null (no seeded template has one).
+- **`CheckInResult.completedChallenges`** lists the challenges the check-in completed (status `COMPLETED`, `current` = `target`, `completedAt`), in the order they were completed; `CheckInResult.challengeProgress` lists the active
+  challenges whose progress the check-in changed, with `status` `ACTIVE` and the progress at that time, never one that the same check-in completed. Both are stored as ids and progress values in `checkin.awards`, so a replay (BR-3.2) shows the
+  same lists (the progress is the value of the time of the check-in, the other fields are read now). The points of the completion are the line `CHALLENGE_COMPLETED` of `points`; a reward badge is in `newBadges` with its `BADGE_STANDARD`
+  or `BADGE_SPECIAL` line.
+- **`Notification.challenge`** resolves `CHALLENGE_COMPLETED` with the viewer's own row (the notification is the viewer's own); `PointTransaction.challengeTitle` is the title of the instance, in the request language, for `CHALLENGE_COMPLETED` rows.
+- **Behavior notes.** Only scoring-eligible check-ins advance a challenge (BR-1.5): a same-place cooldown, mocked-location or implausible-travel check-in changes nothing. A completed challenge and its reward stay when check-ins are
+  deleted (BR-6.6); active ones are recounted. No error code was added.

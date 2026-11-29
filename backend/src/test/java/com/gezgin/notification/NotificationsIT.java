@@ -2,6 +2,7 @@ package com.gezgin.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gezgin.gamification.ChallengeInstanceService;
 import com.gezgin.notification.NotificationDirectory.NewNotification;
 import com.gezgin.support.GraphQlResponse;
 import java.time.Duration;
@@ -20,6 +21,9 @@ class NotificationsIT extends NotificationTestBase {
 
     @Autowired
     private TransactionTemplate transaction;
+
+    @Autowired
+    private ChallengeInstanceService challengeInstances;
 
     private static List<String> strings(GraphQlResponse response, String path) {
         List<String> values = response.path(path);
@@ -120,7 +124,9 @@ class NotificationsIT extends NotificationTestBase {
     void thePhaseFiveTypesCanBeCreatedAndListedWithTheirReferences_BR15_1() {
         TestUser user = createSignedInUser();
         UUID badge = jdbc.queryForObject("SELECT id FROM badge WHERE code = 'ACH_FIRST_STEP'", UUID.class);
-        UUID challenge = UUID.randomUUID();
+        // P5-04: notification.challenge_id references the challenge table, so the notification names a real instance.
+        challengeInstances.ensureInstances();
+        UUID challenge = jdbc.queryForObject("SELECT id FROM challenge ORDER BY id LIMIT 1", UUID.class);
 
         transaction.executeWithoutResult(status -> {
             directory.create(new NewNotification(user.id(), NotificationType.BADGE_EARNED, null, null, null, badge, null, null));

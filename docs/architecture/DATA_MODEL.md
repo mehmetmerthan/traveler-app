@@ -70,9 +70,9 @@ desc), and a feed-friendly index on created_at.
 | `user_monthly_points` | MonthlyLeaderboard | user_id, month, points, last_changed_at | PK (user, month) |
 | `badge` | Badge | id, code, badge_group, tier, rule_type, rule_params (jsonb), reward_points (null = tier default), artwork_key, in_collection, active, sort_order, name_tr/en, month_name_tr/en, description_tr/en, created_at | code and sort_order unique; deviations in section 10 "Badges (V14, P5-03)" |
 | `earned_badge` | EarnedBadge, MonthlyWinnerBadge | id, user_id, badge_id, month (null except monthly badges), earned_at, source_checkin_id (set null when the check-in is hard-deleted) | `UNIQUE NULLS NOT DISTINCT (user_id, badge_id, month)` |
-| `challenge_template` | Challenge | id, code, rule_type, rule_params, target, reward_points, reward_badge_id, recurrence, active, names and descriptions per language | code unique |
-| `challenge` (instance) | Challenge | id, template_id, period_key, title per language, starts_at, ends_at, rule snapshot, reward snapshot | unique (template, period_key) |
-| `user_challenge` | UserChallenge | user_id, challenge_id, progress, target, status, completed_at | PK (user, challenge); completed at most once |
+| `challenge_template` | Challenge | id, code, rule_type, target, rule_params (jsonb), reward_points, reward_badge_id, recurrence, active, name_tr/en, created_at | code unique; deviations in section 10 "Challenges (V15, P5-04)" |
+| `challenge` (instance) | Challenge | id, template_id, period_key (null for a one-off), title_tr/en, rule_type, target, rule_params, reward_points, reward_badge_id (snapshots), starts_at, ends_at, created_at | `UNIQUE (template_id, period_key)` |
+| `user_challenge` | UserChallenge | user_id, challenge_id, progress, target, status (ACTIVE or COMPLETED), completed_at, created_at, updated_at | PK (user, challenge); completed at most once; `0 <= progress <= target` |
 | `monthly_close` | MonthlyLeaderboard | month (PK), finalized_at | at most one row per month (BR-11.3) |
 | `monthly_leaderboard_entry` | MonthlyLeaderboard | month, rank, user_id (nullable after account deletion), points | PK (month, rank) |
 
@@ -335,8 +335,7 @@ A module that stores files removes them after commit, not inside `erase`.
 - `notification (id, recipient_id, type, actor_id, checkin_id, comment_id, badge_id, challenge_id, month, created_at, read_at)`.
   Deviation from section 5 (`target_type`, `target_id`, `data` json): one nullable column per reference, because the API has exactly
   these references (API_CONTRACT section 10, table of the eight types) and a column can be a foreign key. `recipient_id`, `actor_id`,
-  `checkin_id` and `comment_id` reference their tables with `ON DELETE CASCADE`; `badge_id` and `challenge_id` have no constraint yet
-  (their tables arrive in Phase 5, which adds it); `month` is `YYYY-MM`. Checks: `type` is one of the eight values and `actor_id` is null
+  `checkin_id` and `comment_id` reference their tables with `ON DELETE CASCADE`; `badge_id` (V14) and `challenge_id` (V15, `fk_notification_challenge`, `ON DELETE CASCADE`) reference their tables; `month` is `YYYY-MM`. Checks: `type` is one of the eight values and `actor_id` is null
   or different from `recipient_id` (BR-15.2). Indexes: `ix_notification_recipient (recipient_id, created_at DESC, id DESC)` is the keyset
   order of the list, `ix_notification_recipient_unread (recipient_id) WHERE read_at IS NULL` the unread count, and partial indexes on
   `actor_id`, `checkin_id` and `comment_id` serve deletion and the unlike removal.
@@ -446,7 +445,7 @@ A module that stores files removes them after commit, not inside `erase`.
   check-in already holds; a job takes them itself, `PointRepository.lockStats`), then inserts the row, then updates the total and the monthly row.
   This is the order of "Lock order" above, so an account deletion (account row, then statistics row) never meets a job in the opposite order. If the
   account is gone the award is a no-op returning 0.
-- **Listeners and ordering** (D-060): `CheckInPointsListener` (`@Order(GamificationOrder.POINTS)`, 100; badges 200 and challenges 300 are reserved).
+- **Listeners and ordering** (D-060): `CheckInPointsListener` (`@Order(GamificationOrder.POINTS)`, 100; badges 200 and challenges 300, see "Challenges (V15, P5-04)").
   Created: only for a scoring-eligible check-in, `CHECKIN_BASE`, `CHECKIN_WITH_PHOTO` (photo count at creation), then the three first-visit awards from the
   event flags; what was recorded is added to `CheckInAwards`. Deleted: reverses the live awards of the check-in, then the live first-visit award of a place,
   city or country that is no longer visited. Badges and challenge rewards are never reversed (BR-6.5, BR-6.6).
@@ -493,3 +492,44 @@ A module that stores files removes them after commit, not inside `erase`.
 - **`earnedCount` after a deactivation (decision point for P6-01).** `earnedCount` and `User.earnedBadgesCount` are `user_stats.badge_count` (D-074: every collection badge ever earned), while the list and
   `totalCount` cover active badges only, so after a deactivation `earnedCount` can exceed the earned rows of the list. The current behavior is pinned by a test; P6-01 decides whether deactivation
   corrects the counters of holders.
+
+### Challenges (V15, P5-04)
+
+- **`challenge_template`** (BR-9.1: definitions are data). `rule_type` (the eight types of BR-9.3), `target` (what the progress must reach, `> 0`), `rule_params jsonb` (the other parameters, below), `reward_points` (BR-4.6, `>= 0`; 0 completes
+  without a ledger row), `reward_badge_id` (optional, references `badge`; the seed has none), `recurrence` (`MONTHLY` or `NONE`), `active`, `name_tr` and `name_en`. The condition text is built from the rule (`ChallengeTexts`), so it is not stored.
+  Deviations from the section 6 sketch: the target is its own column and is not repeated in `rule_params`; no description columns. Ids of the 12 seeded templates (SEED_CATALOG section 5) are `md5('gezgin-challenge:' || code)::uuid`; the seed is
+  `INSERT ... ON CONFLICT (code) DO NOTHING`, so it is idempotent (a test compares the rows with the catalog table).
+- **Rule parameters** (`rule_params`; a template or instance whose parameters do not parse is logged and ignored, never an error for a check-in; unknown keys are rejected; a key the type does not use is rejected):
+  `CHECKINS_IN_HOURS {fromHour, toHour}` (hours of the app time zone, `[fromHour, toHour)`, wraps midnight when `fromHour > toHour`, `fromHour <> toHour`); `CATEGORY_DISTINCT_PLACES {categories: [codes]}`; every other type `{}`.
+  All of them count the user's **scoring-eligible, non-deleted** check-ins whose `created_at` lies in `[starts_at, ends_at)` (BR-1.5, BR-9.3): `TOTAL_CHECKINS` the check-ins; `PHOTO_CHECKINS` those with `photo_count >= 1` (photos at creation, BR-4.8);
+  `CHECKINS_IN_HOURS` those in the hour window; `WEEKEND_CHECKINS` those on a Saturday or Sunday (ISO day 6 or 7); `CONSECUTIVE_DAYS` the longest run of consecutive calendar days with at least one such check-in (several on one day count once, CHL-5; progress is
+  the best run in the period, so a gap never loses it); `CATEGORY_DISTINCT_PLACES` the distinct places of the categories; `BADGES_EARNED` the earned **collection** badges (`earned_badge.month IS NULL`, `badge.in_collection`) with `earned_at` in the
+  window; `NEW_CITIES` the distinct cities (BR-1.3) with such a check-in in the window where the user has **no check-in at all, deleted ones included**, created before `starts_at` (so deleting an old check-in never makes a city new again, BR-6.2).
+  Days and hours are the app time zone's (`created_at AT TIME ZONE :zone`).
+- **`challenge`** (instance). One row per template and window, with a **snapshot** of the rule type, target, parameters, reward points and reward badge, so editing a template never changes a running or finished instance, and the titles `title_tr` and `title_en`
+  ("Night Traveler — January 2026"). `period_key` is the app-timezone month `YYYY-MM` of a monthly instance and NULL for a one-off one (an admin-created instance, P6-01). `uq_challenge_template_period UNIQUE (template_id, period_key)` is the idempotency guard
+  of the job (BR-22.5; it ignores NULL, so a template may have several one-off instances). The window is `[starts_at, ends_at)`: the month in the app time zone (UTC+3, so January 2026 is `2025-12-31T21:00Z` to `2026-01-31T21:00Z`); a check-in created at
+  `ends_at` belongs to the next period. Indexes: `ix_challenge_ends (ends_at, starts_at)` serves "running at a moment" and the past list, `ix_challenge_template`, `ix_challenge_reward_badge` (partial).
+- **`user_challenge`**. **Rows are created lazily** (BR-9.2): by the first check-in that moves the user's progress above 0 (or completes), never by a listing; an instance without a row means progress 0 and the lists show it that way. A recount at the user's next
+  scoring check-in also counts check-ins created before the row (or the instance) existed. `status` is `ACTIVE` or `COMPLETED`; **expiry is a read-time rule** (BR-9.5): an `ACTIVE` row of an instance whose `ends_at` has passed, or a missing row, is reported as `EXPIRED`
+  and listed in `PAST`; nothing is stored and no expiry job exists, so there is nothing to run twice. Constraints: `ck_user_challenge_progress` (`0 <= progress <= target`, BR-9.7), `ck_user_challenge_completed` (`status = 'COMPLETED'` exactly when `completed_at` is set, and then
+  `progress = target`), the primary key `(user_id, challenge_id)`. `user_id` and `challenge_id` cascade. Indexes: `ix_user_challenge_challenge` (the cascade), `ix_user_challenge_completed (user_id, completed_at DESC, challenge_id DESC) WHERE status = 'COMPLETED'` (the completed list).
+- **The job and the catch-up** (`ChallengeInstanceService`, run by `ChallengeInstanceJob`): `ensureInstances` creates, for every active `MONTHLY` template, the instances from the month **after its latest instance** up to the **current month** of the app time zone (a template
+  without an instance gets the current month only). It runs at startup (`ApplicationReadyEvent`) and then every `gezgin.challenges.generation-interval` (default `PT1H`, so a new month has its instances within the hour; the tests set `PT24H` so it never fires during a test). Each
+  insert is guarded by the unique key, so a second run, a run on every node and two racing runs create nothing twice (tested with concurrent threads); a failure is logged by exception name and retried at the next interval, and a template that cannot be read is skipped. A month
+  missed during a downtime is created as a past instance (nobody could progress in it; it shows in `PAST` for users whose account is older than its end).
+- **Progress and completion** (`CheckInChallengeListener`, `@Order(GamificationOrder.CHALLENGES)`, 300; `ChallengeEngine`). For a **scoring-eligible** check-in the engine first locks the account and statistics rows (`PointRepository.lockStats`, the order of "Lock order": one
+  user's check-ins, completions and an account deletion run one after the other), then for every instance running at the check-in's `created_at` **recounts** the progress from the stored check-ins (`ChallengeMetrics`: one statement per distinct measure and window; never
+  an increment, so creation and deletion share the code and a repeat changes nothing). A changed progress is saved (`ON CONFLICT ... DO UPDATE ... WHERE status = 'ACTIVE'`, a completed row is never touched) and recorded in `CheckInAwards.setChallengeProgress`. A count
+  that reaches the target completes the row by one conditional statement (`INSERT ... ON CONFLICT DO UPDATE ... WHERE status = 'ACTIVE'`; exactly one caller sees one affected row, BR-9.4), and only that caller: counts `user_stats.challenge_completed_count`, awards
+  `PointLedger.award(CHALLENGE_COMPLETED, USER_CHALLENGE, <challenge id>, reward)` (also idempotent by the BR-4.3 key), adds the id and the points line to `CheckInAwards`, creates the `CHALLENGE_COMPLETED` notification through
+  `NotificationDirectory.createSafely` (savepoint), and grants the reward badge with `BadgeEngine.grantReward`. If a reward badge was granted, `BadgeEngine.reevaluate` runs once (BR-5 step 7) and the badge-counting challenges are looked at again
+  (a round ends when it grants no badge). A non-scoring check-in never reaches any of it. A user's ledger source for a challenge is the **instance id** (the user is part of the key).
+- **Deletion** (BR-6.6): `CheckInDeleted` at order 300, for a scoring check-in only, recounts the user's `ACTIVE` rows of instances running now; a deletion can only lower a count and never completes one (a count that reached the target is kept one below it). Completed
+  challenges, their points and their badge stay; the reward is not a source of the deleted check-in, so the points reversal leaves it alone.
+- **Lists (BR-9.6).** `ACTIVE` `c.starts_at <= now < c.ends_at` and not completed by the user; `COMPLETED` the user's completed rows; `PAST` `c.ends_at <= now`, not completed, and `c.ends_at > account.created_at`. Keyset on (the ordering time, id); every list is
+  one statement over the `challenge` index plus the user's rows by primary key.
+- **Account deletion** (section 9): `ChallengeAccountEraser` (`@Order(14)`, between the badge eraser 13 and the check-in eraser 15) takes the account and statistics locks (`PointRepository.lockStats`) and deletes the user's `user_challenge` rows; the cascade on `user_id`
+  is only the safety net. Templates and instances are not user data. Notifications about challenges go with the notification eraser (30); a deleted instance would cascade its notifications (`fk_notification_challenge`).
+- **Tests** isolate on `cleanDatabase`: it deletes every instance (the startup run would otherwise leave instances of the real month behind that other tests would advance), the `TEST_*` templates, and reactivates the seeded templates.
+- **Generation inside the check-in (fix round 1).** The job runs on a schedule, so `ChallengeEngine` first checks `hasTemplateWithoutRunningInstance(at)` and, when an active monthly template has no instance for the check-in's moment, calls `ChallengeInstanceService.ensureInstances(at)` in the check-in transaction (property `gezgin.challenges.ensure-on-check-in`, default `true`; `false` in `application-test.yml` so other suites meet no instances, `ChallengeLazyInstancesIT` turns it on). It cannot deadlock: it holds only `challenge` rows, inserted in template code order exactly as the job does, and neither side takes a user row after them (the job takes none), so a concurrent run only waits for the first insert of the same unique key.

@@ -66,10 +66,6 @@ class GamificationContractIT extends IntegrationTestBase {
     /** One document per operation, selecting every field of what it returns. */
     static Stream<Arguments> operations() {
         return Stream.of(
-                Arguments.of("challenges", """
-                        { challenges(section: PAST, first: 10, after: "x") { edges { cursor node { %s } } %s } }"""
-                        .formatted(CHALLENGE, PAGE_INFO)),
-                Arguments.of("challenges with defaults", "{ challenges(section: ACTIVE) { %s } }".formatted(PAGE_INFO)),
                 Arguments.of("leaderboard", """
                         { leaderboard(audience: FRIENDS, period: THIS_MONTH, first: 10, after: "x") { audience period
                           month edges { cursor node { rank user { %s } points specialBadge { %s } } } %s %s } }"""
@@ -92,7 +88,11 @@ class GamificationContractIT extends IntegrationTestBase {
                         { pointHistory(first: 10) { edges { cursor node { id amount reason reversedReason
                           createdAt month placeName badge { %s } challengeTitle } } %s totalPoints monthlyPoints } }"""
                         .formatted(BADGE, PAGE_INFO)),
-                Arguments.of("pointHistory with defaults", "{ pointHistory { totalPoints } }"));
+                Arguments.of("pointHistory with defaults", "{ pointHistory { totalPoints } }"),
+                Arguments.of("challenges", """
+                        { challenges(section: PAST, first: 10) { edges { cursor node { %s } } %s } }"""
+                        .formatted(CHALLENGE, PAGE_INFO)),
+                Arguments.of("challenges with defaults", "{ challenges(section: ACTIVE) { %s } }".formatted(PAGE_INFO)));
     }
 
     @ParameterizedTest(name = "{0} requires a token")
@@ -169,6 +169,9 @@ class GamificationContractIT extends IntegrationTestBase {
         // The ledger of another user and the image of a badge do not exist in the contract.
         assertThat(graphql("{ pointHistory(userId: \"%s\") { totalPoints } }".formatted(ID), user.accessToken())
                 .errorCode()).isEqualTo("VALIDATION_FAILED");
+        // Challenge progress is the viewer's own: no argument names another user (PrivacyEnumerationIT classifies it OWN).
+        assertThat(graphql("{ challenges(section: ACTIVE, userId: \"%s\") { pageInfo { hasNextPage } } }".formatted(ID),
+                user.accessToken()).errorCode()).isEqualTo("VALIDATION_FAILED");
         assertThat(graphql("{ badge(id: \"%s\") { badge { imageUrl } } }".formatted(ID), user.accessToken())
                 .errorCode()).isEqualTo("VALIDATION_FAILED");
     }

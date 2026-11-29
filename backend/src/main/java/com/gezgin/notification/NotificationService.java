@@ -131,7 +131,7 @@ class NotificationService {
                 continue;
             }
             result.put(row.id(), new NotificationView(row.id(), row.type(), row.type().target(), actor, checkIn, comment,
-                    row.month(), row.badgeId(), row.createdAt(), row.readAt(), row.readAt() != null));
+                    row.month(), row.badgeId(), row.challengeId(), row.createdAt(), row.readAt(), row.readAt() != null));
         }
         return result;
     }

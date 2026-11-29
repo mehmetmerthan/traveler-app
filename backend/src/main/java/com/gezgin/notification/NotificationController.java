@@ -13,7 +13,6 @@ import java.util.UUID;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
-import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.stereotype.Controller;
 
 /**
@@ -89,11 +88,5 @@ class NotificationController {
         }
         tokens.unregister(viewer, input.token());
         return new SuccessPayload(true);
-    }
-
-    /** {@code Notification.challenge}: null until Phase 5 (CHALLENGE_COMPLETED). */
-    @SchemaMapping(typeName = "Notification", field = "challenge")
-    Object challenge(NotificationView notification) {
-        return null;
     }
 }

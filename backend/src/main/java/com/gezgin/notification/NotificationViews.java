@@ -11,7 +11,7 @@ import java.util.UUID;
 /**
  * GraphQL output types of the notification contract (API_CONTRACT section 10, "Notifications and push"). {@code badge}
  * and {@code challenge} are not components: the gamification module resolves {@code badge} from {@code badgeId} (not a schema
- * field), and {@link NotificationController} answers {@code challenge} until P5-04.
+ * field) and the gamification module resolves {@code challenge} from {@code challengeId}.
  */
 public final class NotificationViews {
 
@@ -27,6 +27,7 @@ public final class NotificationViews {
             CommentView comment,
             String month,
             UUID badgeId,
+            UUID challengeId,
             Instant createdAt,
             Instant readAt,
             boolean isRead) {}
