@@ -468,3 +468,27 @@
 - Deferred: the review's optional MINOR-3(b), a check-in-level race test against the close, was not added; the ledger-level race tests in `MonthlyCloseIT` and `LeaderboardErasureIT` exercise the same locks (recorded in D-083).
 - Decisions: D-083 (confirms D-074 item on ranks, refines the D-076 close contract) · Human to-do: none
 - Follow-ups: STATE row P6-01 (`adminMonthlyLeaderboard` over `LeaderboardArchive`).
+
+## 2026-11-29 21:42 — P5-06 — DONE
+- Owner: backend-dev · Fix rounds: 0 · Review: none
+- Summary: `userStatistics(userId)` returns every BR-21.1 figure from one read-only snapshot:
+  - the seven counters from `user_stats`;
+  - the monthly points of the current app-time-zone month;
+  - the most visited place;
+  - the most visited city, using the visit map's single city-key definition, now shared through `VisitMapDirectory`;
+  - the longest streak of app-time-zone days;
+  - the category distribution;
+  - the 81-province progress.
+
+  Hidden content is null; unknown, blocked or suspended users are `NOT_FOUND`; the viewer always gets their own statistics. Non-scoring and flagged check-ins count, as in the profile counters.
+- Key paths: `backend/src/main/java/com/gezgin/gamification/{StatisticsService,StatisticsRepository}.java`, `backend/src/main/java/com/gezgin/checkin/{VisitMapDirectory,VisitMapRepository}.java`, `backend/src/test/java/com/gezgin/checkin/StatisticsIT.java`, `backend/src/test/java/com/gezgin/gamification/StatisticsIndexIT.java`, DATA_MODEL section 10 "Statistics (P5-06)", API_CONTRACT section 11
+- Verification (Coordinator run): `bash scripts/verify-backend.sh` → `VERIFY-BACKEND: PASS`
+  - 1528 run, 0 failed, 0 errors, 0 skipped.
+  - `StatisticsIT`: 38 cases in 8 s. `StatisticsIndexIT`: 7 s on 180 000 generated check-ins; it accepts any index with the user's key first.
+  - No schema change, so no codegen.
+- Tests changed on purpose:
+  - `GamificationContractIT` lost its stub test: `userStatistics` was its last NOT_IMPLEMENTED case. The same full document now runs against the real resolver in a new test, with the anonymous, unknown and malformed cases.
+  - `PrivacyEnumerationIT` probes `userStatistics` in every scenario.
+  - `VisibilityMatrixIT` has the statistics row over all 14 relationships.
+- Decisions: D-084 · Human to-do: none
+- Follow-ups: none. DATA_MODEL records the streak index as the next step if one user's check-ins grow very large. `StatisticsIndexIT` reads the private city-group SQL by reflection, in test code only.

@@ -589,3 +589,39 @@ A module that stores files removes them after commit, not inside `erase`.
 - **Archive for the admin API.** `LeaderboardArchive` (public): `closedMonths()` (month, `finalizedAt`, number of ranked users, newest first) and `ranking(month, first, afterRank)` (page of the frozen ranking by rank, `first` 1 to 200, default 50; empty for a month that is not closed; the live
   `username`, `firstName`, `lastName` of the account while it exists, null after its deletion). P6-01 adds `adminMonthlyLeaderboard(month)` over it and the admin check.
 - **Account deletion** is described above (the eraser clears the reference; lock order unchanged: account row, statistics row, then monthly rows and entries). A user's winner badges go with `BadgeAccountEraser` and their notifications with the notification eraser.
+
+### Statistics (P5-06)
+
+No migration and no new table or index: `userStatistics` reads the stored counters and the user's own rows through keys that already exist. Every statement binds the user's id, so the work is proportional to that user's data, never to the table.
+
+- **One snapshot.** `StatisticsService.statistics` runs in one read-only `REPEATABLE READ` transaction (like the leaderboard read), so the counters, the visit rows and the check-in rows are read from the same snapshot. The visibility decision (`ProfileDirectory.user`, the single policy, BR-12.8) is read in it too; hidden content gives null before any statistic is read. About 8 short statements, none of them proportional to other users.
+- **Counted set.** Every non-deleted check-in: the set of `user_stats.checkin_count`, `user_place_visit.visit_count` and the visit map. Non-scoring and flagged check-ins are travel and count (BR-21.2); rewards use scoring-eligible check-ins only (`BadgeMetrics`, `ChallengeEngine`), so the same user can have more check-ins here than a badge rule sees.
+- **Statements** (`StatisticsRepository`, constants of the same name; `VisitMapRepository.CITY_GROUPS`):
+
+  | Figure | Statement | Key it uses |
+  |---|---|---|
+  | counters (`totalCheckIns`, `uniquePlaces`, `citiesVisited`, `countriesVisited`, `totalPoints`, `badgesEarned`, `challengesCompleted`) | `SELECT ... FROM user_stats WHERE user_id = ?` | `user_stats_pkey` |
+  | `monthlyPoints`, `month` | `SELECT points FROM user_monthly_points WHERE user_id = ? AND month = ?` (the month of the injected clock in the app time zone; 0 without a row) | `user_monthly_points_pkey` |
+  | `mostVisitedPlace` | `user_place_visit` of the user ordered by `visit_count DESC, last_visit_at DESC, place_id ASC LIMIT 1` | `user_place_visit_pkey` (range), top-1 sort |
+  | `mostVisitedCity` | the groups of the visit map (`CITY_GROUPS`: the one definition of BR-1.3) with `sum(visit_count)` and `max(last_visit_at)`, ordered `visit_sum DESC, last_visit_at DESC, key COLLATE "C"`, `LIMIT 1` | `user_place_visit_pkey` (range), `place_pkey`, `province_pkey`, hash aggregate |
+  | `longestStreakDays` | distinct local days (`created_at AT TIME ZONE :zone`) of the non-deleted check-ins, `day - row_number()` as the island id, the largest island (0 without check-ins) | the user's range of `checkin` (`ix_checkin_user_created`, or another index that starts with `user_id`) |
+  | `categoryDistribution` | distinct visited places grouped by `place.category_code`, `count DESC, category_code COLLATE "C"` | `user_place_visit_pkey` (range), `place_pkey` |
+  | `provinces.visitedCodes`, `provinces.visited` | `SELECT DISTINCT province_code` of the visited places with `country_code = 'TR'`, ascending | `user_place_visit_pkey` (range), `place_pkey` |
+  | `provinces.total` | `SELECT count(*) FROM province` (`BadgeRepository.provinceCount`, 81 seeded rows; the same number the provinces badge targets) | primary key, 81 rows |
+
+- **Orders.** `uuid` compares as unsigned bytes in PostgreSQL (the order of the lower-case canonical text), so `place_id ASC` puts `00000000-...` before `ffffffff-...`; Java's `UUID.compareTo` compares signed halves and says the opposite. The contract is the database order (`StatisticsIT` pins it with two such ids). The city key is compared in byte order (`COLLATE "C"`): `'06'` before `'34'` before `'DE:Berlin'`; the category code the same way.
+- **City visit count.** `sum(visit_count)` over the visited places of the city equals the user's non-deleted check-ins in the city, because `visit_count` is the number of non-deleted check-ins at the place (a delete recounts the row, a place without any has no row). A place that is in no city (a Turkish place without a province, a foreign place without a first-level area) is excluded by the same `WHERE` as the visit map, so it is never the most visited city.
+- **Streak.** A day is a calendar day of `gezgin.app-timezone` (Europe/Istanbul, UTC+3): a check-in at 20:59 UTC and one at 21:00 UTC are on different days, and a run crosses month and year boundaries because the islands are over dates. Several check-ins on a day count once; a deleted check-in disappears from the days, so deleting the middle of a run splits it.
+- **Plans** (`StatisticsIndexIT`: 3 000 other users with 60 check-ins each, one user with 3 000 check-ins at 300 places, `ANALYZE`d; PostgreSQL 18, warm cache). The test asserts that the key of the user is used and that no large table is scanned sequentially; it accepts any index that starts with `user_id` for the check-in range (the planner took `uq_checkin_user_request` here, `ix_checkin_user_created` has the same prefix), so a different choice among them does not fail it. Read the `=== PLAN` blocks of `backend/build/test-results/test/TEST-com.gezgin.gamification.StatisticsIndexIT.xml`.
+
+  | Statement | Plan | Time |
+  |---|---|---|
+  | counters | `Index Scan using user_stats_pkey` | 0.04 ms |
+  | monthly points | `Index Scan using user_monthly_points_pkey` | 0.02 ms |
+  | most visited place | `Bitmap Index Scan on user_place_visit_pkey` (300 rows), top-N heapsort | 0.4 ms |
+  | most visited city | the same range, hash join with `place`/`province`, `HashAggregate` over 300 rows, top-N sort | 0.7 ms |
+  | longest streak | `Bitmap Index Scan` of the user's range of `checkin` (3 000 rows), sort of the days, `WindowAgg`, `HashAggregate` | 1.4 ms |
+  | categories | the same range, hash join with `place`, `HashAggregate` | 0.4 ms |
+  | provinces | the same range, hash join with `place`, sort, `Unique` | 0.4 ms |
+
+  The streak reads every non-deleted check-in of the user (a user with 100 000 check-ins reads 100 000 index entries and heap rows; no index was added because the plan is proportional to the user's own data and a covering index on `(user_id, created_at) WHERE deleted_at IS NULL` would be the next step if a profile ever needs it).

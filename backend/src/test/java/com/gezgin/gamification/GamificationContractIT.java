@@ -26,9 +26,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.graphql.execution.GraphQlSource;
 
 /**
- * The Phase 5 contract (API_CONTRACT section 10, "Gamification"): every new operation needs a token and answers
- * NOT_IMPLEMENTED to a signed-in caller until P5-02 to P5-06 make it real (P5-02 and P5-03 did), and its document, which selects every field of
- * its payload, is valid against the schema. The P3-01 gamification types only grew (D-056).
+ * The Phase 5 contract (API_CONTRACT section 10, "Gamification"): every operation needs a token and its document, which selects every
+ * field of its payload, is valid against the schema and answers a signed-in caller (P5-02 to P5-06 made every stub real). The P3-01 gamification types only grew (D-056).
  */
 class GamificationContractIT extends IntegrationTestBase {
 
@@ -63,18 +62,6 @@ class GamificationContractIT extends IntegrationTestBase {
 
     private static final String VIEWER = "viewer { isRanked rank points specialBadge { " + USER_BADGE + " } }";
 
-    /** One document per operation, selecting every field of what it returns. */
-    static Stream<Arguments> operations() {
-        return Stream.of(
-                Arguments.of("userStatistics", """
-                        { userStatistics(userId: "%s") { totalCheckIns uniquePlaces citiesVisited countriesVisited
-                          totalPoints monthlyPoints month badgesEarned challengesCompleted
-                          mostVisitedPlace { place { %s } visitCount }
-                          mostVisitedCity { key name provinceCode countryCode visitCount }
-                          longestStreakDays categoryDistribution { category { code name iconKey } placesCount }
-                          provinces { visited total visitedCodes } } }""".formatted(ID, PLACE)));
-    }
-
     /** The operations that are real: the document is valid and they answer without error for a signed-in viewer. */
     static Stream<Arguments> implementedOperations() {
         return Stream.of(
@@ -96,24 +83,12 @@ class GamificationContractIT extends IntegrationTestBase {
     }
 
     @ParameterizedTest(name = "{0} requires a token")
-    @MethodSource({"operations", "implementedOperations"})
+    @MethodSource("implementedOperations")
     void everyOperationRejectsAnonymousCallers(String name, String document) {
         GraphQlResponse response = graphql(document);
 
         assertThat(response.status()).isEqualTo(200);
         assertThat(response.errorCode()).isEqualTo("UNAUTHENTICATED");
-    }
-
-    @ParameterizedTest(name = "{0} is mapped, its document is valid and it answers NOT_IMPLEMENTED")
-    @MethodSource("operations")
-    void everyOperationIsMappedAndNotImplementedYet(String name, String document) {
-        TestUser user = createSignedInUser();
-
-        GraphQlResponse response = graphql(document, user.accessToken());
-
-        // A schema or binding problem would answer VALIDATION_FAILED or INTERNAL_ERROR.
-        assertThat(response.status()).isEqualTo(200);
-        assertThat(response.errorCode()).as(response.body()).isEqualTo("NOT_IMPLEMENTED");
     }
 
     @ParameterizedTest(name = "{0} is real and answers a new user an empty ledger without error")
@@ -149,6 +124,39 @@ class GamificationContractIT extends IntegrationTestBase {
         assertThat(detail.value("$.errors")).as(detail.body()).isNull();
         assertThat(own.value("$.errors")).as(own.body()).isNull();
         assertThat(graphql("{ badge(id: \"%s\") { isEarned } }".formatted(badgeId)).errorCode()).isEqualTo("UNAUTHENTICATED");
+    }
+
+    /** P5-06: the document selects every field and answers the viewer own statistics; an anonymous call is UNAUTHENTICATED. */
+    @Test
+    void userStatisticsIsRealAndItsDocumentSelectsEveryField() {
+        TestUser user = createSignedInUser();
+        String document = """
+                { userStatistics(userId: \"%s\") { totalCheckIns uniquePlaces citiesVisited countriesVisited
+                  totalPoints monthlyPoints month badgesEarned challengesCompleted
+                  mostVisitedPlace { place { %s } visitCount }
+                  mostVisitedCity { key name provinceCode countryCode visitCount }
+                  longestStreakDays categoryDistribution { category { code name iconKey } placesCount }
+                  provinces { visited total visitedCodes } } }""";
+
+        GraphQlResponse response = graphql(document.formatted(user.id(), PLACE), user.accessToken());
+
+        assertThat(response.value("$.errors")).as(response.body()).isNull();
+        assertThat((Integer) response.path("$.data.userStatistics.provinces.total")).isEqualTo(81);
+        assertThat(graphql(document.formatted(user.id(), PLACE)).errorCode()).isEqualTo("UNAUTHENTICATED");
+    }
+
+    /** P5-06: the statistics of an unknown user are NOT_FOUND and a malformed id is a validation error on {@code userId}. */
+    @Test
+    void userStatisticsRejectsAnUnknownUserAndAMalformedId() {
+        TestUser user = createSignedInUser();
+
+        assertThat(graphql("{ userStatistics(userId: \"%s\") { totalCheckIns } }".formatted(ID), user.accessToken()).errorCode())
+                .isEqualTo("NOT_FOUND");
+        GraphQlResponse malformed = graphql("{ userStatistics(userId: \"nope\") { totalCheckIns } }", user.accessToken());
+        assertThat(malformed.errorCode()).isEqualTo("VALIDATION_FAILED");
+        assertThat(malformed.<List<java.util.Map<String, String>>>path("$.errors[0].extensions.fields"))
+                .extracting(f -> f.get("field")).containsExactly("userId");
+        assertThat(graphql("{ userStatistics { totalCheckIns } }", user.accessToken()).errorCode()).isEqualTo("VALIDATION_FAILED");
     }
 
     @Test

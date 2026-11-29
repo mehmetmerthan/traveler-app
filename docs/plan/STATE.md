@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P5 — Gamification
-- **Next task:** P5-06 (backend; review: none)
+- **Next task:** P5-GATE (coordinator)
 - **In flight:** none
-- **Notes:** P5-01 to P5-05 and P5-07 to P5-11 committed. Remaining in Phase 5: P5-06 (statistics), P5-GATE.
-- **Last updated:** 2026-11-29 21:17 by the Coordinator
+- **Notes:** P5-01 to P5-11 committed. Remaining in Phase 5: P5-GATE.
+- **Last updated:** 2026-11-29 21:42 by the Coordinator
 
 ## Tasks
 
@@ -90,7 +90,7 @@
 | P5-03 | Backend: badge engine and catalog | backend-dev | DONE | 2026-11-29 19:10 | 50 + 3 seeded badges, every BR-7.3 rule, once-only grants with points and notifications, collection and detail, flagged check-ins earn no place badges; 1376 backend tests; review CHANGES_REQUIRED fixed in 1 round; D-080 |
 | P5-04 | Backend: challenge engine | backend-dev | DONE | 2026-11-29 20:01 | 12 templates, idempotent instances with catch-up and on-check-in generation, 8 rule types, once-only completion with rewards, read-time expiry, recompute on delete; 1423 backend tests; review APPROVE (4 MINOR fixed); D-082 |
 | P5-05 | Backend: leaderboards and monthly close | backend-dev | DONE | 2026-11-29 21:17 | Four views with the viewer entry, dense ranks over visible rows (D-074 confirmed), rank-carrying cursors and the BR-2 page size; monthly close with month gate, frozen archive, winner badges, retry and catch-up; late awards ledger-only; 1471 backend tests; review CHANGES_REQUIRED (page size MAJOR) fixed in 2 rounds; D-083 |
-| P5-06 | Backend: statistics | backend-dev | TODO | — | From P5-01 (D-074): userStatistics is nullable (null when hidden) and carries every BR-21.1 figure plus most visited place and city, longest streak, category distribution and province progress. From P5-04 (D-082): user_stats.challenge_completed_count is maintained (never decremented) |
+| P5-06 | Backend: statistics | backend-dev | DONE | 2026-11-29 21:42 | Every BR-21.1 figure in one read-only snapshot; privacy through the profile directory (null when hidden); shared city key; app-time-zone streak; 81-province progress; non-scoring and flagged check-ins counted like the profile counters; 1528 backend tests; review none; D-084 |
 | P5-07 | Mobile: badge artwork system | mobile-dev | DONE | 2026-11-29 17:59 | BadgeArt: 50 original glyphs, monthly medals, 81 hometown plates, colorless states, fallbacks, contrast ring; 1442 mobile tests; D-075 |
 | P5-08 | Mobile: check-in result and celebration | mobile-dev | DONE | 2026-11-29 18:20 | Breakdown with count-up, non-eligible cards, sequenced celebrations with skip, quiet replays, reduce motion; 1460 mobile tests; D-077 |
 | P5-09 | Mobile: badges, hometown, statistics and profile overview | mobile-dev | DONE | 2026-11-29 18:41 | Badge collection and detail, statistics with province grid, hometown plate, composed Overview for own and others; 1492 mobile tests; D-078 |

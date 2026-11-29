@@ -441,6 +441,14 @@ badge, challengeTitle) with edge and connection (the connection adds `totalPoint
 - **Statistics.** Every figure of BR-21.1 over non-deleted valid check-ins; `longestStreakDays` is computed on app-time-zone calendar days
   across month boundaries; `provinces.total` is 81 and `visitedCodes` lists the plate codes; `categoryDistribution` counts distinct
   visited places per category. `mostVisitedPlace` and `mostVisitedCity` are null without a check-in.
+  *Implementation (P5-06).* The set is every non-deleted check-in, saved non-scoring and flagged ones included (the set of
+  `User.checkInsCount` and the visit map, so the figures agree with the profile, BR-21.2); rewards still use scoring-eligible check-ins only.
+  The counter figures are the `user_stats` row, `monthlyPoints` and `month` are the current month of the app time zone from the injected clock
+  (0 without a row), `provinces.total` is the number of seeded `province` rows, and everything is read in one `REPEATABLE READ` read-only
+  transaction. Ties: the place by most check-ins, then the later last visit, then the lower place id in PostgreSQL's `uuid` order (unsigned bytes,
+  the order of the canonical lower-case text; not Java's `UUID.compareTo`); the city by most check-ins in it, then the more recent last visit in
+  it, then the lower city key in byte order (`"06"` before `"34"` before `"DE:Berlin"`). A place without a city (a Turkish place without a province,
+  a foreign place without a first-level area) is in no city. Categories: distinct visited places, largest first, then the category code in byte order.
 - **Point history.** The viewer's ledger lines newest first (`createdAt` descending, id descending): awards and `REVERSAL` rows
   (negative `amount`, `reversedReason` names what was taken back). The connection also returns the viewer's `totalPoints` and `monthlyPoints`.
 

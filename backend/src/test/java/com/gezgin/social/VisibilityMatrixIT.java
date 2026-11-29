@@ -66,7 +66,8 @@ class VisibilityMatrixIT extends SocialTestBase {
 
     /** The data rows of BR-12.7 (the count of earned badges is part of the basic profile; the badges and their progress are content). */
     enum Row { BASIC_PROFILE, CHECK_INS, CHECK_IN_DETAIL, PHOTOS, PLACE_CHECK_INS, VISIT_MAP, VISIT_STATISTICS,
-        FOLLOWER_AND_FOLLOWING_LISTS, SOCIAL_LINKS, ACCOUNT_ONLY_DATA, BADGES, BADGE_PROGRESS }
+        FOLLOWER_AND_FOLLOWING_LISTS, SOCIAL_LINKS, ACCOUNT_ONLY_DATA, BADGES, BADGE_PROGRESS,
+        STATISTICS }
 
     private static final Outcome Y = Outcome.YES;
     private static final Outcome N = Outcome.NO;
@@ -81,6 +82,8 @@ class VisibilityMatrixIT extends SocialTestBase {
         // "Earned badges and badge progress" is one line of BR-12.7; the suite reads the earned list and the progress separately.
         TABLE.put(Row.BADGES, new Outcome[] {Y, Y, Y, N, NF});
         TABLE.put(Row.BADGE_PROGRESS, new Outcome[] {Y, Y, Y, N, NF});
+        // P5-06: the travel statistics (BR-21.1) are content of the user.
+        TABLE.put(Row.STATISTICS, new Outcome[] {Y, Y, Y, N, NF});
         TABLE.put(Row.CHECK_IN_DETAIL, new Outcome[] {Y, Y, Y, N, NF});
         TABLE.put(Row.PHOTOS, new Outcome[] {Y, Y, Y, N, NF});
         TABLE.put(Row.PLACE_CHECK_INS, new Outcome[] {Y, Y, Y, N, NF});
@@ -267,6 +270,21 @@ class VisibilityMatrixIT extends SocialTestBase {
                 assertThat((Boolean) r.path("$.data.badge.isEarned")).isFalse();
                 assertThat((Object) r.path("$.data.badge.earnedAt")).isNull();
                 yield Outcome.NO;
+            }
+            case STATISTICS -> {
+                GraphQlResponse r = graphql("query($u: ID!) { userStatistics(userId: $u) { totalCheckIns uniquePlaces longestStreakDays"
+                        + " mostVisitedPlace { place { id } visitCount } mostVisitedCity { key } provinces { visited total } } }",
+                        Map.of("u", target), viewerToken);
+                if (r.errorCodeOrNull() != null) {
+                    yield notFoundOrFail(r);
+                }
+                if (r.path("$.data.userStatistics") == null) {
+                    assertThat(r.body()).as("hidden statistics leak nothing").doesNotContain(w.place().toString());
+                    yield Outcome.NO;
+                }
+                assertThat((Integer) r.path("$.data.userStatistics.totalCheckIns")).isEqualTo(1);
+                assertThat((String) r.path("$.data.userStatistics.mostVisitedPlace.place.id")).isEqualTo(w.place().toString());
+                yield Outcome.YES;
             }
             case ACCOUNT_ONLY_DATA -> {
                 // No field of User holds the email or settings (the schema rejects it), and the account reads of another

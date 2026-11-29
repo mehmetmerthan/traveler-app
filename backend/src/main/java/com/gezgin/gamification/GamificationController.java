@@ -1,6 +1,5 @@
 package com.gezgin.gamification;
 
-import com.gezgin.common.error.NotImplementedException;
 import com.gezgin.common.security.CurrentUser;
 import com.gezgin.gamification.GamificationViews.BadgeCollectionView;
 import com.gezgin.gamification.GamificationViews.BadgeDetailView;
@@ -16,11 +15,10 @@ import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.stereotype.Controller;
 
 /**
- * Stub resolvers of the Phase 5 operations (API_CONTRACT section 10, "Gamification"). All of them are authenticated
- * (deny by default, so an anonymous call is UNAUTHENTICATED before a resolver runs) and answer NOT_IMPLEMENTED until
- * their task replaces the body: {@code pointHistory} P5-02, {@code badgeCollection} and {@code badge} P5-03 and {@code challenges} P5-04 and {@code leaderboard} P5-05 (done),
- * {@code userStatistics} P5-06. The task that makes one real also
- * moves it out of the NOT_IMPLEMENTED list of {@code PrivacyEnumerationIT} and adds its probe.
+ * Resolvers of the Phase 5 operations (API_CONTRACT section 10, "Gamification"). All of them are authenticated
+ * (deny by default, so an anonymous call is UNAUTHENTICATED before a resolver runs); they were stubs answering NOT_IMPLEMENTED until
+ * their task replaces the body. None is left: {@code pointHistory} P5-02, {@code badgeCollection} and {@code badge} P5-03, {@code challenges} P5-04,
+ * {@code leaderboard} P5-05 and {@code userStatistics} P5-06 are all real.
  */
 @Controller
 class GamificationController {
@@ -29,9 +27,11 @@ class GamificationController {
     private final BadgeQueries badges;
     private final ChallengeQueries challenges;
     private final LeaderboardService leaderboards;
+    private final StatisticsService statistics;
 
     GamificationController(PointHistoryService pointHistory, BadgeQueries badges, ChallengeQueries challenges,
-            LeaderboardService leaderboards) {
+            LeaderboardService leaderboards, StatisticsService statistics) {
+        this.statistics = statistics;
         this.leaderboards = leaderboards;
         this.pointHistory = pointHistory;
         this.badges = badges;
@@ -71,7 +71,7 @@ class GamificationController {
 
     @QueryMapping
     UserStatisticsView userStatistics(@Argument String userId) {
-        throw new NotImplementedException("userStatistics");
+        return statistics.statistics(CurrentUser.require().userId(), userId);
     }
 
     @QueryMapping

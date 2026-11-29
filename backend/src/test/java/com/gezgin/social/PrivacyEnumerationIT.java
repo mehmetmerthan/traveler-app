@@ -140,9 +140,10 @@ class PrivacyEnumerationIT extends SocialTestBase {
         for (String name : List.of("badgeCollection", "badge")) {
             ROOTS.put("Query." + name, RootKind.PROBED_QUERY);
         }
-        // P5-05: leaderboard rows show other users (basic identity only), probed below. P5-06 moves userStatistics out of the stubs.
+        // P5-05: leaderboard rows show other users (basic identity only), probed below.
         ROOTS.put("Query.leaderboard", RootKind.PROBED_QUERY);
-        ROOTS.put("Query.userStatistics", RootKind.NOT_IMPLEMENTED);
+        // P5-06: statistics are content of the user (BR-12.7): null when hidden, NOT_FOUND when absent, probed below.
+        ROOTS.put("Query.userStatistics", RootKind.PROBED_QUERY);
         // P5-02: the viewer's own ledger; there is no argument that names another user (GamificationContractIT checks it).
         ROOTS.put("Query.pointHistory", RootKind.OWN);
         // P5-04: the viewer's own challenges and progress; no argument names another user (ChallengesIT and GamificationContractIT).
@@ -414,6 +415,10 @@ class PrivacyEnumerationIT extends SocialTestBase {
         PROBES.put("Query.badgeCollection", new Probe(w -> ("{ badgeCollection(userId: \"%s\") { badges { badge { code } isEarned earnedAt"
                 + " progress { current target } } earnedCount totalCount isContentHidden monthlyBadges { month earnedAt }"
                 + " hometown { code } } }").formatted(w.owner().id()), true));
+        PROBES.put("Query.userStatistics", new Probe(w -> ("{ userStatistics(userId: \"%s\") { totalCheckIns uniquePlaces citiesVisited"
+                + " countriesVisited totalPoints monthlyPoints month badgesEarned challengesCompleted mostVisitedPlace { place { id name } visitCount }"
+                + " mostVisitedCity { key name provinceCode countryCode visitCount } longestStreakDays"
+                + " categoryDistribution { category { code } placesCount } provinces { visited total visitedCodes } } }").formatted(w.owner().id()), true));
         PROBES.put("Query.badge", new Probe(w -> ("{ badge(id: \"%s\", userId: \"%s\") { badge { code } isEarned earnedAt"
                 + " progress { current target } isContentHidden } }").formatted(w.badgeId(), w.owner().id()), true));
         // P5-05: the owner has points this month and in total and a monthly winner badge (see world()). A hidden or absent owner is not a row,
@@ -509,6 +514,10 @@ class PrivacyEnumerationIT extends SocialTestBase {
                 assertThat((Boolean) response.path("$.data.badge.isEarned")).isFalse();
                 assertThat((Object) response.path("$.data.badge.progress")).isNull();
             }
+            if (root.equals("Query.userStatistics")) {
+                assertThat(response.value("$.errors")).as(response.body()).isNull();
+                assertThat((Object) response.path("$.data.userStatistics")).isNull();
+            }
             if (root.equals("Query.visitedPlaces")) {
                 assertThat((List<?>) response.path("$.data.visitedPlaces")).isEmpty();
             }
@@ -575,10 +584,8 @@ class PrivacyEnumerationIT extends SocialTestBase {
         // When a task implements one of them it must move it to a probed or own kind with its probe; until then it must
         // not quietly return content. SocialContractIT holds the documents; here one minimal document per operation.
         TestUser viewer = createSignedInUser();
-        String id = UUID.randomUUID().toString();
-        // The Phase 5 contract stubs (P5-01; P5-04 and P5-05 done); a task that implements one removes its document and classifies its root.
+        // The Phase 5 contract stubs (P5-01; every one is implemented since P5-06, so none is left); a task that adds a stub adds its document here and classifies its root.
         Map<String, String> documents = new LinkedHashMap<>();
-        documents.put("Query.userStatistics", "{ userStatistics(userId: \"" + id + "\") { totalCheckIns } }");
 
         assertThat(documents.keySet()).as("a document for every NOT_IMPLEMENTED root")
                 .containsExactlyInAnyOrderElementsOf(ROOTS.entrySet().stream()
