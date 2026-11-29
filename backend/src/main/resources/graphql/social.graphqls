@@ -237,9 +237,10 @@ extend type Mutation {
     blockUser(input: BlockUserInput!): BlockPayload!
 
     """
-    Removes the viewer's block (BR-12.9). Authenticated. Idempotent: a user the viewer did not block is a no-op success, so
-    the call never reveals whether the other user blocked the viewer. Follows are not restored.
-    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND (unknown or suspended user).
+    Removes the viewer's block (BR-12.9). Authenticated. Idempotent: an existing user the viewer did not block is a no-op
+    success. A user who blocked the viewer (and whom the viewer did not block) is NOT_FOUND, like an unknown one, so the call
+    never reveals that someone blocked the viewer. Follows are not restored.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND (unknown, suspended, or has blocked the viewer).
     """
     unblockUser(input: UnblockUserInput!): BlockPayload!
 }

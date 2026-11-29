@@ -57,12 +57,11 @@ class SocialContractIT extends IntegrationTestBase {
             challenge { id title current target status rewardPoints endsAt } month createdAt readAt isRead"""
             .formatted(USER, CHECK_IN, COMMENT);
 
-    /** Every Phase 4 operation, with a document that selects every field of its answer. */
-    static Stream<Arguments> stubs() {
+    /** The follow, request and blocking operations (P4-02, implemented): documents that select every field of the answer. */
+    static Stream<Arguments> socialOperations() {
         String follow = "{ user { " + USER + " } viewer { " + USER + " } }";
         String block = "{ userId isBlocked viewer { " + USER + " } }";
         return Stream.of(
-                // social: P4-02
                 Arguments.of("followers", "{ followers(userId: \"%s\", first: 10, after: \"x\") %s }"
                         .formatted(ID, USER_CONNECTION)),
                 Arguments.of("following", "{ following(userId: \"%s\") %s }".formatted(ID, USER_CONNECTION)),
@@ -85,7 +84,21 @@ class SocialContractIT extends IntegrationTestBase {
                         "mutation { rejectFollowRequest(input: { userId: \"%s\" }) %s }".formatted(ID, follow)),
                 Arguments.of("blockUser", "mutation { blockUser(input: { userId: \"%s\" }) %s }".formatted(ID, block)),
                 Arguments.of("unblockUser",
-                        "mutation { unblockUser(input: { userId: \"%s\" }) %s }".formatted(ID, block)),
+                        "mutation { unblockUser(input: { userId: \"%s\" }) %s }".formatted(ID, block)));
+    }
+
+    @ParameterizedTest(name = "{0} requires a token")
+    @MethodSource("socialOperations")
+    void everySocialOperationRejectsAnonymousCallers(String name, String document) {
+        GraphQlResponse response = graphql(document);
+
+        assertThat(response.status()).isEqualTo(200);
+        assertThat(response.errorCode()).isEqualTo("UNAUTHENTICATED");
+    }
+
+    /** Every Phase 4 operation, with a document that selects every field of its answer. */
+    static Stream<Arguments> stubs() {
+        return Stream.of(
                 // feed, likes and comments: P4-03
                 Arguments.of("homeFeed", "{ homeFeed(first: 10, after: \"x\") %s }".formatted(CHECK_IN_CONNECTION)),
                 Arguments.of("homeFeed with defaults", "{ homeFeed { %s } }".formatted(PAGE_INFO)),

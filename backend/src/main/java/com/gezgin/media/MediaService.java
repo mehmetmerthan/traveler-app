@@ -159,10 +159,11 @@ public class MediaService {
      * The stored file for {@code key} when {@code viewerId} may see it. The decision is re-evaluated on every
      * request (ARCHITECTURE section 6, BR-17.5):
      * <ul>
-     *   <li>the owner always may (so an upload can be previewed before it is attached);
-     *   <li>anyone else never sees an unattached upload;
-     *   <li>an avatar or cover belongs to the basic profile (BR-12.7), visible whenever the owner is;
-     *   <li>a check-in photo is content: visible only when the visibility policy shows the owner's content.
+     *   <li>an unattached upload is the uploader's alone (so it can be previewed before it is attached);
+     *   <li>an avatar or cover belongs to the basic profile (BR-12.7), visible whenever the owner is; the avatar also
+     *       to the user who blocked the owner (the blocked list shows it), the cover not;
+     *   <li>a check-in photo is content: visible only when the visibility policy shows the owner's content (to the owner
+     *       too, which the policy answers as SELF).
      * </ul>
      * A file the viewer may not see is indistinguishable from an unknown key.
      */
@@ -176,16 +177,14 @@ public class MediaService {
     }
 
     private boolean mayView(UUID viewerId, MediaRow row) {
-        if (row.ownerId().equals(viewerId)) {
-            return true;
-        }
         if (!row.attached()) {
-            return false;
+            // Ownership, not visibility: only the uploader sees an upload that nothing uses yet (BR-17.3).
+            return row.ownerId().equals(viewerId);
         }
-        Optional<Visibility> decision = visibility.of(viewerId, row.ownerId());
         return switch (row.attachedToType()) {
-            case AVATAR, COVER -> decision.isPresent();
-            case CHECKIN -> decision.map(Visibility::canSeeContent).orElse(false);
+            case AVATAR -> visibility.maySeeAvatar(viewerId, row.ownerId());
+            case COVER -> visibility.of(viewerId, row.ownerId()).isPresent();
+            case CHECKIN -> visibility.of(viewerId, row.ownerId()).map(Visibility::canSeeContent).orElse(false);
         };
     }
 

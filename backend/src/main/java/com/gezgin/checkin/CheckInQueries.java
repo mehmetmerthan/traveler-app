@@ -14,7 +14,6 @@ import com.gezgin.common.settings.Settings;
 import com.gezgin.place.PlaceDirectory;
 import com.gezgin.social.Visibility;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -33,19 +32,6 @@ class CheckInQueries {
 
     static final int DEFAULT_PAGE_SIZE = 20;
     static final int MAX_PAGE_SIZE = 50;
-
-    /** Technical bounds of the place list (not rule values): rows read per query and rows examined per request. */
-    static final int DEFAULT_MIN_BATCH = 50;
-    static final int DEFAULT_MAX_SCANNED_ROWS = 1000;
-
-    private volatile int minBatch = DEFAULT_MIN_BATCH;
-    private volatile int maxScannedRows = DEFAULT_MAX_SCANNED_ROWS;
-
-    /** Lets a test shrink the technical bounds of the place list; tests restore the defaults afterwards. */
-    void setScanBounds(int minBatchRows, int maxScannedRowsPerRequest) {
-        this.minBatch = minBatchRows;
-        this.maxScannedRows = maxScannedRowsPerRequest;
-    }
 
     private final CheckInRepository repository;
     private final CheckInAccess access;
@@ -73,7 +59,7 @@ class CheckInQueries {
     CheckInView checkIn(UUID viewerId, String id) {
         UUID checkInId = CheckInValidation.requireUuid(id, "id");
         return repository.find(checkInId)
-                .filter(row -> !row.deleted() && (row.userId().equals(viewerId) || access.mayView(viewerId, row.userId())))
+                .filter(row -> !row.deleted() && access.mayView(viewerId, row.userId()))
                 .flatMap(row -> assembler.assembleOne(viewerId, row))
                 .orElseThrow(() -> new NotFoundException("No such check-in"));
     }
@@ -101,10 +87,9 @@ class CheckInQueries {
     }
 
     /**
-     * The check-ins at a place that the viewer may see (BR-13.3): hidden authors are left out silently. Because the
-     * policy decides per author, rows are read in batches and filtered until the page is full; at most
-     * {@value #DEFAULT_MAX_SCANNED_ROWS} rows are examined per request, after which the page is returned as it is with
-     * {@code hasNextPage} true and a cursor that continues after the last examined row.
+     * The check-ins at a place that the viewer may see (BR-13.3): hidden authors are left out silently. The visibility
+     * policy supplies the SQL predicate (D-066), so the page is filtered and paged in the database: it is full whenever
+     * enough visible check-ins exist and {@code hasNextPage} is exact, however many hidden ones lie in between.
      */
     @Transactional(readOnly = true)
     CheckInConnectionView placeCheckIns(UUID viewerId, String placeId, Integer first, String after) {
@@ -114,40 +99,9 @@ class CheckInQueries {
         if (places.find(place).isEmpty()) {
             throw new PlaceNotFoundException();
         }
-        Map<UUID, Boolean> mayView = new HashMap<>();
-        List<CheckInRow> visible = new ArrayList<>();
-        int batchSize = Math.max(size + 1, minBatch);
-        int scanned = 0;
-        CheckInCursor position = cursor;
-        boolean exhausted = false;
-        boolean capped = false;
-        scan:
-        while (true) {
-            List<CheckInRow> batch = repository.page(null, place, position, batchSize);
-            for (CheckInRow row : batch) {
-                scanned++;
-                position = CheckInCursor.of(row.createdAt(), row.id());
-                if (mayView.computeIfAbsent(row.userId(), author -> row.userId().equals(viewerId)
-                        || access.mayView(viewerId, author))) {
-                    visible.add(row);
-                    if (visible.size() > size) {
-                        break scan;
-                    }
-                }
-            }
-            if (batch.size() < batchSize) {
-                exhausted = true;
-                break;
-            }
-            if (scanned >= maxScannedRows) {
-                capped = true;
-                break;
-            }
-        }
-        if (visible.size() > size) {
-            return connection(viewerId, visible.subList(0, size), true, null);
-        }
-        return connection(viewerId, visible, capped && !exhausted, capped ? position.encode() : null);
+        List<CheckInRow> rows = repository.pageVisibleTo(viewerId, place, cursor, size + 1);
+        boolean hasNext = rows.size() > size;
+        return connection(viewerId, hasNext ? rows.subList(0, size) : rows, hasNext, null);
     }
 
     private CheckInConnectionView connection(UUID viewerId, List<CheckInRow> rows, boolean hasNext, String endCursor) {

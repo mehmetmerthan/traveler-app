@@ -1,5 +1,6 @@
 package com.gezgin.checkin;
 
+import com.gezgin.social.VisibilityPolicy;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -332,21 +333,41 @@ class CheckInRepository {
 
     /**
      * One page of non-deleted check-ins, newest first ({@code created_at desc, id desc}), strictly after the cursor.
-     * {@code userId} and {@code placeId} are optional filters.
+     * {@code userId} and {@code placeId} are optional filters. No visibility is applied: callers pass an author they
+     * already checked with {@link CheckInAccess}.
      */
     List<CheckInRow> page(UUID userId, UUID placeId, CheckInCursor after, int limit) {
-        StringBuilder sql = new StringBuilder("SELECT " + COLUMNS + " FROM checkin WHERE deleted_at IS NULL");
+        return page(null, userId, placeId, after, limit);
+    }
+
+    /**
+     * Like {@link #page(UUID, UUID, CheckInCursor, int)} for check-ins of any author, leaving out the authors whose content
+     * {@code viewerId} may not see: the filter is the visibility policy's own SQL predicate, so the page is filled and
+     * counted in the database and never short because of hidden authors.
+     */
+    List<CheckInRow> pageVisibleTo(UUID viewerId, UUID placeId, CheckInCursor after, int limit) {
+        return page(viewerId, null, placeId, after, limit);
+    }
+
+    private List<CheckInRow> page(UUID viewerId, UUID userId, UUID placeId, CheckInCursor after, int limit) {
+        StringBuilder sql = new StringBuilder("SELECT " + COLUMNS + " FROM checkin c WHERE c.deleted_at IS NULL");
+        if (viewerId != null) {
+            sql.append(" AND ").append(VisibilityPolicy.contentVisibleSql("c.user_id"));
+        }
         if (userId != null) {
-            sql.append(" AND user_id = :user");
+            sql.append(" AND c.user_id = :user");
         }
         if (placeId != null) {
-            sql.append(" AND place_id = :place");
+            sql.append(" AND c.place_id = :place");
         }
         if (after != null) {
-            sql.append(" AND (created_at, id) < (:afterAt, :afterId)");
+            sql.append(" AND (c.created_at, c.id) < (:afterAt, :afterId)");
         }
-        sql.append(" ORDER BY created_at DESC, id DESC LIMIT :limit");
+        sql.append(" ORDER BY c.created_at DESC, c.id DESC LIMIT :limit");
         StatementSpec spec = jdbc.sql(sql.toString()).param("limit", limit);
+        if (viewerId != null) {
+            spec = spec.param("viewer", viewerId);
+        }
         if (userId != null) {
             spec = spec.param("user", userId);
         }

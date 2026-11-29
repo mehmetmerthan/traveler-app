@@ -21,17 +21,22 @@ import com.gezgin.profile.ProfileViews.ProfilePayload;
 import com.gezgin.profile.ProfileViews.ProvinceView;
 import com.gezgin.profile.ProfileViews.SocialLinkView;
 import com.gezgin.profile.ProfileViews.UserView;
+import com.gezgin.social.SocialGraph;
 import com.gezgin.social.Visibility;
 import com.gezgin.social.VisibilityPolicy;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Profile reads and edits (PRF-1, PRF-5, PRF-6, PRV-1, BR-8, BR-16.2). What a viewer may see of another user is
@@ -45,14 +50,18 @@ class ProfileService {
     private final VisibilityPolicy visibility;
     private final AccountDirectory accounts;
     private final MediaService media;
+    private final SocialGraph social;
+    private final TransactionOperations transaction;
     private final Clock clock;
 
     ProfileService(ProfileRepository repository, VisibilityPolicy visibility, AccountDirectory accounts,
-            MediaService media, Clock clock) {
+            MediaService media, SocialGraph social, TransactionOperations transaction, Clock clock) {
         this.repository = repository;
         this.visibility = visibility;
         this.accounts = accounts;
         this.media = media;
+        this.social = social;
+        this.transaction = transaction;
         this.clock = clock;
     }
 
@@ -63,6 +72,31 @@ class ProfileService {
     Optional<UserView> user(UUID viewerId, UUID targetId) {
         return visibility.of(viewerId, targetId).flatMap(decision ->
                 repository.find(targetId).map(row -> view(row, decision)));
+    }
+
+    /**
+     * Many users as {@code viewerId} sees them: the three statements of the policy plus one for the profiles and one for
+     * the photos, however many users there are. A user who does not exist for the viewer is absent from the map.
+     */
+    @Transactional(readOnly = true)
+    Map<UUID, UserView> users(UUID viewerId, Collection<UUID> targetIds) {
+        Map<UUID, Visibility> decisions = visibility.ofAll(viewerId, targetIds);
+        Map<UUID, UserView> views = new HashMap<>();
+        List<ProfileRow> rows = repository.findAll(decisions.keySet());
+        List<UUID> mediaIds = new ArrayList<>();
+        for (ProfileRow row : rows) {
+            if (row.avatarMediaId() != null) {
+                mediaIds.add(row.avatarMediaId());
+            }
+            if (row.coverMediaId() != null) {
+                mediaIds.add(row.coverMediaId());
+            }
+        }
+        Map<UUID, PhotoView> photos = mediaIds.isEmpty() ? Map.of() : media.photos(mediaIds);
+        for (ProfileRow row : rows) {
+            views.put(row.id(), view(row, decisions.get(row.id()), photos));
+        }
+        return views;
     }
 
     /** The viewer's own profile. */
@@ -96,7 +130,10 @@ class ProfileService {
         if (row.coverMediaId() != null) {
             mediaIds.add(row.coverMediaId());
         }
-        var photos = media.photos(mediaIds);
+        return view(row, decision, mediaIds.isEmpty() ? Map.of() : media.photos(mediaIds));
+    }
+
+    private UserView view(ProfileRow row, Visibility decision, Map<UUID, PhotoView> photos) {
         PhotoView avatar = row.avatarMediaId() == null ? null : photos.get(row.avatarMediaId());
         PhotoView cover = row.coverMediaId() == null ? null : photos.get(row.coverMediaId());
         String bio = row.bio() == null || row.bio().isEmpty() ? null : row.bio();
@@ -158,12 +195,30 @@ class ProfileService {
     }
 
     /**
-     * PRV-1: stores the flag. The BR-12.6 effect on pending follow requests (accepting them all when the account
-     * becomes public) arrives with the follow requests of Phase 4; until then there are none to accept.
+     * PRV-1 and BR-12.6. The social module takes its locks first (a follow of this account waits for the switch, so it
+     * cannot act on the old flag), the flag is stored, and a switch to public accepts every pending follow request in the
+     * same transaction. Going private leaves the followers as they are.
      */
-    @Transactional
     ProfilePayload setPrivacy(UUID userId, SetProfilePrivacyInput input) {
-        repository.setPrivate(userId, Boolean.TRUE.equals(input.isPrivate()), clock.instant());
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return transaction.execute(status -> changePrivacy(userId, input));
+            } catch (SocialGraph.PrivacyLockRetry retry) {
+                // Requests appeared while the switch was locking; the next attempt takes the exclusive branch.
+                if (attempt == 3) {
+                    throw retry;
+                }
+            }
+        }
+    }
+
+    private ProfilePayload changePrivacy(UUID userId, SetProfilePrivacyInput input) {
+        boolean becomesPrivate = Boolean.TRUE.equals(input.isPrivate());
+        social.lockForPrivacyChange(userId, becomesPrivate);
+        repository.setPrivate(userId, becomesPrivate, clock.instant());
+        if (!becomesPrivate) {
+            social.acceptPendingRequests(userId);
+        }
         return payload(userId);
     }
 

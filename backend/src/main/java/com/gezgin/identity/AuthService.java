@@ -175,7 +175,15 @@ class AuthService {
      */
     @Transactional(noRollbackFor = GezginException.class)
     SuccessPayload deleteAccount(AuthenticatedUser caller, DeleteAccountInput input) {
-        AccountRecord account = checkPassword(caller, input.password());
+        // The password is verified from a plain read first: a wrong attempt, which anyone with a token can make at any
+        // rate, never queues for the deletion lock. The lock and the row lock come after, and the hash is compared again
+        // (a password changed meanwhile makes this attempt a wrong password; the client simply tries again).
+        AccountRecord read = verifyPassword(caller, input.password());
+        erasers.forEach(eraser -> eraser.prepare(caller.userId()));
+        AccountRecord account = repository.lockAccount(caller.userId()).orElseThrow(UnauthenticatedException::new);
+        if (!account.passwordHash().equals(read.passwordHash())) {
+            throw invalidCredentials();
+        }
         erasers.forEach(eraser -> eraser.erase(account.id()));
         repository.deleteAccount(account.id());
         return new SuccessPayload(true);
@@ -185,6 +193,17 @@ class AuthService {
     AccountView me(AuthenticatedUser caller) {
         return repository.findAccountById(caller.userId()).map(AuthService::view)
                 .orElseThrow(UnauthenticatedException::new);
+    }
+
+    /** Reads the caller's account without locking and checks the password, counting failures against the account. */
+    private AccountRecord verifyPassword(AuthenticatedUser caller, String password) {
+        limits.passwordCheck(caller.userId());
+        AccountRecord account = repository.findAccountById(caller.userId()).orElseThrow(UnauthenticatedException::new);
+        if (!hasher.matches(password, account.passwordHash())) {
+            throw invalidCredentials();
+        }
+        limits.passwordCheckSucceeded(account.id());
+        return account;
     }
 
     /** Locks the caller's account and checks the password, counting failures against the account. */

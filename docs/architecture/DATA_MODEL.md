@@ -49,9 +49,9 @@ desc), and a feed-friendly index on created_at.
 
 | Entity | PRD name | Key fields | Invariants |
 |---|---|---|---|
-| `user_follow` | UserFollow | follower_id, followee_id, created_at | PK (follower, followee); follower ≠ followee |
-| `follow_request` | FollowRequest | requester_id, target_id, created_at | PK (requester, target); never coexists with a follow for the same pair |
-| `user_block` | BlockedUser | blocker_id, blocked_id, created_at | PK (blocker, blocked); blocker ≠ blocked |
+| `user_follow` | UserFollow | follower_id, followee_id, created_at | PK (follower, followee); follower ≠ followee (V9, P4-02) |
+| `follow_request` | FollowRequest | requester_id, target_id, created_at | PK (requester, target); never coexists with a follow for the same pair (V9, P4-02) |
+| `user_block` | BlockedUser | blocker_id, blocked_id, created_at | PK (blocker, blocked); blocker ≠ blocked (V9, P4-02) |
 | `checkin_like` | Like | user_id, checkin_id, created_at | PK (user, checkin) |
 | `comment` | Comment | id, checkin_id, author_id, body, created_at, deleted_at | body non-empty, ≤ limit |
 
@@ -123,6 +123,7 @@ Migrations are Flyway SQL files in `backend/src/main/resources/db/migration`; Hi
 | V6 | `V6__place.sql` | `place_category` (the 16 seeded rows), `place`, `user_place_visit` |
 | V7 | `V7__seed_landmark_places.sql` | the 25 landmark places of SEED_CATALOG section 3.1 (provider `SEED`) |
 | V8 | `V8__checkin.sql` | `checkin` (with its audit, moderation and awards columns), `checkin_photo`, and the indexes of the check-in queries |
+| V9 | `V9__social.sql` | `user_follow`, `follow_request`, `user_block` with their indexes, and a non-negative check on the two follow counters of `user_stats` |
 
 - `app_config` holds only overrides. A missing row means the default declared in code
   (`com.gezgin.common.settings.Settings`, one entry per BR-2 key) applies. Reads go through
@@ -173,8 +174,8 @@ A module that stores files removes them after commit, not inside `erase`.
 - `notification_preference`: primary key (user, type); only overrides are stored, a missing row means push is on.
 - `feedback`: `body` at most 2000, `app_version` at most 32. Section 9 does not list feedback; it is deleted with the account
   (free text may contain personal data) through its eraser, and the foreign key cascades as a backstop.
-- Account deletion erasers (`@Order`): media 10 (rows now, files after commit), profile 20 (social links), notification 30,
-  moderation 40 (feedback).
+- Account deletion erasers (`@Order`): media 10 (rows now, files after commit), check-ins 15, profile 20 (social links), social 25
+  (follows, requests and blocks, with the counters of other users), notification 30, moderation 40 (feedback).
 
 ### Places (V6 and V7, P3-02)
 
@@ -237,3 +238,44 @@ A module that stores files removes them after commit, not inside `erase`.
   files; the check-in eraser (order 15) then deletes the check-ins. No counter on other users or places exists yet that a check-in feeds
   (`place.checkin_count_30d` is not maintained, likes and comments arrive with Phase 4, which must correct its own counters).
 
+### Social tables (V9, P4-02)
+
+- `user_follow (follower_id, followee_id, created_at)`, `follow_request (requester_id, target_id, created_at)` and
+  `user_block (blocker_id, blocked_id, created_at)`: composite primary keys (a duplicate cannot be inserted however many requests race,
+  BR-22.2), `CHECK (a <> b)` against a self row, both columns reference `user_account` with `ON DELETE CASCADE` (the social eraser
+  deletes the rows explicitly first so that the counters of the other users are corrected). `created_at` is stored in whole
+  microseconds (the application truncates the clock), the precision of the list cursors.
+- Indexes, one for each direction of each list: `ix_user_follow_followee (followee_id, created_at DESC, follower_id DESC)` (followers),
+  `ix_user_follow_follower (follower_id, created_at DESC, followee_id DESC)` (following), `ix_follow_request_target (target_id,
+  created_at DESC, requester_id DESC)` (incoming requests; the primary key serves "requests I sent"), `ix_user_block_blocked
+  (blocked_id, blocker_id)` ("who blocked X", the policy lookup) and `ix_user_block_blocker (blocker_id, created_at DESC, blocked_id
+  DESC)` (the blocked list). The primary key of each table serves the pair lookups of the policy.
+- "A request never coexists with a follow for the same pair": enforced by the operations (every operation that creates a follow
+  deletes the request of the pair in the same transaction, under the account locks), not by a constraint.
+- Counters: `user_stats.follower_count` and `following_count` count approved follows only (BR-12.5); `ck_user_stats_follow_counts`
+  rejects a negative value. Each is changed with an atomic `UPDATE ... SET x = x + delta` only when its row was really inserted or
+  deleted (`INSERT ... ON CONFLICT DO NOTHING` and `DELETE` report it), in the same transaction.
+- Lock order (no two paths lock in opposite orders). Every transaction that takes several of these takes them in this order and
+  never goes back:
+  1. The deletion lock: an advisory transaction lock taken by `AccountDataEraser.prepare` (social: `SocialGraph.beforeErase`) at the
+     very start of `deleteAccount`, before anything is locked. Account deletions run one after the other. A wrong password is
+     verified before this point (from a plain read), so only a real deletion queues for it.
+  2. The graph lock: an advisory transaction lock, shared by every pair operation (follow, unfollow, remove, cancel, accept, reject,
+     block, unblock) and exclusive for a privacy switch to public that finds pending requests.
+  3. `user_account` rows `FOR NO KEY UPDATE`, in ascending id order within one statement (`ORDER BY id`). Account deletion locks its
+     own row `FOR UPDATE` (the password check), a privacy switch to public with requests locks the owner and every requester.
+  4. `user_stats` rows `FOR UPDATE`, in ascending id order within one statement (`SocialRepository.lockStats`; Java's `UUID`
+     ordering differs from PostgreSQL's and is never used for locking). Every counter change locks the rows it changes first,
+     including the two rows of one follow, and the eraser locks its own row too (the cascade deletes it).
+  5. `checkin` rows, then media rows (check-in create, edit and delete; they start with their own account row and own stats row).
+  Rule for future erasers that change rows of other users (P4-03 likes and comments with their counters on check-ins of others, and
+  any later one): take a lock in `prepare` that serializes them with each other (the same deletion lock, or one of their own taken
+  there), and inside `erase` follow the order above: first delete or lock own rows that others may wait for, then lock the rows of
+  other users in ascending order, then change them. Likes and comments are erased before the check-ins (order 15).
+  A privacy switch to public reads the pending requests before it locks the owner's row; when it finds requests there after the lock
+  (one appeared in between) it throws `SocialGraph.PrivacyLockRetry` and `ProfileService.setPrivacy` runs the whole switch again in
+  a new transaction, which then takes the exclusive branch. Consequences: a follow cannot read the privacy flag that a concurrent
+  switch is about to change, a block cannot leave a follow behind, and an account deleted meanwhile makes the operation `NOT_FOUND`.
+- Account deletion: the social eraser (`@Order(25)`, after check-ins 15 and profile 20, before notifications 30) removes every row
+  that involves the user and subtracts them from the counters of the followers and followees in the same transaction. Likes and
+  comments (P4-03) must be erased before the check-ins (order 15) because their counters sit on check-ins of other users.

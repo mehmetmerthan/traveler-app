@@ -1,6 +1,8 @@
 package com.gezgin.profile;
 
 import com.gezgin.profile.ProfileViews.UserView;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -22,6 +24,14 @@ public class ProfileDirectory {
     /** The user as {@code viewerId} sees them, or empty when the policy says the user does not exist for the viewer. */
     public Optional<UserView> user(UUID viewerId, UUID targetId) {
         return profiles.user(viewerId, targetId);
+    }
+
+    /**
+     * Many users as {@code viewerId} sees them (lists, feeds): a fixed number of statements however many users there are.
+     * A user who does not exist for the viewer is absent from the map.
+     */
+    public Map<UUID, UserView> users(UUID viewerId, Collection<UUID> targetIds) {
+        return profiles.users(viewerId, targetIds);
     }
 
     /** The viewer's own profile with current counters. */

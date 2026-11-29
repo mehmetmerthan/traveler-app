@@ -6,6 +6,7 @@ import com.gezgin.profile.ProfileViews.SocialLinkView;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -70,18 +71,27 @@ class ProfileRepository {
         return OffsetDateTime.ofInstant(instant, ZoneOffset.UTC);
     }
 
+    private static final String PROFILE_SELECT = """
+            SELECT a.id, a.username, p.first_name, p.last_name, p.bio, p.avatar_media_id, p.cover_media_id,
+                   p.is_private, p.hometown_province_code, pr.name AS province_name, pr.artwork_key,
+                   s.follower_count, s.following_count, s.unique_place_count, s.checkin_count, s.badge_count,
+                   s.total_points
+            FROM user_account a
+            JOIN user_profile p ON p.user_id = a.id
+            JOIN user_stats s ON s.user_id = a.id
+            LEFT JOIN province pr ON pr.code = p.hometown_province_code
+            """;
+
     Optional<ProfileRow> find(UUID userId) {
-        return jdbc.sql("""
-                SELECT a.id, a.username, p.first_name, p.last_name, p.bio, p.avatar_media_id, p.cover_media_id,
-                       p.is_private, p.hometown_province_code, pr.name AS province_name, pr.artwork_key,
-                       s.follower_count, s.following_count, s.unique_place_count, s.checkin_count, s.badge_count,
-                       s.total_points
-                FROM user_account a
-                JOIN user_profile p ON p.user_id = a.id
-                JOIN user_stats s ON s.user_id = a.id
-                LEFT JOIN province pr ON pr.code = p.hometown_province_code
-                WHERE a.id = :id
-                """).param("id", userId).query(PROFILE).optional();
+        return jdbc.sql(PROFILE_SELECT + " WHERE a.id = :id").param("id", userId).query(PROFILE).optional();
+    }
+
+    /** The rows of many users in one statement (lists, feeds); an unknown id is not in the result. */
+    List<ProfileRow> findAll(Collection<UUID> userIds) {
+        if (userIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql(PROFILE_SELECT + " WHERE a.id IN (:ids)").param("ids", userIds).query(PROFILE).list();
     }
 
     Optional<UUID> findIdByUsername(String normalizedUsername) {

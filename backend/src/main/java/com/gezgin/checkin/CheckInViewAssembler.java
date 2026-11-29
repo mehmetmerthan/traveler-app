@@ -9,7 +9,6 @@ import com.gezgin.place.PlaceViews.PlaceView;
 import com.gezgin.profile.ProfileDirectory;
 import com.gezgin.profile.ProfileViews.UserView;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -54,10 +53,7 @@ class CheckInViewAssembler {
             checkInIds.add(row.id());
         }
         Map<UUID, PlaceView> placeViews = places.views(viewerId, placeIds);
-        Map<UUID, UserView> authors = new HashMap<>();
-        for (UUID authorId : authorIds) {
-            profiles.user(viewerId, authorId).ifPresent(user -> authors.put(authorId, user));
-        }
+        Map<UUID, UserView> authors = profiles.users(viewerId, authorIds);
         Map<UUID, List<UUID>> photoIds = repository.photoMediaIds(checkInIds);
         Set<UUID> allPhotoIds = new LinkedHashSet<>();
         photoIds.values().forEach(allPhotoIds::addAll);

@@ -1,6 +1,7 @@
 package com.gezgin.social;
 
 import com.gezgin.common.error.NotImplementedException;
+import com.gezgin.common.security.CurrentUser;
 import com.gezgin.social.SocialInputs.AcceptFollowRequestInput;
 import com.gezgin.social.SocialInputs.BlockUserInput;
 import com.gezgin.social.SocialInputs.CancelFollowRequestInput;
@@ -14,82 +15,94 @@ import com.gezgin.social.SocialViews.BlockedUserConnectionView;
 import com.gezgin.social.SocialViews.FollowPayloadView;
 import com.gezgin.social.SocialViews.FollowRequestConnectionView;
 import com.gezgin.social.SocialViews.UserConnectionView;
+import java.util.UUID;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.stereotype.Controller;
 
 /**
- * Stub resolvers of the follow, request, blocking and user search operations (API_CONTRACT section 10, "Social"). P4-02
- * replaces the follow and blocking bodies and P4-05 {@code searchUsers}; until then each answers NOT_IMPLEMENTED. None is
- * public, so anonymous callers are answered UNAUTHENTICATED first.
+ * Resolvers of the follow, request and blocking operations (API_CONTRACT section 10, "Social"). Thin by design: the rules
+ * are in {@link SocialGraph}, the payloads and lists in {@link SocialService}, every visibility decision in the
+ * {@link VisibilityPolicy}. None is public, so anonymous callers are answered UNAUTHENTICATED first. {@code searchUsers}
+ * stays a stub until P4-05.
  */
 @Controller
 class SocialController {
 
+    private final SocialService social;
+
+    SocialController(SocialService social) {
+        this.social = social;
+    }
+
+    private static UUID viewer() {
+        return CurrentUser.require().userId();
+    }
+
     @QueryMapping
     UserConnectionView followers(@Argument String userId, @Argument Integer first, @Argument String after) {
-        throw new NotImplementedException("followers");
+        return social.followers(viewer(), userId, first, after);
     }
 
     @QueryMapping
     UserConnectionView following(@Argument String userId, @Argument Integer first, @Argument String after) {
-        throw new NotImplementedException("following");
+        return social.following(viewer(), userId, first, after);
     }
 
     @QueryMapping
     FollowRequestConnectionView incomingFollowRequests(@Argument Integer first, @Argument String after) {
-        throw new NotImplementedException("incomingFollowRequests");
+        return social.incomingFollowRequests(viewer(), first, after);
     }
 
     @QueryMapping
     int incomingFollowRequestCount() {
-        throw new NotImplementedException("incomingFollowRequestCount");
+        return social.incomingFollowRequestCount(viewer());
     }
 
     @QueryMapping
     BlockedUserConnectionView blockedUsers(@Argument Integer first, @Argument String after) {
-        throw new NotImplementedException("blockedUsers");
+        return social.blockedUsers(viewer(), first, after);
     }
 
     @MutationMapping
     FollowPayloadView follow(@Argument FollowInput input) {
-        throw new NotImplementedException("follow");
+        return social.follow(viewer(), input.userId());
     }
 
     @MutationMapping
     FollowPayloadView unfollow(@Argument UnfollowInput input) {
-        throw new NotImplementedException("unfollow");
+        return social.unfollow(viewer(), input.userId());
     }
 
     @MutationMapping
     FollowPayloadView removeFollower(@Argument RemoveFollowerInput input) {
-        throw new NotImplementedException("removeFollower");
+        return social.removeFollower(viewer(), input.userId());
     }
 
     @MutationMapping
     FollowPayloadView cancelFollowRequest(@Argument CancelFollowRequestInput input) {
-        throw new NotImplementedException("cancelFollowRequest");
+        return social.cancelFollowRequest(viewer(), input.userId());
     }
 
     @MutationMapping
     FollowPayloadView acceptFollowRequest(@Argument AcceptFollowRequestInput input) {
-        throw new NotImplementedException("acceptFollowRequest");
+        return social.acceptFollowRequest(viewer(), input.userId());
     }
 
     @MutationMapping
     FollowPayloadView rejectFollowRequest(@Argument RejectFollowRequestInput input) {
-        throw new NotImplementedException("rejectFollowRequest");
+        return social.rejectFollowRequest(viewer(), input.userId());
     }
 
     @MutationMapping
     BlockPayloadView blockUser(@Argument BlockUserInput input) {
-        throw new NotImplementedException("blockUser");
+        return social.blockUser(viewer(), input.userId());
     }
 
     @MutationMapping
     BlockPayloadView unblockUser(@Argument UnblockUserInput input) {
-        throw new NotImplementedException("unblockUser");
+        return social.unblockUser(viewer(), input.userId());
     }
 
     @QueryMapping

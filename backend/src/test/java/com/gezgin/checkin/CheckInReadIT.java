@@ -1,6 +1,5 @@
 package com.gezgin.checkin;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gezgin.common.settings.Settings;
@@ -363,18 +362,18 @@ class CheckInReadIT extends CheckInTestBase {
         assertThat(placeCheckIns(user, place, 5, cursorOf(253_402_300_799_999_999L)).value("$.errors")).isNull();
     }
 
-    @Autowired
-    CheckInQueries queries;
-
     @Test
-    void theScanCapReturnsWhatItHasAndAContinuationCursorReachesTheRest_BR13_3() {
+    void hiddenAuthorsNeverShortenAPageOrHideTheNextOne_BR13_3() {
         UUID place = placeIstanbul();
         TestUser viewer = createSignedInUser();
         TestUser hidden = createSignedInUser();
         settings.set(Settings.CHECKIN_MAX_PER_HOUR, 100, null);
         settings.set(Settings.CHECKIN_MAX_PER_DAY, 100, null);
         makePrivate(hidden);
-        // Newest first: six hidden check-ins, then the viewer's two.
+        // Newest first: six hidden check-ins, then the viewer's three. The policy predicate filters in the database, so
+        // the hidden ones neither count toward the page nor cut the scan short (D-066 replaced the 1000-row scan bound).
+        UUID oldest = createOk(viewer, place);
+        clock.advance(Duration.ofSeconds(1));
         UUID older = createOk(viewer, place);
         clock.advance(Duration.ofSeconds(1));
         UUID old = createOk(viewer, place);
@@ -382,22 +381,16 @@ class CheckInReadIT extends CheckInTestBase {
             clock.advance(Duration.ofSeconds(1));
             createOk(hidden, place);
         }
-        queries.setScanBounds(2, 4);
-        try {
-            GraphQlResponse first = placeCheckIns(viewer, place, 2, null);
 
-            assertThat(first.value("$.errors")).as(first.body()).isNull();
-            assertThat(ids(first, "placeCheckIns")).isEmpty();
-            assertThat((Boolean) first.path("$.data.placeCheckIns.pageInfo.hasNextPage")).isTrue();
-            String cursor = first.path("$.data.placeCheckIns.pageInfo.endCursor");
-            assertThat(cursor).isNotNull();
+        GraphQlResponse first = placeCheckIns(viewer, place, 2, null);
 
-            GraphQlResponse second = placeCheckIns(viewer, place, 2, cursor);
+        assertThat(first.value("$.errors")).as(first.body()).isNull();
+        assertThat(ids(first, "placeCheckIns")).containsExactly(old.toString(), older.toString());
+        assertThat((Boolean) first.path("$.data.placeCheckIns.pageInfo.hasNextPage")).isTrue();
 
-            assertThat(ids(second, "placeCheckIns")).containsExactly(old.toString(), older.toString());
-            assertThat((Boolean) second.path("$.data.placeCheckIns.pageInfo.hasNextPage")).isFalse();
-        } finally {
-            queries.setScanBounds(CheckInQueries.DEFAULT_MIN_BATCH, CheckInQueries.DEFAULT_MAX_SCANNED_ROWS);
-        }
+        GraphQlResponse second = placeCheckIns(viewer, place, 2, first.path("$.data.placeCheckIns.pageInfo.endCursor"));
+
+        assertThat(ids(second, "placeCheckIns")).containsExactly(oldest.toString());
+        assertThat((Boolean) second.path("$.data.placeCheckIns.pageInfo.hasNextPage")).isFalse();
     }
 }

@@ -406,3 +406,8 @@ CLAUDE.md     Entry point for every agent
   can yield an empty page with `hasNextPage: true` and a continuation cursor (D-060).
 - A deleted check-in still counts for the travel check of the next one, so deleting a mistaken
   check-in does not clear an implausible-travel flag (D-060).
+- Account deletions are serialized by one advisory lock (a deadlock between mutually
+  following accounts deleted at once was reproduced and removed this way); fine at the
+  expected volume, revisit for high deletion rates (D-066).
+- Follower and following counts include suspended followers that the lists omit, so a count
+  can exceed the visible list (BR-12.5, D-066); the same holds for like and comment counts (D-064).

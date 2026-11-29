@@ -286,29 +286,29 @@ operation is marked *(implemented)* here when its resolver is real). Notes: §11
 Schema files: `social.graphqls` (follow, requests, blocking, `UserConnection`), `feed.graphqls` (feed, likes, comments),
 `explore.graphqls` (user and city search, explore sections, city page), `notification.graphqls` (notifications, push
 tokens), `moderation.graphqls` (reports); additive fields `User.followsViewer` and `User.hasRequestedViewer` in
-`profile.graphqls`, `CheckIn.likeCount`, `commentCount` and `viewerHasLiked` in `checkin.graphqls`. All operations are
+`profile.graphqls` (both resolve since P4-02), `CheckIn.likeCount`, `commentCount` and `viewerHasLiked` in `checkin.graphqls`. All operations are
 authenticated and all mutation inputs are `input` objects named `<Operation>Input` (the one exception is
 `markAllNotificationsRead`, which has nothing to choose). Every list is a connection per §4 (`first` 1 to 50, default 20,
 `after`; an out-of-range `first` or a bad cursor is `VALIDATION_FAILED` with field `first` or `after`). An id that is not a
 UUID is `VALIDATION_FAILED` (rule `Format`). Until implemented, every operation of this section answers `NOT_IMPLEMENTED`.
 
-*Follow, requests, blocking (P4-02).*
+*Follow, requests, blocking (P4-02, implemented).*
 
 | Operation | Input | Payload | Behavior and error codes |
 |---|---|---|---|
-| `follow` | `userId` | `FollowPayload { user, viewer }` | Public target: the follow exists at once (`FOLLOWING`) and the target gets `NEW_FOLLOWER`. Private target: a request (`REQUESTED`) and `FOLLOW_REQUEST`. Idempotent. `VALIDATION_FAILED` (self), `NOT_FOUND` (unknown, blocked either way, suspended) |
-| `unfollow` | `userId` | `FollowPayload` | Deletes the follow; no follow is a no-op; a pending request is not touched. `VALIDATION_FAILED`, `NOT_FOUND` |
-| `removeFollower` | `userId` | `FollowPayload` | Deletes that user's follow of the viewer; no notification, no block. Idempotent. `VALIDATION_FAILED`, `NOT_FOUND` |
-| `cancelFollowRequest` | `userId` | `FollowPayload` | Withdraws the viewer's pending request; none is a no-op. `VALIDATION_FAILED`, `NOT_FOUND` |
-| `acceptFollowRequest` | `userId` | `FollowPayload` | A pending request becomes a follow and the requester gets `FOLLOW_REQUEST_ACCEPTED`; already following is a no-op success; neither is `NOT_FOUND`. `VALIDATION_FAILED`, `NOT_FOUND` |
-| `rejectFollowRequest` | `userId` | `FollowPayload` | Deletes the pending request, no notification; none is a no-op. `VALIDATION_FAILED`, `NOT_FOUND` |
-| `blockUser` | `userId` | `BlockPayload { userId, isBlocked, viewer }` | BR-12.9. Idempotent. `VALIDATION_FAILED` (self), `NOT_FOUND` (unknown, suspended, or the user has blocked the viewer) |
-| `unblockUser` | `userId` | `BlockPayload` | Idempotent; a user the viewer did not block is a no-op success (never reveals who blocked whom). `VALIDATION_FAILED`, `NOT_FOUND` (unknown, suspended) |
-| `followers(userId, first, after)` (query) | | `UserConnection` | Newest follow first. Empty when the user's content is hidden (`User.isContentHidden`). Blocked and suspended users left out. `VALIDATION_FAILED`, `NOT_FOUND` |
-| `following(userId, first, after)` (query) | | `UserConnection` | As `followers`. |
-| `incomingFollowRequests(first, after)` (query) | | `FollowRequestConnection` (`node { user, createdAt }`) | Newest first; blocked and suspended requesters left out. `VALIDATION_FAILED` |
-| `incomingFollowRequestCount` (query) | | `Int!` | Counts exactly what `incomingFollowRequests` lists. |
-| `blockedUsers(first, after)` (query) | | `BlockedUserConnection` (`node { id, username, firstName, lastName, avatar, blockedAt }`) | Most recently blocked first. The one place where a blocked user is visible, as a `BlockedUser`, never a `User`. `VALIDATION_FAILED` |
+| `follow` *(implemented)* | `userId` | `FollowPayload { user, viewer }` | Public target: the follow exists at once (`FOLLOWING`) and the target gets `NEW_FOLLOWER`. Private target: a request (`REQUESTED`) and `FOLLOW_REQUEST`. Idempotent. `VALIDATION_FAILED` (self), `NOT_FOUND` (unknown, blocked either way, suspended) |
+| `unfollow` *(implemented)* | `userId` | `FollowPayload` | Deletes the follow; no follow is a no-op; a pending request is not touched. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `removeFollower` *(implemented)* | `userId` | `FollowPayload` | Deletes that user's follow of the viewer; no notification, no block. Idempotent. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `cancelFollowRequest` *(implemented)* | `userId` | `FollowPayload` | Withdraws the viewer's pending request; none is a no-op. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `acceptFollowRequest` *(implemented)* | `userId` | `FollowPayload` | A pending request becomes a follow and the requester gets `FOLLOW_REQUEST_ACCEPTED`; already following is a no-op success; neither is `NOT_FOUND`. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `rejectFollowRequest` *(implemented)* | `userId` | `FollowPayload` | Deletes the pending request, no notification; none is a no-op. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `blockUser` *(implemented)* | `userId` | `BlockPayload { userId, isBlocked, viewer }` | BR-12.9. Idempotent. `VALIDATION_FAILED` (self), `NOT_FOUND` (unknown, suspended, or the user has blocked the viewer) |
+| `unblockUser` *(implemented)* | `userId` | `BlockPayload` | Idempotent; an existing user the viewer did not block is a no-op success. `VALIDATION_FAILED`, `NOT_FOUND` (unknown, suspended, or a user who blocked the viewer and whom the viewer did not block: the answer is identical to an unknown id, so it never reveals a block by the other side) |
+| `followers(userId, first, after)` (query) *(implemented)* | | `UserConnection` | Newest follow first. Empty when the user's content is hidden (`User.isContentHidden`). Blocked and suspended users left out. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `following(userId, first, after)` (query) *(implemented)* | | `UserConnection` | As `followers`. |
+| `incomingFollowRequests(first, after)` (query) *(implemented)* | | `FollowRequestConnection` (`node { user, createdAt }`) | Newest first; blocked and suspended requesters left out. `VALIDATION_FAILED` |
+| `incomingFollowRequestCount` (query) *(implemented)* | | `Int!` | Counts exactly what `incomingFollowRequests` lists. |
+| `blockedUsers(first, after)` (query) *(implemented)* | | `BlockedUserConnection` (`node { id, username, firstName, lastName, avatar, blockedAt }`) | Most recently blocked first. The one place where a blocked user is visible, as a `BlockedUser`, never a `User`. `VALIDATION_FAILED` |
 
 *Feed, likes, comments (P4-03).*
 
@@ -673,8 +673,8 @@ No schema or error-code change. How the four place operations behave where the c
   row). A repeated delete by the owner answers `success: true` without publishing an event.
 - **Lists.** Cursors are opaque and encode the position `(createdAt, id)` in microseconds (a time outside 1970 to 9999 is a malformed cursor); `first` outside 1 to 50 and a bad
   cursor are `VALIDATION_FAILED` (field `first` or `after`). `placeCheckIns` filters each author through the visibility policy;
-  because that decision is per author it examines at most 1000 rows per request, after which it returns what it has with
-  `hasNextPage: true` and a cursor that continues after the last examined row.
+  since P4-02 the policy supplies the filter as a SQL predicate (D-066), so the page is filtered and paged in the database: it is
+  full whenever enough visible check-ins exist and `hasNextPage` is exact (the 1000-row scan bound of P3-03 is gone).
 - **Events and awards (binding for P5-02 to P5-04).** `com.gezgin.checkin.CheckInCreated` and `CheckInDeleted` are published
   inside the transaction. Phase 5 listeners (synchronous `@EventListener`, ordered points, badges, challenges) record their awards in
   `CheckInCreated.awards()`; the check-in service stores that snapshot in `checkin.awards` and builds `CheckInResult` from it,
@@ -714,7 +714,7 @@ No schema or error-code change. How the four place operations behave where the c
 - **Idempotency of the toggles (section 6).** Every toggle returns the resulting state and never fails on a repeat: follow,
   unfollow, remove, cancel, reject, block, unblock, like, unlike, mark read and token registration. `acceptFollowRequest` is a
   no-op success when the user already follows the viewer (a retry), and `NOT_FOUND` when there is neither a request nor a
-  follow. `unblockUser` succeeds for any existing user so that it never reveals a block by the other side. `addComment` is the
+  follow. `unblockUser` succeeds for an existing user who has not blocked the viewer, and is `NOT_FOUND` for one who blocked the viewer without being blocked back (identical to an unknown id; refines D-064 item 4). `addComment` is the
   one non-idempotent mutation; it has duplicate and rate rules instead.
 - **No outgoing request list.** The client cancels from the profile (`viewerRelationship: REQUESTED`), so
   `outgoingFollowRequests` does not exist. `incomingFollowRequestCount` serves the badge of the requests entry.
@@ -756,3 +756,45 @@ No schema or error-code change. How the four place operations behave where the c
   and 7 exist as design only (P4-02 to P4-05 create them); where the push token is stored (DATA_MODEL section 3 sketches
   `user_session.push_token`, which would be per session, not per device) is for P4-04 to decide within the behavior above.
 - **Codegen.** `npm run codegen` ran; the generated client holds only what mobile documents use, so it did not change.
+
+### Social implementation notes (P4-02)
+
+- **Where.** Module `social`: `SocialController` (thin), `SocialService` (input checks, payloads, lists), `SocialGraph` (the rules, one
+  transaction per operation, no dependency on `profile` so that `ProfileService` can call it for the privacy switch),
+  `SocialRepository` (SQL), `VisibilityPolicy` and `VisibilityFacts` (the single decision point), `SocialAccountEraser` (order 25).
+  Migration V9 (DATA_MODEL section 10, "Social tables (V9, P4-02)").
+- **Self and malformed ids.** A malformed `userId` is `VALIDATION_FAILED` (field `userId`, rule `Format`); the viewer's own id is
+  `VALIDATION_FAILED` (field `userId`, rule `NotSelf`) on every follow and block operation, checked before any lookup.
+- **Order of checks.** Input (`VALIDATION_FAILED`), then the user as the viewer sees it (`NOT_FOUND` for unknown, suspended or blocked in
+  either direction), then the state change. `acceptFollowRequest` with neither a request nor a follow is `NOT_FOUND`.
+  `blockUser` of a user who blocked the viewer is `NOT_FOUND`; `unblockUser` is a success for an existing, unsuspended user unless that user blocked the viewer and the viewer did not block them (then `NOT_FOUND`, as for an unknown id).
+- **Payloads.** After the change both users are read again inside the same transaction: `FollowPayload.user` is the other user as the
+  viewer sees them now (`viewerRelationship`, `isContentHidden`, `followersCount`), `viewer` is the viewer's own profile
+  (`followingCount`, `followersCount`).
+- **Lists.** `followers`, `following` and `incomingFollowRequests` page by `(time, user id)` descending with an opaque cursor
+  (`TimeIdCursor`: `t1|<microseconds>|<id>`, Base64 URL). The time is the follow time (an accepted request is dated when it was
+  accepted, not when it was made) or the request time. Blocked (either way), suspended and unverified users are filtered in SQL by the
+  policy's predicate, so a page is never short because of them and `hasNextPage` is exact. A list of a user whose content is hidden
+  from the viewer is an empty connection with `hasNextPage: false`. `incomingFollowRequestCount` runs the same predicate, so it
+  equals the number of listed requests. `blockedUsers` lists the viewer's blocks newest first; a user who has also blocked the
+  viewer, or who is suspended, is left out.
+- **Counters.** `User.followersCount` and `followingCount` are `user_stats.follower_count` and `following_count`, changed only when a
+  row was really inserted or deleted, in the transaction of the change. They count approved follows and include suspended followers
+  (the lists leave those out), like the like and comment counters of D-064.
+- **Privacy switch (BR-12.6).** `setProfilePrivacy(false)` accepts every pending request in the same transaction: the follows are
+  created (dated at the switch), the requests deleted, both counters corrected, and each requester gets `FollowRequestAccepted`
+  (and the account gets no `NEW_FOLLOWER`). `setProfilePrivacy(true)` keeps every follower.
+- **Events (for P4-04).** `com.gezgin.social.FollowCreated` (public account followed: `NEW_FOLLOWER` for the followee),
+  `FollowRequestCreated` (`FOLLOW_REQUEST` for the target) and `FollowRequestAccepted` (`FOLLOW_REQUEST_ACCEPTED` for the requester,
+  published for an explicit accept and for each auto-accepted request). They are published inside the transaction with
+  `ApplicationEventPublisher`, synchronous `@EventListener` like the check-in events, and only when a row really changed (never for a
+  repeat call). Listeners must not let a delivery problem escape, because an exception rolls the follow back.
+- **Media.** A downloaded avatar or cover follows basic-profile rules: served when the owner exists for the viewer; the avatar (not the
+  cover) is also served to the user who blocked the owner, because the blocked list shows it; never to the owner's blocked user. A check-in photo is served when the
+  policy shows the owner's content, and the owner always passes as `SELF`.
+- **Not in this task.** The BR-12.9 effects on likes, comments and notifications (hidden between a blocked pair, no new like or comment
+  on each other) belong to P4-03 and P4-04, which must read blocks through `VisibilityPolicy` (`ofAll`, `foundSql`,
+  `contentVisibleSql`). The suspension action and the revocation of the suspended user's sessions (BR-12.10) are P6-01.
+- **Locks.** Stats rows are always locked through `SocialRepository.lockStats` (database ordering of the uuid) before they are changed,
+  also for the two rows of one follow; the account eraser locks its own stats row too. A privacy switch to public takes the exclusive
+  graph lock only when requests are pending; otherwise it locks the owner's account row alone.

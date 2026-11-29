@@ -71,16 +71,16 @@ class ProfileController {
         return user.visibility().contentHidden();
     }
 
-    /** {@code User.followsViewer}: false until the follow lookups of the social module exist (P4-02). */
+    /** {@code User.followsViewer}: the policy's reverse edge, read together with the rest of the decision. */
     @SchemaMapping(typeName = "User", field = "followsViewer")
     boolean followsViewer(UserView user) {
-        return false;
+        return user.visibility().followsViewer();
     }
 
-    /** {@code User.hasRequestedViewer}: false until the request lookups of the social module exist (P4-02). */
+    /** {@code User.hasRequestedViewer}: the policy's reverse request, read together with the rest of the decision. */
     @SchemaMapping(typeName = "User", field = "hasRequestedViewer")
     boolean hasRequestedViewer(UserView user) {
-        return false;
+        return user.visibility().hasRequestedViewer();
     }
 
     @SchemaMapping(typeName = "User", field = "socialLinks")

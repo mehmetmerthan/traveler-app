@@ -93,4 +93,39 @@ class VisibilityPolicyTest {
     void theVisibilityCarriesTheTargetId_BR12_8() {
         assertThat(decide(VIEWER, PUBLIC, Edge.NONE, false).targetId()).isEqualTo(TARGET);
     }
+
+    @Test
+    void theReverseEdgeIsCarriedForEveryRelationshipExceptSelf_BR12_1() {
+        VisibilityPolicy.Reverse follows = new VisibilityPolicy.Reverse(true, false);
+        VisibilityPolicy.Reverse requested = new VisibilityPolicy.Reverse(false, true);
+
+        for (Edge edge : Edge.values()) {
+            Visibility followed = VisibilityPolicy.decide(VIEWER, TARGET, PUBLIC, edge, follows, false).orElseThrow();
+            Visibility asked = VisibilityPolicy.decide(VIEWER, TARGET, PRIVATE, edge, requested, false).orElseThrow();
+            assertThat(followed.followsViewer()).as("%s", edge).isTrue();
+            assertThat(followed.hasRequestedViewer()).isFalse();
+            assertThat(asked.hasRequestedViewer()).as("%s", edge).isTrue();
+            assertThat(asked.followsViewer()).isFalse();
+        }
+        Visibility self = VisibilityPolicy.decide(TARGET, TARGET, PRIVATE, Edge.NONE, follows, false).orElseThrow();
+        assertThat(self.followsViewer()).isFalse();
+        assertThat(self.hasRequestedViewer()).isFalse();
+    }
+
+    @Test
+    void thePrivacyFlagIsPartOfEveryDecision_BR12_2() {
+        assertThat(decide(VIEWER, PRIVATE, Edge.FOLLOWING, false).targetPrivate()).isTrue();
+        assertThat(decide(VIEWER, PUBLIC, Edge.NONE, false).targetPrivate()).isFalse();
+        assertThat(decide(TARGET, PRIVATE, Edge.NONE, false).targetPrivate()).isTrue();
+    }
+
+    @Test
+    void theBlockStateTellsWhoBlockedWhom() {
+        assertThat(VisibilityPolicy.BlockState.BLOCKED_BY_VIEWER.blockedByViewer()).isTrue();
+        assertThat(VisibilityPolicy.BlockState.BLOCKED_BY_VIEWER.blocksViewer()).isFalse();
+        assertThat(VisibilityPolicy.BlockState.BLOCKS_VIEWER.blocksViewer()).isTrue();
+        assertThat(VisibilityPolicy.BlockState.BOTH.blocksViewer()).isTrue();
+        assertThat(VisibilityPolicy.BlockState.BOTH.blockedByViewer()).isTrue();
+        assertThat(VisibilityPolicy.BlockState.NONE.blocksViewer()).isFalse();
+    }
 }
