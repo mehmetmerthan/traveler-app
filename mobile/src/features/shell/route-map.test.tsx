@@ -219,11 +219,11 @@ describe('challenges panels', () => {
   it('switches between Active, Completed and Past', async () => {
     useSessionStore.setState({ status: 'signedIn', userId: devUserId });
     await renderRouter(appRoot, { initialUrl: '/challenges' });
-    expect(await screen.findByText('No active challenges')).toBeTruthy();
+    expect(await screen.findByTestId('challenges-list-active')).toBeTruthy();
     await fireEvent.press(screen.getByRole('tab', { name: 'Completed' }));
-    expect(await screen.findByText('Nothing completed yet')).toBeTruthy();
+    expect(await screen.findByTestId('challenges-list-completed')).toBeTruthy();
     await fireEvent.press(screen.getByRole('tab', { name: 'Past' }));
-    expect(await screen.findByText('No past challenges')).toBeTruthy();
+    expect(await screen.findByTestId('challenges-list-past')).toBeTruthy();
   });
 });
 

@@ -16,9 +16,6 @@ export const placeholderIds = [
   'badges',
   'badge',
   'challenges',
-  'challengesActive',
-  'challengesCompleted',
-  'challengesPast',
   'leaderboardFilters',
   'notifications',
 ] as const;

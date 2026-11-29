@@ -424,3 +424,12 @@
 - Decisions: D-078 (refines D-067 point 6) · Human to-do: none
 - Device QA: 5 items added to HANDOFF §4 (grid at small widths and large fonts, medal and plate sizes, the province grid, refresh after a new badge, copy and screen readers).
 - Follow-ups: STATE row P6-03 (viewer state for obtainable badges as an optional contract addition; five files Prettier would reformat).
+
+## 2026-11-29 19:10 — P5-10 — DONE
+- Owner: mobile-dev · Fix rounds: 0 · Review: none
+- Summary: The Challenges screen (`/challenges`) with Active, Completed and Past tabs as paged lists, challenge cards (rule glyph, title, description, month, `current / target unit` with a clamped progress bar, one state line, reward points and badge art), a countdown only from the server's `remainingSeconds`, designed empty states per tab, loading, error, offline, pull to refresh and refetch on focus and reconnect; celebrations for completions that arrive outside the check-in flow, once each, through a per-user device record shared with the check-in result screen. Placeholder copy removed.
+- Key paths: `mobile/src/features/challenges/`, `mobile/src/features/checkin/use-result-celebration.tsx`, `mobile/app/(app)/_layout.tsx`, `mobile/src/lib/apollo.ts`, DESIGN_SYSTEM §9.6, §10.1, §10.13
+- Verification (Coordinator runs): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (111 suites, 1536 tests), then the full gate once with P5-03 → `VERIFY-ALL: PASS`. The worker saw six router-test timeouts (`social-navigation`, `check-in-flow`) under machine load in one run, passing on rerun — noted for P6-03 (fix at the cause, never by raising timeouts). Committed separately from P5-03 with a path-limited add.
+- Decisions: D-079 · Human to-do: none
+- Device QA: 4 items added to HANDOFF §4 (celebration on open, notification taps in every app state, countdown and accessibility, refresh and offline).
+- Follow-ups: STATE row P6-03 (router-test speed under load).

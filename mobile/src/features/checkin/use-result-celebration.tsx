@@ -1,39 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 
+import { useSessionStore } from '@/features/auth/session-store';
+import { celebratedChallenges } from '@/features/challenges/celebrated-challenges';
+import { ChallengeEmblem } from '@/features/challenges/challenge-emblem';
 import { useFormat } from '@/lib/format/use-format';
-import {
-  BadgeArt,
-  Icon,
-  useCelebration,
-  useReduceMotionState,
-  useTheme,
-  type CelebrationOptions,
-} from '@/ui';
+import { BadgeArt, useCelebration, useReduceMotionState, type CelebrationOptions } from '@/ui';
 
 import type { CheckInResultData } from './compose-store';
 import { useComposeStore } from './compose-store';
 import { celebrationLeadMs } from './result-settings';
-
-/** The round emblem of a completed challenge (a challenge has no artwork of its own). */
-function ChallengeEmblem() {
-  const { colors, sizes, radii } = useTheme();
-  return (
-    <View
-      style={{
-        width: sizes.avatarXl,
-        height: sizes.avatarXl,
-        borderRadius: radii.pill,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: colors.accentSoft,
-      }}
-    >
-      <Icon name="trophy-outline" size="xl" color="onAccentSoft" />
-    </View>
-  );
-}
 
 /** Whether this result plays a celebration: only a fresh, scoring check-in with something won. */
 export function hasCelebration(result: CheckInResultData): boolean {
@@ -59,6 +35,12 @@ export function useResultCelebration(result: CheckInResultData): boolean {
   const celebratedId = useComposeStore((state) => state.celebratedId);
   const markCelebrated = useComposeStore((state) => state.markCelebrated);
   const checkInId = result.checkIn.id;
+  const userId = useSessionStore((state) => state.userId);
+  // The device remembers which completions the viewer has seen, so Challenges never celebrates them again (D-079).
+  const completedIds = result.completedChallenges.map((challenge) => challenge.id);
+  const rememberCompleted = () => {
+    if (userId) void celebratedChallenges.markSeen(userId, completedIds);
+  };
   // Decided once, when the screen shows the result: marking it celebrated must not end the sequence.
   const [planned] = useState(() => hasCelebration(result) && celebratedId !== checkInId);
   const [celebrating, setCelebrating] = useState(planned);
@@ -101,12 +83,20 @@ export function useResultCelebration(result: CheckInResultData): boolean {
     return [...badges, ...challenges];
   }, [result.newBadges, result.completedChallenges, t, format]);
 
+  // A replay, an ineligible result or one already celebrated shows its rewards quietly: that counts as seen.
+  useEffect(() => {
+    if (!planned) rememberCompleted();
+    // Once per result, like the celebration itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planned, checkInId]);
+
   useEffect(() => {
     if (!planned || reduceMotion === null) return;
     // Under reduce motion nothing counts up, so the first celebration follows almost at once.
     const timer = setTimeout(
       () => {
         markCelebrated(checkInId);
+        rememberCompleted();
         items.forEach((item, index) =>
           celebration.show({
             ...item,

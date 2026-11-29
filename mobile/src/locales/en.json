@@ -195,18 +195,6 @@
       "title": "Challenges",
       "body": "Challenges you can join will appear here."
     },
-    "challengesActive": {
-      "title": "No active challenges",
-      "body": "Challenges you have joined will appear here."
-    },
-    "challengesCompleted": {
-      "title": "Nothing completed yet",
-      "body": "Challenges you finish will appear here."
-    },
-    "challengesPast": {
-      "title": "No past challenges",
-      "body": "Challenges that have ended will appear here."
-    },
     "leaderboardFilters": {
       "title": "Leaderboard filters",
       "body": "Choosing the period and who to compare with will be here."
@@ -745,7 +733,77 @@
   "challenges": {
     "active": "Active",
     "completed": "Completed",
-    "past": "Past"
+    "past": "Past",
+    "loading": "Loading challenges",
+    "more": "Show more challenges",
+    "moreErrorTitle": "Could not load more challenges",
+    "remaining": "{{time}} left",
+    "endingNow": "Ending now",
+    "completedTag": "Completed",
+    "completedOn": "Completed on {{date}}",
+    "endedOn": "Ended on {{date}} without being completed",
+    "rewardBadge": "Reward badge",
+    "rewardPoints": "+{{points}} points",
+    "empty": {
+      "active": {
+        "title": "No active challenges",
+        "body": "A new set of challenges starts every month. Check back then."
+      },
+      "completed": {
+        "title": "Nothing completed yet",
+        "body": "Finish a challenge and it is kept here with its reward."
+      },
+      "past": {
+        "title": "No past challenges",
+        "body": "Challenges that ended before you finished them will show up here."
+      }
+    },
+    "time": {
+      "days": {
+        "one": "{{count}} day",
+        "other": "{{count}} days"
+      },
+      "hours": {
+        "one": "{{count}} hour",
+        "other": "{{count}} hours"
+      },
+      "minutes": {
+        "one": "{{count}} minute",
+        "other": "{{count}} minutes"
+      },
+      "seconds": {
+        "one": "{{count}} second",
+        "other": "{{count}} seconds"
+      }
+    },
+    "units": {
+      "CHECKINS": {
+        "one": "{{count}} check-in",
+        "other": "{{count}} check-ins"
+      },
+      "DAYS": {
+        "one": "{{count}} day",
+        "other": "{{count}} days"
+      },
+      "BADGES": {
+        "one": "{{count}} badge",
+        "other": "{{count}} badges"
+      },
+      "PLACES": {
+        "one": "{{count}} place",
+        "other": "{{count}} places"
+      },
+      "CITIES": {
+        "one": "{{count}} city",
+        "other": "{{count}} cities"
+      }
+    },
+    "celebration": {
+      "title": "Challenge completed",
+      "step": "{{current}} of {{total}}",
+      "skipAll": "Skip all",
+      "next": "Next"
+    }
   },
   "errors": {
     "UNAUTHENTICATED": "Your session has ended. Please sign in again.",

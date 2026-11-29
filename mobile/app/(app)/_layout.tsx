@@ -1,10 +1,12 @@
 import { Stack } from 'expo-router';
 
+import { useSeedChallengeCelebrations } from '@/features/challenges/use-challenge-celebrations';
 import { useStackScreenOptions } from '@/features/shell/stack-options';
 
 /** Signed-in area: tabs at the root, every pushed screen above them with a native header. */
 export default function AppLayout() {
   const options = useStackScreenOptions();
+  useSeedChallengeCelebrations();
   return (
     <Stack screenOptions={options}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

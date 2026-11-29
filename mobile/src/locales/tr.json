@@ -195,18 +195,6 @@
       "title": "Meydan okumalar",
       "body": "Katılabileceğin meydan okumalar burada görünecek."
     },
-    "challengesActive": {
-      "title": "Aktif meydan okuma yok",
-      "body": "Katıldığın meydan okumalar burada görünecek."
-    },
-    "challengesCompleted": {
-      "title": "Henüz tamamlanan yok",
-      "body": "Tamamladığın meydan okumalar burada görünecek."
-    },
-    "challengesPast": {
-      "title": "Geçmiş meydan okuma yok",
-      "body": "Sona ermiş meydan okumalar burada görünecek."
-    },
     "leaderboardFilters": {
       "title": "Liderlik filtreleri",
       "body": "Dönemi ve kimlerle kıyaslanacağını seçme burada olacak."
@@ -745,7 +733,77 @@
   "challenges": {
     "active": "Aktif",
     "completed": "Tamamlanan",
-    "past": "Geçmiş"
+    "past": "Geçmiş",
+    "loading": "Meydan okumalar yükleniyor",
+    "more": "Daha fazla meydan okuma göster",
+    "moreErrorTitle": "Daha fazla meydan okuma yüklenemedi",
+    "remaining": "{{time}} kaldı",
+    "endingNow": "Şimdi bitiyor",
+    "completedTag": "Tamamlandı",
+    "completedOn": "{{date}} tarihinde tamamlandı",
+    "endedOn": "{{date}} tarihinde tamamlanmadan bitti",
+    "rewardBadge": "Ödül rozeti",
+    "rewardPoints": "+{{points}} puan",
+    "empty": {
+      "active": {
+        "title": "Aktif meydan okuma yok",
+        "body": "Her ay yeni meydan okumalar başlar. O zaman tekrar bak."
+      },
+      "completed": {
+        "title": "Henüz tamamlanan yok",
+        "body": "Bir meydan okumayı bitirdiğinde ödülüyle birlikte burada saklanır."
+      },
+      "past": {
+        "title": "Geçmiş meydan okuma yok",
+        "body": "Tamamlayamadan süresi dolan meydan okumalar burada görünür."
+      }
+    },
+    "time": {
+      "days": {
+        "one": "{{count}} gün",
+        "other": "{{count}} gün"
+      },
+      "hours": {
+        "one": "{{count}} saat",
+        "other": "{{count}} saat"
+      },
+      "minutes": {
+        "one": "{{count}} dakika",
+        "other": "{{count}} dakika"
+      },
+      "seconds": {
+        "one": "{{count}} saniye",
+        "other": "{{count}} saniye"
+      }
+    },
+    "units": {
+      "CHECKINS": {
+        "one": "{{count}} check-in",
+        "other": "{{count}} check-in"
+      },
+      "DAYS": {
+        "one": "{{count}} gün",
+        "other": "{{count}} gün"
+      },
+      "BADGES": {
+        "one": "{{count}} rozet",
+        "other": "{{count}} rozet"
+      },
+      "PLACES": {
+        "one": "{{count}} mekan",
+        "other": "{{count}} mekan"
+      },
+      "CITIES": {
+        "one": "{{count}} şehir",
+        "other": "{{count}} şehir"
+      }
+    },
+    "celebration": {
+      "title": "Meydan okuma tamamlandı",
+      "step": "{{current}} / {{total}}",
+      "skipAll": "Hepsini geç",
+      "next": "Sonraki"
+    }
   },
   "errors": {
     "UNAUTHENTICATED": "Oturumun sona erdi. Lütfen yeniden giriş yap.",

@@ -1,7 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { AccessibilityInfo } from 'react-native';
 
+import { useSessionStore } from '@/features/auth/session-store';
 import { routes } from '@/lib/routes';
 import { celebration } from '@/ui/theme/motion';
 
@@ -432,5 +434,36 @@ describe('result screen', () => {
     expect(screen.getByText('This result is no longer available')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'View check-in' }));
     expect(router.push).toHaveBeenCalledWith(routes.checkIn('checkin-1'));
+  });
+});
+
+describe('the device record of seen completions (D-079)', () => {
+  const recordKey = 'gezgin.celebratedChallenges.user-1';
+  const seed = () =>
+    AsyncStorage.setItem(
+      recordKey,
+      JSON.stringify({ baseline: '2026-11-01T00:00:00.000Z', ids: [] }),
+    );
+  const remembered = async () => JSON.parse((await AsyncStorage.getItem(recordKey))!).ids;
+
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    useSessionStore.setState({ status: 'signedIn', userId: 'user-1' });
+    await seed();
+  });
+  afterEach(() => useSessionStore.setState({ status: 'loading', userId: null }));
+
+  it('remembers a celebrated completion, so Challenges never celebrates it again', async () => {
+    jest.useFakeTimers();
+    await show({ completedChallenges: [challenge('done', 3, 'COMPLETED')] });
+    await startCelebrations();
+    expect(screen.getByTestId('celebration')).toBeTruthy();
+    expect(await remembered()).toEqual(['done']);
+  });
+
+  it('remembers the completions of a replay, which shows them quietly', async () => {
+    await show({ isReplay: true, completedChallenges: [challenge('done', 3, 'COMPLETED')] });
+    await act(async () => undefined);
+    expect(await remembered()).toEqual(['done']);
   });
 });

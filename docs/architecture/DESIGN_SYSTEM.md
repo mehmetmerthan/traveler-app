@@ -820,8 +820,8 @@ Inventory for later tasks; each is composed from the components above.
 - **Built (P4-09):** `NotificationRow`, `NotificationRowsSkeleton`, `NotificationBell` and `PushOptIn`; their specs are in section 10.10.
 - **Built (P5-07):** `BadgeArt` (`src/ui/components/badge-art/`): any badge drawn as vector art from its artwork key, group, tier, state (`earned`, `locked`, `inProgress` with a 0 to 1 progress) and size (`sm`, `md`, `lg`, `xl`); props `name`, `monthLabel`, `decorative`; also exports `describeBadgeArt` and `resolveBadgeArt` (what is drawn, without drawing it) and `hometownArtworkKey`. Full specification in section 11. Uses `react-native-svg`.
 - **Built (P5-08):** `Points`, `NotEligible` and `Rewards` (`src/features/checkin/result-parts.tsx`), `useResultCelebration` (queues the badge and challenge celebrations) and `useCountUp` (`src/features/checkin/`); specs in sections 10.3 and 10.3a. `Celebration` gained `detail`, `step`, `skipAllLabel`, `dismissAll()` and scrim-tap skipping (section 7.4).
-- **Domain (later):** BadgeTile (earned/locked/progress, P5-09),
-  ChallengeCard, LeaderboardRow, PointsBreakdown. (`Celebration` and `PermissionPrompt` exist since P1-04, section 9.5.)
+- **Built (P5-10):** `ChallengeCard`, `RemainingTime` and `ChallengeCardsSkeleton` (`src/features/challenges/challenge-card.tsx`), `ChallengeEmblem` and the device record of celebrated completions; specs in section 10.13.
+- **Domain (later):** LeaderboardRow, PointsBreakdown. (`Celebration` and `PermissionPrompt` exist since P1-04, section 9.5.)
 
 ### 9.6a Application infrastructure (P1-04)
 
@@ -954,7 +954,7 @@ close button dismisses the whole modal):
 |---|---|---|
 | Badge collection | `/badges` | `badges.tsx` |
 | Badge detail | `/badge/[badgeId]` | `badge/[badgeId].tsx` |
-| Challenges (Active, Completed, Past in-screen tabs) | `/challenges` | `challenges.tsx` |
+| Challenges (Active, Completed, Past in-screen tabs) | `/challenges` | `challenges.tsx` (built in P5-10, section 10.13) |
 | Leaderboard filters (modal) | `/leaderboard-filters` | `leaderboard-filters.tsx` |
 | Notification center | `/notifications` | `notifications.tsx` |
 
@@ -1342,6 +1342,22 @@ locked). Every badge is drawn by `BadgeArt`. Numbers use `useFormat` (Turkish do
 | Profile Overview (`profile/profile-overview.tsx`, own and other) | A card per section in this order, built from `OverviewSection` (title, optional ghost action) and `SectionEmpty`: **Badges** (the earned badges as up to four `BadgeTile`s; action "Open" opens `/badges` or `/badges?userId=`; empty line, private line, error `Notice` with retry, skeleton row), **Badge progress** ("12 of 50 badges earned" and an accent `ProgressBar`; omitted while loading fails), **Hometown** (the plate `BadgeArt` `md` and "Hometown: Ankara"; on the own profile always, with Change or Choose, on another profile only when set and read-only), **Visit map** (section 10.6), **Statistics** (four `StatTile`s from `userStatistics`; "Open" opens the statistics screen; private line when null; error `Notice`), **Special achievements** (the monthly winner badges, four to a row, each opening its detail with the month; the own profile shows an empty line when there are none, another profile leaves the section out). Owner-only parts stay on the own profile: Change or Choose hometown and the follower, following and requests entries (D-067). |
 | Profile header hometown | Next to the accent hometown `Tag` a `BadgeArt` `sm` plate of the province (`Province.artworkKey`), on the own and on other profiles. The hometown is an attribute (BR-8): no points, no earned state. |
 | Place screen | Obtainable badges keep `BadgeArt` `sm` in the earned look (D-075): the place query has no viewer state. |
+
+### 10.13 Challenges (P5-10)
+
+Everything on a card is the server's answer; the app holds no rule, no window and no amount. Progress
+is read as `current` of `target` in the server's `unit`, the time left as `remainingSeconds`, the reward
+as `rewardPoints` and `rewardBadge`. A rule type or unit the app does not know shows a neutral flag glyph
+and the bare numbers.
+
+| Screen or part | Contents and behavior |
+|---|---|
+| Challenges (`/challenges`; `challenges/challenges-screen.tsx`) | Native header title, then `Tabs` **Active**, **Completed**, **Past** (opens on Active) over one `FlatList` per tab, each a cursor-paged `challenges(section)` list in the server's order. Pull to refresh (`ThemedRefreshControl`), refetch when the screen is focused again and when the connection returns, `LoadMoreFooter` ("Show more challenges", and a retry notice that keeps the loaded cards). The completed section is also read on every tab so a new completion is noticed wherever the viewer is. |
+| States | **Loading:** `ChallengeCardsSkeleton` (three card-shaped placeholders, labelled "Loading challenges"). **Error or offline:** `ApiErrorState` with a safe retry. **Empty (designed per section):** Active "No active challenges" (a flag; a new set starts every month), Completed "Nothing completed yet" (a trophy), Past "No past challenges" (a history glyph). |
+| `ChallengeCard` (`challenges/challenge-card.tsx`) | A `Card` (`lg` padding, `md` gaps). Header: a round rule glyph (`primarySoft`; a check on `successSoft` when completed; `sunken` when past), the title (`title3`, header role), the month of a monthly instance in `caption` and the server's description in `body`. Progress row: `numeralSmall` "1 / 3 check-ins" (the number never passes the target) beside a success `Tag` "Completed" with a glyph on completed cards, then a `ProgressBar` (`primary` active, `success` completed, `accent` past; clamped to its end). One state line: the time left (active), "Completed on {date}" (completed) or "Ended on {date} without being completed" (past). Reward row: the reward badge (`BadgeArt` `sm`, decorative, with "Reward badge" and its name; earned look on completed cards, locked look otherwise) and an accent `Tag` "+120 points". No card is pressable because none has a destination. Completed and ended read without color through the tag, the glyph and the sentence. |
+| `RemainingTime` | A timer glyph and "3 days 5 hours left": days and hours, hours and minutes under a day, minutes and seconds under an hour, seconds under a minute, "Ending now" at 0. It counts down once per second from the server's `remainingSeconds` (`useCountdown`) and starts again from each new answer; the device clock and the end date are never read. Under an hour it is set in `label` weight and `textPrimary`. Units are localized plural strings (`challenges.time.*`). |
+| Celebration outside the check-in flow | Opening Challenges plays the extended `Celebration` (D-077) for each completion the device has not shown yet: trophy emblem (`ChallengeEmblem`), "Challenge completed", the title, the description, "+points"; several in a row show "1 of n", "Next" and "Skip all". Reduce motion follows the component. The device keeps, per user, a baseline time and the completed ids already shown (`celebrated-challenges.ts`); the check-in result records the completions it shows (celebrated or replayed). A completion plays only when it is newer than the baseline and not recorded, and it is recorded before it plays. |
+| Entry points | The Home header and the Profile Overview entry (`ChallengesEntry`, `challenges-entry`) open `/challenges`; a `CHALLENGE_COMPLETED` notification opens it too (section 10.10). No counts are shown on the entries: no server field gives one cheaply. |
 
 ## 11. Badge artwork system
 

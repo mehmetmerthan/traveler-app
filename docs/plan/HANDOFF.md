@@ -230,6 +230,12 @@ the list above.)*
 - [ ] A badge earned through a check-in appears when returning to the Overview or the collection (refetch on focus, pull to refresh).
 - [ ] Turkish and English copy, Turkish number formatting ("12.800") and month labels ("Kas 2026"); screen-reader flow on tiles, the detail hero and the province grid.
 
+**P5-10 — Challenges** (needs the backend from P5-04)
+- [ ] The celebration when opening Challenges after a completion arrived another way: timing, haptics, confetti, a queue of several, Skip all, reduce motion.
+- [ ] Tapping a `CHALLENGE_COMPLETED` notification with the app closed, in the background and in the foreground.
+- [ ] The per-second countdown with a screen reader (not noisy); progress bar and "Completed" tag contrast; title and reward rows wrapping at the largest font scale; reward badge art at `sm` in locked and earned looks.
+- [ ] Pull to refresh and pagination on each tab; the offline banner and retry on a real connection loss; dates near midnight in another time zone; Turkish plural strings read aloud.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real
