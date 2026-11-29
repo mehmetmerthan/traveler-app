@@ -195,6 +195,16 @@ The journey has one module per phase. Phase 2 covers sign-up, sessions, profile 
 seeded Sultanahmet landmark, a check-in with a photo (the device position is never returned), idempotent replay, the
 `TOO_FAR_FROM_PLACE` and `LOCATION_INACCURATE` errors, the same-place cooldown (saved without scoring), visit counts,
 visited places and regions, a caption edit, the authenticated photo download, and deletion (photo and replay gone).
+Phase 4 (`phase4-social.mjs`) registers and verifies three more users through Mailpit (A public, B the follower with
+Turkish letters in the name, C who turns private) and creates its own check-ins at the landmark. Its steps: follow a
+public account (`FOLLOWING`, counts, `NEW_FOLLOWER`); request on a private account (`REQUESTED`, the incoming request
+list and count, `FOLLOW_REQUEST` for C only); the privacy probe before the acceptance (`userCheckIns` empty,
+`isContentHidden` true, `checkIn` `NOT_FOUND`, the photo URL answers 404, no feed entry, like refused) and the same reads
+succeeding after `acceptFollowRequest` (`FOLLOW_REQUEST_ACCEPTED`); the home feeds of B, A and C; like and comment
+(`CHECKIN_LIKED`, `CHECKIN_COMMENTED`, no notification for the author's own comment); the notification list newest first,
+the unread count and `markAllNotificationsRead`; `searchUsers` by folded and upper-case Turkish names and `searchCities`;
+`reportContent` twice (`alreadyReported`); `blockUser` (B sees `NOT_FOUND`, `blockedUsers`, `unblockUser` answering like
+an unknown id) and `unblockUser`.
 To extend it for a new phase, add `scripts/smoke/phaseN-<topic>.mjs` exporting `steps` (`{ name, run(ctx) }`,
 helpers in `lib.mjs`) and register it in `scripts/smoke/run.mjs`; keep earlier phases' steps passing.
 

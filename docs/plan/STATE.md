@@ -9,11 +9,11 @@
 
 ## Now
 
-- **Current phase:** P4 — Social
-- **Next task:** P4-GATE
+- **Current phase:** P5 — Gamification
+- **Next task:** P5-01
 - **In flight:** none
-- **Notes:** All Phase 4 implementation tasks are done (P4-01 to P4-10). Next: P4-GATE with the two-user social smoke journey (delegated to backend-dev).
-- **Last updated:** 2026-11-29 17:06 by the Coordinator
+- **Notes:** Phase 4 closed (P4-GATE: VERIFY-ALL and API-SMOKE pass). P5-01 is a contract task and runs alone.
+- **Last updated:** 2026-11-29 17:17 by the Coordinator
 
 ## Tasks
 
@@ -79,7 +79,7 @@
 | P4-08 | Mobile: explore and search | mobile-dev | DONE | 2026-11-29 16:03 | Explore without a forced prompt, unified search with recent searches, city page; 1210 mobile tests; D-068 |
 | P4-09 | Mobile: notification center and push registration | mobile-dev | DONE | 2026-11-29 16:33 | Notification center for all eight types, bell count, push behind a port with opt-in card, sign-out unregister, tap handling; 1293 mobile tests; D-070 |
 | P4-10 | Mobile: blocking, reporting and privacy controls | mobile-dev | DONE | 2026-11-29 16:53 | Block modal with generic cache cleanup, blocked users with unblock, one report modal for four targets, privacy copy; fixed the check-in report enum; 1340 mobile tests; D-072 |
-| P4-GATE | Phase 4 gate | coordinator | TODO | — | |
+| P4-GATE | Phase 4 gate | coordinator | DONE | 2026-11-29 17:17 | VERIFY-ALL: PASS; API-SMOKE: PASS (37 steps, Phase 4 social journey by backend-dev) |
 
 ### Phase 5 — Gamification
 

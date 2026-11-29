@@ -2,7 +2,7 @@
 // To extend: add scripts/smoke/phaseN-<topic>.mjs exporting `steps` and list it in PHASES.
 import { StepFailure } from './lib.mjs';
 
-const PHASES = ['./phase2-identity-profile.mjs', './phase3-places-checkins.mjs'];
+const PHASES = ['./phase2-identity-profile.mjs', './phase3-places-checkins.mjs', './phase4-social.mjs'];
 
 const ctx = {};
 let failed = false;

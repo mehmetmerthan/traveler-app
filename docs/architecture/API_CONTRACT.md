@@ -290,7 +290,7 @@ tokens), `moderation.graphqls` (reports); additive fields `User.followsViewer` a
 authenticated and all mutation inputs are `input` objects named `<Operation>Input` (the one exception is
 `markAllNotificationsRead`, which has nothing to choose). Every list is a connection per §4 (`first` 1 to 50, default 20,
 `after`; an out-of-range `first` or a bad cursor is `VALIDATION_FAILED` with field `first` or `after`). An id that is not a
-UUID is `VALIDATION_FAILED` (rule `Format`). Until implemented, every operation of this section answers `NOT_IMPLEMENTED`.
+UUID is `VALIDATION_FAILED` (rule `Format`). Every operation of this section is implemented (P4-02 to P4-05); none answers `NOT_IMPLEMENTED` any more.
 
 *Follow, requests, blocking (P4-02, implemented).*
 
@@ -751,7 +751,7 @@ No schema or error-code change. How the four place operations behave where the c
   area, else OTHER. `badge` is null until Phase 5.
 - **Stubs and current app.** Every new operation is mapped and answers `NOT_IMPLEMENTED` until its task. The new `CheckIn` fields are
   real so that no current query breaks: the counts read the existing columns (not maintained before P4-03) and `viewerHasLiked`,
-  `User.followsViewer` and `User.hasRequestedViewer` are false until P4-02 and P4-03.
+  `User.followsViewer` and `User.hasRequestedViewer` are false until P4-02 and P4-03. This described the state after P4-01; all these operations were implemented by P4-05.
 - **No error code was added.** Section 5 has every code used here. No migration was made; the tables of DATA_MODEL sections 4, 5
   and 7 exist as design only (P4-02 to P4-05 create them); where the push token is stored (DATA_MODEL section 3 sketches
   `user_session.push_token`, which would be per session, not per device) is for P4-04 to decide within the behavior above.

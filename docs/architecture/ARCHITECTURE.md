@@ -348,6 +348,29 @@ CLAUDE.md     Entry point for every agent
   `CheckInFields` fragment for every list; in-house grid clustering for the visit map; the map
   never requests the device location (guard test).
 
+**Conventions settled in Phase 4 (social)**
+
+- Contract (D-064): follow operations return `FollowPayload { user, viewer }`; a blocked user is
+  `NOT_FOUND` everywhere except the viewer's own blocked list; one flat `Notification` type for all
+  eight BR-15.1 types with a `target` enum; counts may exceed the visible lists.
+- Privacy core (D-066): `VisibilityPolicy` is the single decision point in Java and as SQL predicates
+  (`foundSql`, `contentVisibleSql`) that are tested to agree; every user-content read uses it; the
+  BR-12.7 matrix is one parameterized suite and a schema-driven test fails on any unclassified field
+  or path. One lock order for every path: deletion lock (`AccountDataEraser.prepare`), social graph
+  lock, account rows, stats rows (SQL order), check-in rows, media.
+- Feed, likes, comments (D-069): keyset feed filtered in SQL; likes and comments of deleted
+  check-ins stay inert; blocks hide rather than delete; one GraphQL instrumentation rejects control
+  characters in every text argument.
+- Notifications and push (D-071): created from in-transaction events inside savepoints (never
+  failing the business operation), hidden at read time by one predicate, push after commit through
+  the `PushSender` port (logging by default, Expo adapter by configuration), tokens per device
+  removed with their sessions.
+- Search and reports (D-073): Turkish folding in SQL (`gezgin_fold`), popularity as a
+  viewer-independent 30-day aggregate, reports de-duplicated per reporter and target.
+- Mobile (D-065, D-067, D-068, D-070, D-072): relationships and visibility only from server fields;
+  race-safe optimistic likes; feed refresh merges; Explore never forces a location prompt; push
+  permission only from the notification center's invitation; a generic cache cleanup after a block.
+
 **Compatibility checked**
 
 - Expo SDK 58 (`expo` 58.1.0) ↔ React Native 0.88.1 ↔ React 19.3.0 ↔ Node.js 24.14.0: the
