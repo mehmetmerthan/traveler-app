@@ -12,7 +12,7 @@
     "i18n:check": "node scripts/i18n-check.mjs",
     "doctor": "npx --yes expo-doctor@1.21.9",
     "bundle:check": "expo export --platform android --platform ios --output-dir dist",
-    "verify": "npm run typecheck && npm run lint && npm run test && npm run codegen:check && npm run i18n:check && npm run doctor && npm run bundle:check",
+    "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run codegen:check && npm run i18n:check && npm run doctor && npm run bundle:check",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

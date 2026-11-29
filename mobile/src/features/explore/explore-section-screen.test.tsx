@@ -126,3 +126,16 @@ describe('explore: see all nearby', () => {
     expect(location.getPosition).not.toHaveBeenCalled();
   });
 });
+
+describe('explore: see all: offline', () => {
+  it('says the device is offline, with a retry, when nothing is loaded', async () => {
+    const view = await renderCheckIn(<ExploreSectionScreen />, {
+      mocks: [] as never,
+      offline: true,
+      location: createFakeLocation({ permission: 'denied' }),
+    });
+    await view.release();
+    expect(await screen.findByText('You are offline')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+});

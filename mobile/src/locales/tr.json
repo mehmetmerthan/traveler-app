@@ -52,7 +52,7 @@
     "hometown": "Memleket rozeti: {{province}}",
     "hometownUnknown": "Memleket rozeti",
     "group": {
-      "LANDMARK": "Mekân rozeti",
+      "LANDMARK": "Simge yapı rozeti",
       "CITY": "Şehir rozeti",
       "ACHIEVEMENT": "Başarı rozeti",
       "MONTHLY": "Aylık kazanan rozeti"
@@ -71,7 +71,7 @@
     "notificationsUnread": "Bildirimler, {{count}} okunmamış",
     "challenges": "Meydan okumalar",
     "challengesHint": "Meydan okumalara katıl, ödüller kazan",
-    "searchPlaceholder": "Mekan, şehir ve kişi ara",
+    "searchPlaceholder": "Yer, şehir ve kişi ara",
     "filters": "Filtreler",
     "settings": "Ayarlar",
     "tabOverview": "Genel bakış",
@@ -88,8 +88,13 @@
     "report": "Bildir",
     "block": "Engelle",
     "cancel": "Vazgeç",
-    "discoverPlaces": "Mekanları keşfet",
-    "signOut": "Çıkış yap"
+    "discoverPlaces": "Yerleri keşfet",
+    "signOut": "Çıkış yap",
+    "notFound": {
+      "title": "Bu sayfa bulunamadı",
+      "body": "Bağlantı eski ya da yanlış yazılmış olabilir. Başa dön.",
+      "action": "Başa dön"
+    }
   },
   "notifications": {
     "channelName": "Gezgin bildirimleri",
@@ -142,7 +147,7 @@
       },
       "earn": {
         "title": "Puan ve rozet kazan",
-        "body": "Görevleri tamamla, liderlik tablosunda yüksel."
+        "body": "Meydan okumaları tamamla, liderlik tablosunda yüksel."
       }
     }
   },
@@ -153,51 +158,26 @@
     "toVerify": "E-postanı doğrula"
   },
   "screens": {
-    "home": {
-      "title": "Akışın yolda",
-      "body": "Takip ettiklerinin check-in'leri burada görünecek."
-    },
-    "likers": {
-      "title": "Beğenenler",
-      "body": "Bu check-in'i beğenen kişiler burada görünecek."
-    },
-    "place": {
-      "title": "Mekan",
-      "body": "Bu mekanın ayrıntıları, son check-in'leri ve haritası burada görünecek."
-    },
     "editProfile": {
       "title": "Profili düzenle"
     },
     "hometown": {
       "title": "Memleket"
     },
-    "visitMap": {
-      "title": "Ziyaret haritası",
-      "body": "Ziyaret edilen yerlerin haritası burada görünecek."
-    },
     "statistics": {
-      "title": "İstatistikler",
-      "body": "Seyahat sayıları ve eğilimler burada görünecek."
+      "title": "İstatistikler"
     },
     "badges": {
-      "title": "Rozetler",
-      "body": "Kazandığın ve kilitli rozetlerin burada görünecek."
+      "title": "Rozetler"
     },
     "badge": {
-      "title": "Rozet",
-      "body": "Bu rozetin nasıl kazanıldığı ve ilerlemen burada görünecek."
+      "title": "Rozet"
     },
     "challenges": {
-      "title": "Meydan okumalar",
-      "body": "Katılabileceğin meydan okumalar burada görünecek."
-    },
-    "notifications": {
-      "title": "Bildirimler",
-      "body": "Beğeniler, yorumlar, takipler ve rozetler burada görünecek."
+      "title": "Meydan okumalar"
     },
     "settings": {
-      "title": "Ayarlar",
-      "body": "Hesap, gizlilik, bildirimler ve daha fazlası."
+      "title": "Ayarlar"
     },
     "settingsAccount": {
       "title": "Hesap bilgileri"
@@ -290,7 +270,7 @@
         "one": "{{count}} ziyaret",
         "other": "{{count}} ziyaret"
       },
-      "openPlace": "Mekanı aç",
+      "openPlace": "Yeri aç",
       "visitsTitle": "Ziyaretler"
     },
     "regions": {
@@ -307,8 +287,8 @@
   },
   "places": {
     "detail": {
-      "title": "Mekan",
-      "loading": "Mekan yükleniyor",
+      "title": "Yer",
+      "loading": "Yer yükleniyor",
       "photoLabel": "{{name}} fotoğrafı",
       "mapLabel": "{{name}} konumunu gösteren harita",
       "checkInHere": "Burada check-in yap",
@@ -318,13 +298,13 @@
       },
       "neverVisited": {
         "title": "Henüz buraya gelmedin",
-        "body": "Buradayken check-in yap, ziyaret ettiğin mekanlara eklensin."
+        "body": "Buradayken check-in yap, ziyaret ettiğin yerlere eklensin."
       },
       "firstVisit": "İlk ziyaret",
       "lastVisit": "Son ziyaret",
       "badges": {
         "title": "Rozetler",
-        "none": "Bu mekana şu an bağlı bir rozet yok.",
+        "none": "Bu yere şu an bağlı bir rozet yok.",
         "grantsTitle": "Burada rozet kazanılabilir",
         "grantsBody": "Burada geçerli bir check-in yaparak bu rozetlerden birini kazanabilirsin.",
         "grantsBodyNoNames": "Burada geçerli bir check-in yaparak rozet kazanabilirsin.",
@@ -359,7 +339,7 @@
       "rowLabelNoWhere": "{{name}}, {{category}}, {{distance}} uzaklıkta",
       "away": "{{distance}}",
       "empty": {
-        "title": "Yakında yer bulunamadı",
+        "title": "Yakınlarda yer bulunamadı",
         "body": "Çevrende bir yer bulamadık. Gideceğin yere biraz yaklaş ve tekrar bak.",
         "action": "Tekrar bak"
       },
@@ -395,7 +375,7 @@
       "title": "Yeni check-in",
       "loading": "Check-in formu yükleniyor",
       "changePlace": "Yeri değiştir",
-      "placeLabel": "{{name}}, {{category}} yerinde check-in yapıyorsun",
+      "placeLabel": "Check-in yapıyorsun: {{name}}, {{category}}",
       "caption": {
         "label": "Açıklama",
         "placeholder": "Burası nasıl?",
@@ -432,6 +412,12 @@
         "title": "Bu yer artık kullanılamıyor",
         "body": "Kaldırılmış olabilir. Check-in yapmak için başka bir yer seç.",
         "action": "Başka yer seç"
+      },
+      "leave": {
+        "title": "Taslak silinsin mi?",
+        "body": "Yazdığın not ve eklediğin fotoğraflar henüz paylaşılmadı. Şimdi çıkarsan kaybolacak.",
+        "discard": "Taslağı sil",
+        "keep": "Yazmaya devam et"
       }
     },
     "problems": {
@@ -454,7 +440,7 @@
     "result": {
       "title": "Check-in",
       "hero": "Check-in paylaşıldı",
-      "heroAt": "{{place}} yerinde check-in yaptın.",
+      "heroAt": "Check-in yaptığın yer: {{place}}.",
       "eligible": "Puan ve rozetlere sayılır",
       "notEligible": "Bu check-in puan kazandırmadı",
       "reason": {
@@ -517,11 +503,11 @@
       "authorLabel": "{{name}} profilini aç",
       "edited": "Düzenlendi",
       "editedLabel": "Bu check-in düzenlendi",
-      "placeLabel": "{{name}}, {{where}}. Mekanı aç",
-      "placeLabelPlain": "{{name}}. Mekanı aç",
+      "placeLabel": "{{name}}, {{where}}. Yeri aç",
+      "placeLabelPlain": "{{name}}. Yeri aç",
       "photosLabel": "Bu check-in'in fotoğrafları",
-      "photoPosition": "{{index}} / {{total}}. fotoğraf",
-      "photoOpen": "{{index}} / {{total}}. fotoğraf. Tam ekranda aç",
+      "photoPosition": "{{total}} fotoğraftan {{index}}. fotoğraf",
+      "photoOpen": "{{total}} fotoğraftan {{index}}. fotoğraf. Tam ekranda aç",
       "photoOpenSingle": "Fotoğraf. Tam ekranda aç",
       "photoNext": "Sonraki fotoğraf",
       "photoPrevious": "Önceki fotoğraf",
@@ -530,8 +516,8 @@
     "viewer": {
       "title": "Fotoğraflar",
       "close": "Fotoğraf görüntüleyiciyi kapat",
-      "position": "{{index}} / {{total}}. fotoğraf",
-      "label": "{{index}} / {{total}}. fotoğraf. Yakınlaştırmak için iki parmakla aç ya da çift dokun.",
+      "position": "{{total}} fotoğraftan {{index}}. fotoğraf",
+      "label": "{{total}} fotoğraftan {{index}}. fotoğraf. Yakınlaştırmak için iki parmakla aç ya da çift dokun.",
       "zoomed": "Yakınlaştırıldı. Uzaklaştırmak için çift dokun.",
       "gone": {
         "title": "Gösterilecek fotoğraf yok",
@@ -573,7 +559,7 @@
       "noChanges": "Kaydetmek için açıklamayı ya da fotoğrafları değiştir.",
       "discardTitle": "Değişiklikler silinsin mi?",
       "discardBody": "Kaydedilmemiş değişikliklerin var. Şimdi çıkarsan kaybolacak.",
-      "discard": "Sil",
+      "discard": "Sil ve çık",
       "keepEditing": "Düzenlemeye devam et",
       "problem": {
         "validationTitle": "Bazı değişiklikler kaydedilemiyor",
@@ -782,8 +768,8 @@
         "other": "{{count}} rozet"
       },
       "PLACES": {
-        "one": "{{count}} mekan",
-        "other": "{{count}} mekan"
+        "one": "{{count}} yer",
+        "other": "{{count}} yer"
       },
       "CITIES": {
         "one": "{{count}} şehir",
@@ -818,9 +804,9 @@
     "LOCATION_REQUIRED": "Check-in yapabilmek için konumuna ihtiyacımız var. Konum erişimini açıp yeniden dene.",
     "LOCATION_INACCURATE": "Konumun henüz yeterince hassas değil. Açık bir alana geçip yeniden dene.",
     "LOCATION_INACCURATE_DETAIL": "Konumun henüz yeterince hassas değil. En fazla {{meters}} sapma olmalı. Açık bir alana geçip yeniden dene.",
-    "TOO_FAR_FROM_PLACE": "Check-in yapmak için bu mekana yeterince yakın değilsin.",
-    "TOO_FAR_FROM_PLACE_DETAIL": "Bu mekana {{distance}} uzaklıktasın. Check-in için en fazla {{allowed}} uzakta olmalısın.",
-    "PLACE_NOT_FOUND": "Bu mekanı bulamadık.",
+    "TOO_FAR_FROM_PLACE": "Check-in yapmak için bu yere yeterince yakın değilsin.",
+    "TOO_FAR_FROM_PLACE_DETAIL": "Bu yere {{distance}} uzaklıktasın. Check-in için en fazla {{allowed}} uzakta olmalısın.",
+    "PLACE_NOT_FOUND": "Bu yeri bulamadık.",
     "MEDIA_INVALID": "Bu fotoğraf kullanılamıyor. Başka bir görsel seç.",
     "MEDIA_TOO_LARGE": "Bu fotoğraf çok büyük. Daha küçük bir tane seç.",
     "MEDIA_TOO_LARGE_DETAIL": "Bu fotoğraf çok büyük. Fotoğraflar en fazla {{size}} olabilir.",
@@ -857,8 +843,8 @@
         "other": "{{count}} check-in"
       },
       "places": {
-        "one": "{{count}} mekan",
-        "other": "{{count}} mekan"
+        "one": "{{count}} yer",
+        "other": "{{count}} yer"
       },
       "followers": {
         "one": "{{count}} takipçi",
@@ -893,7 +879,7 @@
     "notNow": "Şimdi değil",
     "location": {
       "title": "Konum erişimi",
-      "rationale": "Gezgin konumunu yalnızca uygulama açıkken kullanır; çevrendeki mekanları bulmak ve check-in yaparken gerçekten orada olduğunu doğrulamak için.",
+      "rationale": "Gezgin konumunu yalnızca uygulama açıkken kullanır; çevrendeki yerleri bulmak ve check-in yaparken gerçekten orada olduğunu doğrulamak için.",
       "denied": "Konum erişimi olmadan check-in yapamazsın ama diğer her şey çalışmaya devam eder. Hazır olduğunda izin verebilirsin.",
       "blocked": "Gezgin için konum erişimi kapalı. Check-in yapmak için telefonunun ayarlarından aç. Diğer her şey onsuz da çalışır."
     },
@@ -1025,7 +1011,7 @@
       "progressLine": "{{total}} rozetten {{earned}} tanesi kazanıldı"
     },
     "photos": {
-      "library": "Kütüphaneden seç",
+      "library": "Galeriden seç",
       "camera": "Fotoğraf çek",
       "remove": {
         "avatar": "Profil fotoğrafını kaldır",
@@ -1142,8 +1128,8 @@
           "body": "Yeni bir rozet kazandığında"
         },
         "CHALLENGE_COMPLETED": {
-          "title": "Görevler",
-          "body": "Bir görevi tamamladığında"
+          "title": "Meydan okumalar",
+          "body": "Bir meydan okumayı tamamladığında"
         },
         "MONTHLY_CHAMPION": {
           "title": "Ayın şampiyonu",
@@ -1321,7 +1307,7 @@
         "USER": "Bu profille ilgili neyin yanlış olduğunu bize anlat. Ekibimiz her bildirimi inceler.",
         "CHECKIN": "Bu check-in ile ilgili neyin yanlış olduğunu bize anlat. Ekibimiz her bildirimi inceler.",
         "COMMENT": "Bu yorumla ilgili neyin yanlış olduğunu bize anlat. Ekibimiz her bildirimi inceler.",
-        "PHOTO": "Bu fotoğraf ile ilgili neyin yanlış olduğunu bize anlat. Ekibimiz her bildirimi inceler."
+        "PHOTO": "Bu fotoğrafla ilgili neyin yanlış olduğunu bize anlat. Ekibimiz her bildirimi inceler."
       },
       "reasonLabel": "Bunu neden bildiriyorsun?",
       "reasons": {
@@ -1335,7 +1321,7 @@
       "notePlaceholder": "İncelememize yardımcı olacak bir şey ekleyebilirsin",
       "submit": "Bildirimi gönder",
       "successTitle": "Bize haber verdiğin için teşekkürler",
-      "successBody": "Ekibimiz bildirimini inceleyecek. Gezgin’i her zamanki gibi kullanmaya devam edebilirsin.",
+      "successBody": "Ekibimiz bildirimini inceleyecek. Gezgin'i her zamanki gibi kullanmaya devam edebilirsin.",
       "alreadyTitle": "Bunu zaten bildirdin",
       "alreadyBody": "Önceki bildirimin hâlâ açık ve ekibimiz onu inceleyecek. Yeniden göndermene gerek yok.",
       "done": "Tamam",
@@ -1353,10 +1339,10 @@
       "titleGeneric": "Bu kişi engellensin mi?",
       "intro": "Birini engellediğinde şunlar değişir.",
       "effects": {
-        "hidden": "Profilini, check-in’lerini ve yorumlarını bulamaz ve göremez.",
+        "hidden": "Profilini, check-in'lerini ve yorumlarını bulamaz ve göremez.",
         "follows": "Aranızdaki takipler ve takip istekleri kaldırılır.",
-        "content": "Birbirinizin check-in’lerini, beğenilerini ve yorumlarını görmezsiniz.",
-        "unblock": "Engeli istediğin zaman Ayarlar’dan kaldırabilirsin. Takipler geri gelmez."
+        "content": "Birbirinizin check-in'lerini, beğenilerini ve yorumlarını görmezsiniz.",
+        "unblock": "Engeli istediğin zaman Ayarlar'dan kaldırabilirsin. Takipler geri gelmez."
       },
       "reportTitle": "Bildirmek de mi istiyorsun?",
       "reportBody": "Önce bildir. Biri engellendikten sonra onu göremediğin için bildiremezsin.",
@@ -1437,7 +1423,7 @@
       "howTitle": "Nasıl kazanılır",
       "reward": "Kazanınca +{{points}}",
       "placeTitle": "Nerede kazanılır",
-      "openPlace": "Mekanı açar",
+      "openPlace": "Yeri açar",
       "cityTitle": "Bu rozetin şehri",
       "openCity": "Şehri açar"
     }
@@ -1450,22 +1436,22 @@
     "totalsTitle": "Gezi özeti",
     "pointsTitle": "Puanlar",
     "highlightsTitle": "Öne çıkanlar",
-    "categoriesTitle": "Kategoriye göre mekanlar",
-    "categoriesEmpty": "Gittiğin mekanlar burada kategorilere ayrılacak.",
+    "categoriesTitle": "Kategoriye göre yerler",
+    "categoriesEmpty": "Gittiğin yerler burada kategorilere ayrılacak.",
     "categoryLabel": "{{category}}: {{count}}",
     "provincesTitle": "Türkiye",
     "provincesOf": "{{total}} ilden {{visited}} tanesi gezildi",
     "figures": {
       "checkIns": "Check-in",
-      "places": "Mekan",
+      "places": "Yer",
       "cities": "Şehir",
       "countries": "Ülke",
       "badges": "Kazanılan rozet",
-      "challenges": "Tamamlanan görev",
+      "challenges": "Tamamlanan meydan okuma",
       "totalPoints": "Toplam puan",
       "monthlyPoints": "Bu ay",
       "streak": "En uzun seri",
-      "topPlace": "En çok gidilen mekan",
+      "topPlace": "En çok gidilen yer",
       "topCity": "En çok gidilen şehir"
     },
     "days": {
@@ -1498,7 +1484,7 @@
     "podium": "İlk üç",
     "pointsUnit": "puan",
     "rowLabel": "{{rank}}. sıra, {{name}}, @{{username}}, {{points}} puan. Profili açar.",
-    "specialBadge": "{{name}}, {{month}} ayın birincisi rozeti. Rozeti açar.",
+    "specialBadge": "{{name}}, {{month}} ayının birincisi rozeti. Rozeti açar.",
     "you": "Sen",
     "yourRank": "Sıran",
     "viewerLabel": "Sıran {{rank}}, {{points}} puanın var",
@@ -1512,7 +1498,7 @@
     "moreErrorTitle": "Sıralamanın devamı yüklenemedi",
     "empty": {
       "noFriends": {
-        "title": "Karşılaştırmak için biriyle bağlantı kur",
+        "title": "Karşılaştırmak için birkaç kişiyi takip et",
         "body": "Arkadaşlar sıralaması, takip ettiğin kişileri ve seni gösterir. Kimin önde olduğunu görmek için birkaç gezgini takip et.",
         "action": "Kişi bul"
       },

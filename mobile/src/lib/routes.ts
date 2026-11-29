@@ -34,7 +34,11 @@ export const routes = {
   newCheckIn: href('/new-check-in'),
   compose: (placeId: string) => href(`/new-check-in/compose?placeId=${enc(placeId)}`),
   checkInResult: (checkInId: string) => href(`/new-check-in/result?checkInId=${enc(checkInId)}`),
-  checkIn: (checkInId: string) => href(`/check-in/${enc(checkInId)}`),
+  /** A check-in; `commentId` asks the screen to bring that comment into view. */
+  checkIn: (checkInId: string, options: { commentId?: string } = {}) =>
+    href(
+      `/check-in/${enc(checkInId)}${options.commentId ? `?commentId=${enc(options.commentId)}` : ''}`,
+    ),
   checkInEdit: (checkInId: string) => href(`/check-in/${enc(checkInId)}/edit`),
   checkInLikers: (checkInId: string) => href(`/check-in/${enc(checkInId)}/likers`),
   /** The full-screen photo viewer of a check-in, opened on the photo at `index` (0-based). */

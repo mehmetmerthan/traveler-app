@@ -521,6 +521,21 @@ Cubic-bezier control points (x1, y1, x2, y2).
   "Unlike" with a selected state, and the count is text. The 1.3 scale is a presentation value in
   `like-button.tsx`, not a token.
 
+#### 7.3c Sheet drag values
+
+Dragging a `BottomSheet` by its grab handle (P6-03). Tokens: `sheetDrag` in `ui/theme/motion.ts`,
+available as `motion.sheetDrag`.
+
+| Token | Value | Meaning |
+|---|---|---|
+| `distanceFraction` | 0.25 | A drag past this fraction of the window height closes the sheet... |
+| `maxDistance` | 120 pt | ...but never needs more than this |
+| `flickVelocity` | 0.8 pt/ms | A faster flick closes the sheet... |
+| `flickMinDistance` | 20 pt | ...once it has moved at least this far |
+
+A shorter drag springs back with the `gentle` spring; under reduce motion it returns with a
+`fast` timing. The grab handle works under reduce motion too (a drag is the user's own gesture).
+
 ### 7.4 Celebration choreography
 
 Used for badge earned, challenge completed and monthly win (UX-3). Implemented in P1-04
@@ -793,7 +808,7 @@ over the library without any disables.
 | `ErrorFallback`, `AppErrorBoundary` | The calm screen for a render crash (`src/features/system/error-boundary.tsx`): `Screen` with a danger `EmptyState` and a "Try again" action that re-mounts the app. | The root layout wraps the app in `AppErrorBoundary` and exports Expo Router's `ErrorBoundary`, which brings its own theme and language. Never shows a stack trace; development builds add the error message in `caption` text. | Strings `boundary.*`. |
 | `ApiErrorState` | `ErrorState` fed with a failed request (`src/features/system/api-error-state.tsx`): the localized message for the error code, the offline presentation when the device is offline or the request never reached the server, and a retry. | Takes `error`, `onRetry`, `retrying`, optional `title`. | Raw server text is never shown. |
 | `Dialog` | Centered modal on the scrim: title, message, optional children, cancel and confirm buttons (wrap on large fonts). | `destructive` (danger confirm), `loading` (blocks both buttons and back), `hideCancel`. Android back and tap outside cancel. | Header title, modal view, escape gesture. Closing is the caller's job. |
-| `BottomSheet` | Modal sheet with a grab handle, optional title, scrolling content, `xl` top radii, `high` elevation. Slides over `slow` (exit `base`) with the section 7.2 easings; fade only under reduce motion. | Scrim tap and back close it. Keyboard-aware. No swipe-to-dismiss yet (needs gesture handler, P1-04 or later). | Scrim is a labelled button; modal view with escape gesture. |
+| `BottomSheet` | Modal sheet with a grab handle, optional title, scrolling content, `xl` top radii, `high` elevation. Slides over `slow` (exit `base`) with the section 7.2 easings; fade only under reduce motion. | Scrim tap, back, and a swipe down on the grab handle close it (thresholds in section 7.3c; a shorter drag springs back; built on `PanResponder` so it works inside a `Modal` on both platforms; `shouldDismissSheet` is the tested rule, P6-03). Keyboard-aware. | Scrim is a labelled button; modal view with escape gesture. |
 | `ActionSheet` | `BottomSheet` with an action list and a cancel button. | Actions with optional icon, `destructive` (danger), `disabled`. Choosing an action closes the sheet first, then runs it. | Rows are 52 pt buttons. |
 | `ThemedRefreshControl` | Pull-to-refresh indicator in `primary` on `surface`; pass as `refreshControl` to `Screen` or a list. | Refreshing or idle. | `refreshColors()` exposes the token mapping. |
 
@@ -842,7 +857,7 @@ Not components, but what every feature screen builds on (all in `mobile/src/lib/
 | `media` (upload) | `uploadMedia(authFetch, baseUrl, image)` posts one prepared image as the multipart part `file` to `POST /api/media` and rejects with the section 5 error (`MEDIA_INVALID`, `MEDIA_TOO_LARGE` with `maxBytes`, `RATE_LIMITED`, `NETWORK_ERROR`). `useImageService()` gives the app's image service; tests provide a mock through `ImageServiceProvider`. |
 | `i18n` (language) | `useStoredLanguage()` applies the language chosen in Settings before the first render (the root layout waits for it); `saveLanguagePreference`, `loadLanguagePreference`. Every GraphQL request carries `Accept-Language` with the current app language, so server texts (`staticPage`) come back in it. |
 | `text` | `foldForSearch` and `matchesSearch`: Turkish-aware matching (`İ`, `I`, `ı` and `i` are one letter; `ç ğ ö ş ü` and accents match their plain forms). Search only, never display. |
-| Screen helpers (`features/system`) | `DataState` renders the four data states (skeleton, offline or error with retry, content kept while a refresh fails) and refetches by itself when the connection returns; `useRefresh` drives pull to refresh; `useSingleFlight` ignores a second tap while a request runs; `useLeaveGuard(dirty)` holds back navigation with unsaved edits and exposes the discard dialog state. |
+| Screen helpers (`features/system`) | `DataState` renders the four data states (skeleton, offline or error with retry, content kept while a refresh fails) and refetches by itself when the connection returns; `useRefresh` drives pull to refresh; `useSingleFlight` ignores a second tap while a request runs; `useLeaveGuard(dirty)` holds back navigation with unsaved edits and exposes the discard dialog state; it is built on Expo Router's `usePreventRemove` (SDK 58 has no `beforeRemove` event; the first version listened for that event and never fired, found and fixed in P6-03). Used by Edit profile, Edit check-in and the check-in flow (compose draft). |
 
 ### 9.7 Development gallery
 
@@ -994,9 +1009,9 @@ Decisions recorded here:
   Challenges Active, Completed and Past views are in-screen `Tabs` of one route. Visit map,
   Statistics, Followers and Following are user-scoped (`/user/[userId]/...`) so they can show
   any visible profile; the own-profile entries pass the session user id.
-- **Entry points.** Routes that show one entity (place, city, check-in, badge, user, Compose,
-  Result) have no in-app link yet because no data exists to link from; the feature tasks add
-  their entry points. They are reachable by deep link today.
+- **Entry points.** Every route has an in-app entry (the checklist in section 10.15 names it);
+  deep links are an addition, never the only way in. The only paths without a link are
+  `/dev/gallery` and `/dev/status`, which exist in development builds only.
 - **Auth gate.** `Stack.Protected` in the root layout: `(auth)` exists only while the session is
   `signedOut`, `(app)` only while `signedIn`; `loading` renders nothing and the splash screen
   stays. The session store is `features/auth/session-store` (`useSession()` with `signIn`,
@@ -1007,9 +1022,12 @@ Decisions recorded here:
   development sign-in shortcut any more.
 - **Headers.** Pushed screens use the native stack header styled from tokens (canvas background,
   `title3` display title, `primary` back chevron); tab screens draw `ScreenHeader` themselves.
-- **Placeholder bodies.** Every screen whose feature has not landed (all except the profile and settings screens of 10.2, the Nearby, Compose and Result screens of 10.3, the place screen of 10.4 and the check-in detail, edit and photo screens of 10.5) shows an `EmptyState` with a
-  truthful description (`screens.<id>` in the locale files) through `PlaceholderScreen`; the
-  owning feature task replaces the body and keeps the route file.
+- **Placeholder bodies.** None remain (P6-03). `PlaceholderScreen` and its "coming soon" copy were
+  deleted; `screens.<id>.title` in the locale files is the header title of a screen and nothing
+  else (a test pins that every `screens` entry holds only a title, in both languages).
+- **Unknown links.** `app/+not-found.tsx` replaces the router's development page: a localized
+  "This page does not exist" state with one action that goes to the start (Home when signed in,
+  the Intro when signed out; the auth gate decides).
 
 ### 10.2 Profile and settings (P2-06)
 
@@ -1376,6 +1394,129 @@ server's; the app never counts or sorts (the feature folder is covered by the no
 | `SpecialBadge` | `BadgeArt` `sm`, earned look, with the month label, for the user's most recent monthly winner badge (BR-10.9); nothing without one. Opens `/badge/[id]` with `userId` and `month`. Spoken name: "October Champion, monthly winner badge Oct 2026. Opens the badge." |
 | `ViewerRow` | Pinned under the list (outside the scroll) when the viewer is not among the loaded rows: a `primarySoft` `Card` with `RankMedal` `sm`, "You" with a primary `Tag` "Your rank", points and the special badge, all from `viewer`. Unranked (`isRanked` false): a flag glyph, "Not ranked yet" and "Earn your first points this month to join the ranking." (All time: "Check in somewhere to earn your first points and join the ranking."); no numbers. When the viewer's row is on a loaded page it is shown in place and nothing is pinned. |
 | States | **Loading:** `LeaderboardSkeleton` (podium and four rows; rows only for the next page). **Error or offline:** `ApiErrorState` with a safe retry. **Empty (designed):** Friends and the viewer follows nobody (read from the own profile's `followingCount`, only while the list is empty): "Follow people to compare" with "Find people" (opens search); Friends with follows: "No points among friends yet"; Everyone, This month: "A fresh month, an open board" with "Check in"; All time: "Nobody is ranked yet". The pinned `ViewerRow` stays under an empty list. **Next page failed:** `Notice` with retry that keeps the loaded rows. |
+
+### 10.15 Completeness checklist (P6-03)
+
+One line per screen or route of the route map (section 10.1), checked against PRD §31 (QLT-1 to
+QLT-10) in the P6-03 pass. A cell is either satisfied ("yes", with the evidence in the legend) or
+names the fix made in that task ("fixed: F#", listed under the table). Nothing is left open.
+
+Legend:
+
+- **Controls real (QLT-1):** every button, link and switch performs a real action; no empty
+  handler, no "coming soon" copy (a search of the sources and both locale files found none).
+- **States (QLT-4 to QLT-7):** L is loading (skeleton), E empty, X error with retry, O offline.
+  Only the letters that apply to the screen are listed, and each listed state has a test in the
+  screen's own test file. "n/a" means the screen shows no server data to wait for. Offline is `ApiErrorState` (device offline, or the request never
+  arrived) or `DataState`, which refetch when the connection returns.
+- **Paging (QLT-9):** cursor pages with "Show more" (`useLoadMore`) or a bounded list from one
+  query; "n/a" for a screen without a list.
+- **A11y:** two checks. The route-map test serves each of the 41 signed-in and 6 signed-out routes
+  with no data (so it sees the skeleton or retry panel, and the screen's static controls) and
+  requires every control found to have an accessible name, with a minimum count per route so a
+  screen with no controls cannot pass; controls that only appear with data are covered by the
+  screens' own tests. `src/ui/a11y-source.test.ts` scans the source of every file: each
+  `Touchable` or `Pressable` states a role and has a name (an `accessibilityLabel` or text inside
+  it; `{...rest}` is accepted only in the shared `Touchable`), and each `IconButton` a `label`. Decorative icons and avatars are hidden from
+  screen readers, meaningful images are labeled. Touch targets are 44 pt (`Touchable` adds
+  `hitSlop` below that).
+- **TR / EN:** all strings through i18n; `npm run i18n:check` passes and the Turkish and English
+  copy was read in full (F9).
+- **Small and large:** "S" means a scrolling layout built from tokens with `minHeight` rows and
+  text variants capped by `maxFontSizeMultiplier` (section 5.4), which tolerates a 320 pt wide
+  phone and the largest font scale by wrapping, not clipping. Only a device can confirm it
+  (DEVICE_QA_ITEMS of the P6-03 report).
+
+| Screen (route) | Reachable from | Controls real | States | Paging | A11y | TR / EN | Small and large | Notes or fix |
+|---|---|---|---|---|---|---|---|---|
+| Intro (`/intro`) | App start while signed out | yes | n/a | n/a | yes | yes | S | Wordmark glyph hidden from readers |
+| Sign in (`/sign-in`) | Intro; Register footer | yes | n/a (form, failure banner, offline text) | n/a | yes | yes | S, form scrolls with the keyboard | Adopts the account language on first sign-in (F7) |
+| Register (`/register`) | Intro; Sign in footer | yes | n/a (form) | n/a | yes | yes | S | |
+| Verify email (`/verify-email`) | Register; Sign in when the email is unverified | yes | n/a (form, resend countdown) | n/a | yes | yes | S | |
+| Forgot password (`/forgot-password`) | Sign in | yes | n/a (form) | n/a | yes | yes | S | |
+| Reset password (`/reset-password`) | Forgot password | yes | n/a (form) | n/a | yes | yes | S | |
+| Home (`/`) | Tab | yes | L E X O | yes (feed) | yes | yes | S | Header: bell, Challenges entry; "Find people" leads on from an empty feed |
+| Explore (`/explore`) | Tab | yes | L E X O | n/a (previews; "See all" pages) | yes | yes | S | Never asks for location by itself |
+| Explore section (`/explore/[kind]`) | Explore "See all" | yes | L E X O (offline test added, F6) | yes | yes | yes | S | |
+| Check-in action (`/check-in`) | Center tab button | yes | n/a | n/a | yes (labeled "Check in") | yes | S | Redirects to the flow |
+| Leaderboard (`/leaderboard`) | Tab; monthly champion notification | yes | L E X O | yes | yes | yes | S | |
+| Profile, own (`/profile`) | Tab; notifications | yes | L E X O | yes (Check-ins tab) | yes | yes | S | Settings, Edit profile, lists and map entries all open real screens |
+| Nearby places (`/new-check-in`) | Center tab; Home and map empty states; Place "Check in here" | yes | L E X O | n/a (server list, search) | yes | yes | S | Closing with an unshared draft asks first (F2) |
+| Compose (`/new-check-in/compose`) | Nearby row; Place | yes | L X O; empty n/a (a removed place has its own state) | n/a | yes | yes | S | Discard confirmation on close (F2); draft kept when going back one step |
+| Result (`/new-check-in/result`) | After sharing | yes | n/a: the saved check-in is held in memory; a missing result has its own state | n/a | yes | yes | S | Celebration respects reduce motion |
+| Check-in detail (`/check-in/[id]`) | Cards; notifications; map sheet; Result | yes | L E X O (empty is the comments invitation) | yes (comments) | yes | yes | S | A comment notification scrolls to the comment and tints it (F8) |
+| Edit check-in (`/check-in/[id]/edit`) | Detail, owner actions | yes | L X O; empty n/a (offline test added, F6) | n/a | yes | yes | S | Leave guard repaired (F1) |
+| Likers (`/check-in/[id]/likers`) | Detail likes line | yes | L E X O | yes | yes | yes | S | |
+| Photo viewer (`/check-in/[id]/photos`) | Photo tap on a card or detail | yes | L X O, E as "no photos" (tests added, F6) | n/a | yes | yes | Fit-to-screen | |
+| Place (`/place/[id]`) | Cards, rows, map, explore, city, search | yes | L E X O | yes (check-ins) | yes | yes | S | Obtainable badges show no viewer state (follow-up below) |
+| City (`/city/[code]`) | Search; visit map regions; badge detail; statistics | yes | L E X O | yes | yes | yes | S | |
+| Search (`/search`) | Explore field; Home and Leaderboard empty states | yes | L E X O (offline presentation fixed, F5) | yes (per group) | yes | yes | S | |
+| User (`/user/[id]`) | Rows, cards, comments, notifications | yes | L E X O | yes | yes | yes | S | Private accounts show the server's hidden state |
+| Edit profile (`/profile/edit`) | Profile | yes | L X O; empty n/a | n/a | yes | yes | S | Leave guard repaired (F1) |
+| Hometown (`/profile/hometown`) | Edit profile; Profile Overview | yes | L E X O (E is "no province found") | n/a (81 provinces, filtered locally) | yes | yes | S | |
+| Followers (`/user/[id]/followers`) | Profile counts | yes | L E X O | yes | yes | yes | S | |
+| Following (`/user/[id]/following`) | Profile counts | yes | L E X O | yes | yes | yes | S | |
+| Follow requests (`/follow-requests`) | Profile; notification | yes | L E X O | yes | yes | yes | S | |
+| Visit map (`/user/[id]/map`) | Profile preview and entry | yes | L E X O | n/a (map, regions list grows by 50) | yes (map summary and list as the non-visual route) | yes | S | |
+| Statistics (`/user/[id]/statistics`) | Profile entry | yes | L X O, private and gone states; empty n/a (offline test added, F6) | n/a | yes | yes | S | |
+| Badge collection (`/badges`) | Profile Overview | yes | L E X O (offline test added, F6) | n/a (the catalog, one query) | yes | yes | S | |
+| Badge detail (`/badge/[id]`) | Collection; results; leaderboard; notifications; city | yes | L X O, private and gone states; empty n/a (offline test added, F6) | n/a | yes | yes | S | |
+| Challenges (`/challenges`) | Home entry; Result; notification | yes | L E X O | yes | yes | yes | S | |
+| Notifications (`/notifications`) | Home bell | yes | L E X O | yes | yes | yes | S | Every type opens its target |
+| Settings (`/settings`) | Profile header | yes | n/a | n/a | yes | yes | S | |
+| Account info (`/settings/account`) | Settings | yes | L X O; empty n/a | n/a | yes | yes | S | |
+| Change password (`/settings/password`) | Settings | yes | n/a (form) | n/a | yes | yes | S | |
+| Privacy (`/settings/privacy`) | Settings | yes | L X O; empty n/a | n/a | yes | yes | S | |
+| Notification preferences (`/settings/notifications`) | Settings | yes | L X O; empty n/a | n/a | yes | yes | S | |
+| Language (`/settings/language`) | Settings | yes | n/a | n/a | yes | yes | S | Choice also saved on the account |
+| Blocked users (`/settings/blocked-users`) | Settings | yes | L E X O (offline test added, F6) | yes | yes | yes | S | |
+| Help and support (`/settings/help`) | Settings | yes | L X O; empty n/a | n/a | yes | yes | S | |
+| Send feedback (`/settings/feedback`) | Settings | yes | n/a (form) | n/a | yes | yes | S | |
+| Privacy policy (`/settings/privacy-policy`) | Settings | yes | L X O; empty n/a | n/a | yes | yes | S | Server text, language-matched |
+| Terms of use (`/settings/terms`) | Settings | yes | L X O; empty n/a | n/a | yes | yes | S | Server text, language-matched |
+| Delete account (`/settings/delete-account`) | Settings | yes | n/a (form) | n/a | yes | yes | S | |
+| Report (`/report`) | More menus; comment flag; photo viewer; Block | yes | n/a (form; gone, already-reported and failure states tested) | n/a | yes | yes | S | |
+| Block (`/block/[userId]`) | Other user's more menu | yes | n/a (form; gone and failure states tested) | n/a | yes | yes | S | |
+| Unknown link (`/+not-found`) | Any path the app has no screen for | yes | n/a | n/a | yes | yes | S | New (F4): replaces the router's development page |
+| Component gallery, server status (`/dev/*`) | Development builds only | yes | n/a | n/a | n/a | development only | n/a | Unreachable in production: a router test opens both paths with `__DEV__` off and signed in or out (F13) |
+
+Fixes made in P6-03:
+
+- **F1 Leave guard.** `useLeaveGuard` listened for the `beforeRemove` navigation event, which the
+  Expo Router of SDK 58 no longer has, so the "Discard your changes?" dialogs of Edit profile and
+  Edit check-in would never have appeared on a device (their tests mocked the old event and
+  passed). It now uses `usePreventRemove`; its tests and the two screens' tests use the new
+  contract.
+- **F2 Compose discard.** Closing the check-in flow with a caption or photos that were not shared
+  asks "Discard this draft?"; going back one step still keeps the draft (D-058).
+- **F3 Bottom sheet.** The grab handle now works: dragging it down closes the sheet (thresholds are the `sheetDrag` tokens, section 7.3c; a short drag springs back with the `gentle` spring, or a `fast` timing under reduce motion).
+- **F4 Unknown links.** `app/+not-found.tsx`, localized, with a way out.
+- **F5 Search offline.** A search group that failed because the device is offline says "You are
+  offline" instead of "People could not be searched".
+- **F6 Offline tests.** Added for Statistics, Badge collection, Badge detail, Blocked users,
+  Explore "See all", Search, Edit check-in and the Photo viewer (which also got its first screen test file).
+- **F7 Account language.** A sign-in (also after verifying the email or resetting the password) on a
+  device with no deliberate language choice adopts the account's language, remembered under its own
+  key so the next account that signs in adopts its own; a choice made in Settings always wins.
+- **F8 Comment notification.** Opens the check-in with `?commentId=`; the comments load further
+  pages until the comment appears (at most 10, one request per cursor), it is tinted and scrolled
+  into view; asking for another comment on the same screen starts the search again.
+- **F9 Copy.** Turkish: one word for a place ("yer", no more "mekan"), consistent term for
+  challenges ("meydan okuma", no more "görev"), natural phrasing for "checked in at" and photo
+  positions, one apostrophe style, "Galeri" instead of "Kütüphane", grammar fixes. English:
+  apostrophe style. The unused placeholder copy was removed (section 10.1).
+- **F10 Placeholders.** `PlaceholderScreen` and the unused `screens.*.body` copy deleted.
+- **F11 Router tests.** The router suites load the whole app while the suite is set up
+  (`preloadRoutes`), so no test pays the import cost: the first test of `social-navigation` went
+  from about 2000 ms to about 400 ms; no timeout was changed.
+- **F12 Accessibility guards.** The route-map accessible-name audit and the source scan (what each proves is in the legend).
+- **F13 Production dev routes.** Tests described above.
+- **F14 Formatting.** `npm run format:check` is part of `npm run verify`; generated GraphQL code
+  and build output are listed in `.prettierignore`.
+
+Follow-ups recorded, not done (they need a contract addition or a device): `Place.obtainableBadges`
+has no viewer state, so badge rows on the place screen stay in the earned look (D-078); the
+point history query (`pointHistory`) has no screen because the PRD asks for none.
 
 ## 11. Badge artwork system
 

@@ -178,3 +178,12 @@ describe('blocked users: unblock', () => {
     await waitFor(() => expect(rows()).toEqual([]));
   });
 });
+
+describe('blocked users screen: offline', () => {
+  it('says the device is offline, with a retry, when nothing is loaded', async () => {
+    const view = await renderWithApi(<BlockedUsersScreen />, { mocks: [] as never, offline: true });
+    await view.release();
+    expect(await screen.findByText('You are offline')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+});

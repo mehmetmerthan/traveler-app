@@ -1,12 +1,14 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable } from 'react-native';
 
 import { useSessionStore } from '@/features/auth/session-store';
 import { CheckInDocument } from '@/features/checkin/checkin-operations';
 import { renderWithApi } from '@/features/profile/test-utils';
 import { routes } from '@/lib/routes';
 
-import { CommentsSection } from './comments-section';
+import { CommentsSection, maxFocusPages } from './comments-section';
 import {
   AddCommentDocument,
   CheckInSocialFieldsFragment,
@@ -452,5 +454,130 @@ describe('comments: report entry', () => {
     expect(screen.getByTestId('comment-m1-report').props.accessibilityLabel).toMatch(
       /^Report the comment by Grace/,
     );
+  });
+});
+
+/** Lets timers and promises that are already due run (the mock link answers on a timer). */
+const tick = () => act(async () => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+
+describe('comments section: a comment brought into view', () => {
+  const second = { checkInId: 'c1', after: 'cursor-m1' };
+
+  it('loads later pages until the comment is found, marks it and reveals it once', async () => {
+    const onReveal = jest.fn();
+    const view = await renderWithApi(
+      <CommentsSection
+        checkInId="c1"
+        commentCount={3}
+        onCheckInGone={onCheckInGone}
+        focusCommentId="m3"
+        onRevealComment={onReveal}
+      />,
+      {
+        mocks: [
+          commentsMock([commentFixture('m1')], 'cursor-m1'),
+          commentsMock([commentFixture('m2'), commentFixture('m3')], null, second),
+          commentRulesMock(),
+        ] as never,
+      },
+    );
+    await view.release();
+    await waitFor(async () => {
+      if (view.gate.held()) await view.release();
+      expect(bodies()).toEqual(['Comment m1', 'Comment m2', 'Comment m3']);
+    });
+    await waitFor(() => expect(onReveal).toHaveBeenCalledTimes(1));
+    expect(onReveal.mock.calls[0][0]).toBeTruthy();
+  });
+
+  it('stops looking when the comment does not exist', async () => {
+    const onReveal = jest.fn();
+    const view = await renderWithApi(
+      <CommentsSection
+        checkInId="c1"
+        commentCount={2}
+        onCheckInGone={onCheckInGone}
+        focusCommentId="gone"
+        onRevealComment={onReveal}
+      />,
+      {
+        mocks: [
+          commentsMock([commentFixture('m1')], 'cursor-m1'),
+          commentsMock([commentFixture('m2')], null, second),
+          commentRulesMock(),
+        ] as never,
+      },
+    );
+    await view.release();
+    await waitFor(async () => {
+      if (view.gate.held()) await view.release();
+      expect(bodies()).toEqual(['Comment m1', 'Comment m2']);
+    });
+    expect(onReveal).not.toHaveBeenCalled();
+  });
+
+  it('gives up after the page cap: a missing comment never loads the whole conversation', async () => {
+    const pages = 13;
+    const mocks = Array.from({ length: pages }, (_unused, index) =>
+      commentsMock(
+        [commentFixture(`m${index + 1}`)],
+        index < pages - 1 ? `cursor-${index + 1}` : null,
+        index === 0 ? { checkInId: 'c1' } : { checkInId: 'c1', after: `cursor-${index}` },
+      ),
+    );
+    const view = await renderWithApi(
+      <CommentsSection
+        checkInId="c1"
+        commentCount={pages}
+        onCheckInGone={onCheckInGone}
+        focusCommentId="never"
+      />,
+      { mocks: [...mocks, commentRulesMock()] as never },
+    );
+    await view.release();
+    // The first page plus `maxFocusPages` more; then it stops although more pages exist.
+    // Answer each page as it is asked for. No clock is involved, so a slow machine cannot fail it.
+    for (let round = 0; round < 40; round += 1) {
+      await tick();
+      if (view.gate.held()) await view.release();
+      await tick();
+    }
+    expect(view.gate.held()).toBe(false);
+    expect(bodies()).toHaveLength(maxFocusPages + 1);
+    expect(screen.getByTestId('comments-more')).toBeTruthy();
+  });
+
+  it('starts the search again when another comment is asked for on the same screen', async () => {
+    const onReveal = jest.fn();
+    function Harness() {
+      const [id, setId] = useState('m2');
+      return (
+        <>
+          <CommentsSection
+            checkInId="c1"
+            commentCount={3}
+            onCheckInGone={onCheckInGone}
+            focusCommentId={id}
+            onRevealComment={onReveal}
+          />
+          <Pressable
+            testID="ask-m3"
+            accessibilityRole="button"
+            accessibilityLabel="Ask for m3"
+            onPress={() => setId('m3')}
+          />
+        </>
+      );
+    }
+    const view = await renderWithApi(<Harness />, {
+      mocks: [
+        commentsMock([commentFixture('m1'), commentFixture('m2'), commentFixture('m3')]),
+        commentRulesMock(),
+      ] as never,
+    });
+    await view.release();
+    await waitFor(() => expect(onReveal).toHaveBeenCalledTimes(1));
+    await fireEvent.press(screen.getByTestId('ask-m3'));
+    await waitFor(() => expect(onReveal).toHaveBeenCalledTimes(2));
   });
 });

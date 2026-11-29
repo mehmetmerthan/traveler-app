@@ -113,12 +113,12 @@ describe('badge collection', () => {
   });
 
   it('shows the own empty state when no badge is earned', async () => {
-    await open([
-      badgeCollectionMock('user-1', { badges: [userBadge('galata', 'locked')] }),
-    ]);
+    await open([badgeCollectionMock('user-1', { badges: [userBadge('galata', 'locked')] })]);
     await fireEvent.press(await screen.findByRole('radio', { name: 'Earned' }));
     expect(screen.getByTestId('badges-empty')).toBeTruthy();
-    expect(screen.getByText('Check in at landmarks and cities to earn your first badge.')).toBeTruthy();
+    expect(
+      screen.getByText('Check in at landmarks and cities to earn your first badge.'),
+    ).toBeTruthy();
   });
 
   it('opens the badge detail of a tile', async () => {
@@ -176,5 +176,16 @@ describe('badge collection', () => {
     await view.release();
     expect(await screen.findByTestId('badge-topkapi')).toBeTruthy();
   });
+});
 
+describe('badge collection screen: offline', () => {
+  it('says the device is offline, with a retry, when nothing is loaded', async () => {
+    const view = await renderWithApi(<BadgeCollectionScreen />, {
+      mocks: [] as never,
+      offline: true,
+    });
+    await view.release();
+    expect(await screen.findByText('You are offline')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
 });

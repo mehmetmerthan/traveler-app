@@ -89,9 +89,11 @@ describe('where a notification leads', () => {
     expect(href(notificationsByType.NEW_FOLLOWER, 'user-9')).toEqual(routes.profile);
   });
 
-  it('opens the check-in for likes and comments', () => {
+  it('opens the check-in for a like, and at the comment for a comment', () => {
     expect(href(notificationsByType.CHECKIN_LIKED)).toEqual(routes.checkIn('c1'));
-    expect(href(notificationsByType.CHECKIN_COMMENTED)).toEqual(routes.checkIn('c1'));
+    expect(href(notificationsByType.CHECKIN_COMMENTED)).toEqual(
+      routes.checkIn('c1', { commentId: 'm1' }),
+    );
   });
 
   it('opens the badge, the challenges and the leaderboard for the Phase 5 targets', () => {

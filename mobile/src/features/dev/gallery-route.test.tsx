@@ -4,6 +4,7 @@ import { initI18n } from '@/lib/i18n';
 import { ThemeProvider, ToastProvider } from '@/ui';
 
 import GalleryRoute from '../../../app/dev/gallery';
+import { DevGalleryLink } from './dev-gallery-link';
 
 initI18n('en');
 
@@ -44,5 +45,22 @@ describe('gallery route', () => {
     );
     expect(screen.getByText('redirect:/')).toBeTruthy();
     expect(screen.queryByText('Primitives')).toBeNull();
+  });
+
+  it('shows the entry link in development and nothing in production', async () => {
+    globals.__DEV__ = true;
+    const view = await render(
+      <ThemeProvider>
+        <DevGalleryLink />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Component gallery (dev)' })).toBeTruthy();
+    globals.__DEV__ = false;
+    await view.rerender(
+      <ThemeProvider>
+        <DevGalleryLink />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByRole('button', { name: 'Component gallery (dev)' })).toBeNull();
   });
 });

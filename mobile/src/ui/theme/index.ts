@@ -12,7 +12,7 @@ export type { ElevationToken } from './elevation';
 export { categoryIcon, categoryIcons, placeCategoryCodes, uiIcons } from './icons';
 export type { IconName, PlaceCategoryCode } from './icons';
 export { aspectRatios, borderWidths, radii, sizes, spacing } from './layout';
-export { celebration, durations, easings, listEntrance, press, springs } from './motion';
+export { celebration, durations, easings, listEntrance, press, sheetDrag, springs } from './motion';
 export { lightTheme } from './theme';
 export type { Theme } from './theme';
 export { ThemeProvider, useTheme } from './theme-provider';

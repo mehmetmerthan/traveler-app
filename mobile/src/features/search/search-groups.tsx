@@ -9,7 +9,8 @@ import { FollowButton } from '@/features/social/follow-button';
 import { LoadMoreFooter } from '@/features/social/load-more-footer';
 import { useOpenProfile } from '@/features/social/use-open-profile';
 import { UserRow, UserRowsSkeleton, type UserRowData } from '@/features/social/user-row';
-import { useErrorMessage } from '@/lib/api';
+import { normalizeError, useErrorMessage } from '@/lib/api';
+import { useIsOffline } from '@/lib/connectivity';
 import { routes } from '@/lib/routes';
 import { Notice, Skeleton, SkeletonGroup, Text, useTheme } from '@/ui';
 
@@ -37,6 +38,7 @@ function SearchGroup<T>({
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const errorMessage = useErrorMessage();
+  const offlineDevice = useIsOffline();
   const [shown, setShown] = useState<number>(searchSettings.groupStep);
   const { items, hasNextPage, loadMore } = state;
 
@@ -55,12 +57,14 @@ function SearchGroup<T>({
       </Text>
     );
   } else if (state.error) {
+    // No connection reads as "offline", not as a failure of the search itself.
+    const offline = offlineDevice || normalizeError(state.error).code === 'NETWORK_ERROR';
     body = (
       <Notice
         testID={`search-${kind}-error`}
-        tone="danger"
-        title={t(`search.groups.${kind}.errorTitle`)}
-        body={errorMessage(state.error)}
+        tone={offline ? 'info' : 'danger'}
+        title={offline ? t('ui.offline.title') : t(`search.groups.${kind}.errorTitle`)}
+        body={offline && offlineDevice ? t('ui.offline.retryBody') : errorMessage(state.error)}
         actions={[{ label: t('ui.retry'), onPress: state.retry }]}
       />
     );

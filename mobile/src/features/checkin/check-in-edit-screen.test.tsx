@@ -9,27 +9,27 @@ import { CheckInDocument, UpdateCheckInDocument, UserCheckInsDocument } from './
 import { checkInFixture, connectionFixture, graphqlError, rulesMock } from './test-utils';
 
 let mockParams: Record<string, string> = { checkInId: 'c1' };
-const mockListeners: ((event: {
-  preventDefault: () => void;
-  data: { action: unknown };
-}) => void)[] = [];
-const mockDispatch = jest.fn();
+type MockRemoval = { data: { action: unknown }; repeat: () => void };
+/** What the screen last told `usePreventRemove`: whether leaving is held, and what to do then. */
+const mockGuard: { prevent: boolean; callback?: (event: MockRemoval) => void } = { prevent: false };
+const mockRepeat = jest.fn();
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
   Stack: { Screen: () => null },
   useLocalSearchParams: () => mockParams,
-  useNavigation: () => ({
-    addListener: (_type: string, listener: (typeof mockListeners)[number]) => {
-      mockListeners.push(listener);
-      return () => undefined;
-    },
-    dispatch: mockDispatch,
-  }),
+  usePreventRemove: (prevent: boolean, callback?: (event: MockRemoval) => void) => {
+    mockGuard.prevent = prevent;
+    mockGuard.callback = callback;
+    return () => {
+      mockGuard.prevent = false;
+    };
+  },
 }));
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockListeners.length = 0;
+  mockGuard.prevent = false;
+  mockGuard.callback = undefined;
   mockParams = { checkInId: 'c1' };
 });
 
@@ -376,39 +376,49 @@ describe('edit check-in: failures', () => {
 });
 
 describe('edit check-in: unsaved changes', () => {
+  /** The user tries to leave: when the screen holds the navigation, it reports it back. */
   const leave = () => {
-    const action = { type: 'GO_BACK' };
-    const event = { preventDefault: jest.fn(), data: { action } };
-    mockListeners.at(-1)?.(event);
-    return { action, event };
+    if (mockGuard.prevent)
+      mockGuard.callback?.({ data: { action: { type: 'GO_BACK' } }, repeat: mockRepeat });
+    return { held: mockGuard.prevent };
   };
 
   it('lets the user leave when nothing changed', async () => {
     await openEdit();
-    const { event } = leave();
-    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(leave().held).toBe(false);
+    expect(mockRepeat).not.toHaveBeenCalled();
   });
 
   it('asks before discarding changes, and discards on request', async () => {
     await openEdit();
     await fireEvent.changeText(screen.getByTestId('check-in-edit-caption'), 'Something new');
-    const { action, event } = leave();
-    expect(event.preventDefault).toHaveBeenCalled();
+    expect(leave().held).toBe(true);
     expect(await screen.findByText('Discard your changes?')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Keep editing' }));
-    expect(mockDispatch).not.toHaveBeenCalled();
+    expect(mockRepeat).not.toHaveBeenCalled();
     expect(screen.getByDisplayValue('Something new')).toBeTruthy();
 
     leave();
     await fireEvent.press(await screen.findByRole('button', { name: 'Discard' }));
-    expect(mockDispatch).toHaveBeenCalledWith(action);
+    expect(mockRepeat).toHaveBeenCalledTimes(1);
   });
 
   it('asks about a removed photo too', async () => {
     await openEdit();
     await fireEvent.press(screen.getByTestId('compose-photo-remove-saved-p1'));
-    const { event } = leave();
-    expect(event.preventDefault).toHaveBeenCalled();
+    expect(leave().held).toBe(true);
+  });
+});
+
+describe('edit check-in: offline', () => {
+  it('says the device is offline, with a retry, when the check-in cannot be loaded', async () => {
+    const view = await renderWithApi(<CheckInEditScreen />, {
+      mocks: [] as never,
+      offline: true,
+    });
+    await view.release();
+    expect(await screen.findByText('You are offline')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 });

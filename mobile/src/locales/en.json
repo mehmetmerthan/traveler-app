@@ -89,7 +89,12 @@
     "block": "Block",
     "cancel": "Cancel",
     "discoverPlaces": "Discover places",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "notFound": {
+      "title": "This page does not exist",
+      "body": "The link may be old or mistyped. Head back to the start.",
+      "action": "Go to the start"
+    }
   },
   "notifications": {
     "channelName": "Gezgin notifications",
@@ -153,51 +158,26 @@
     "toVerify": "Verify your email"
   },
   "screens": {
-    "home": {
-      "title": "Your feed is on its way",
-      "body": "Check-ins from people you follow will appear here."
-    },
-    "likers": {
-      "title": "Likes",
-      "body": "People who liked this check-in will appear here."
-    },
-    "place": {
-      "title": "Place",
-      "body": "Details, recent check-ins and a map of this place will appear here."
-    },
     "editProfile": {
       "title": "Edit profile"
     },
     "hometown": {
       "title": "Hometown"
     },
-    "visitMap": {
-      "title": "Visit map",
-      "body": "A map of the places visited will appear here."
-    },
     "statistics": {
-      "title": "Statistics",
-      "body": "Travel numbers and trends will appear here."
+      "title": "Statistics"
     },
     "badges": {
-      "title": "Badges",
-      "body": "Your badge collection, earned and locked, will appear here."
+      "title": "Badges"
     },
     "badge": {
-      "title": "Badge",
-      "body": "How to earn this badge and your progress will appear here."
+      "title": "Badge"
     },
     "challenges": {
-      "title": "Challenges",
-      "body": "Challenges you can join will appear here."
-    },
-    "notifications": {
-      "title": "Notifications",
-      "body": "Likes, comments, follows and badges will appear here."
+      "title": "Challenges"
     },
     "settings": {
-      "title": "Settings",
-      "body": "Account, privacy, notifications and more."
+      "title": "Settings"
     },
     "settingsAccount": {
       "title": "Account info"
@@ -432,6 +412,12 @@
         "title": "This place is not available",
         "body": "It may have been removed. Choose another place to check in.",
         "action": "Choose another place"
+      },
+      "leave": {
+        "title": "Discard this draft?",
+        "body": "Your caption and photos have not been shared. If you leave now, they will be lost.",
+        "discard": "Discard draft",
+        "keep": "Keep writing"
       }
     },
     "problems": {
@@ -1355,7 +1341,7 @@
       "effects": {
         "hidden": "They cannot find or see your profile, check-ins or comments.",
         "follows": "Follows and follow requests between you are removed.",
-        "content": "You will not see each other’s check-ins, likes or comments.",
+        "content": "You will not see each other's check-ins, likes or comments.",
         "unblock": "You can unblock them any time in Settings. Follows are not brought back."
       },
       "reportTitle": "Want to report them too?",

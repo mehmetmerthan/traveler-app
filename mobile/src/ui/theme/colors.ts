@@ -136,13 +136,48 @@ export const contrastPairs: readonly ContrastPair[] = [
   { fg: 'lockedIcon', bg: 'lockedBg', min: 3, use: 'Lock glyph on a locked badge' },
   { fg: 'borderStrong', bg: 'surface', min: 3, use: 'Input and control outlines on cards' },
   { fg: 'borderStrong', bg: 'canvas', min: 3, use: 'Input and control outlines on the background' },
-  { fg: 'onRank', bg: 'surface', min: 3, use: 'Ink ring of medals, rank discs and badges on cards' },
-  { fg: 'onRank', bg: 'canvas', min: 3, use: 'Ink ring of medals, rank discs and badges on the background' },
-  { fg: 'lockedIcon', bg: 'surface', min: 3, use: 'Dashed outline and padlock of a locked badge on cards' },
-  { fg: 'lockedIcon', bg: 'canvas', min: 3, use: 'Dashed outline and padlock of a locked badge on the background' },
-  { fg: 'accent', bg: 'primarySoft', min: 3, use: 'Accent parts of badge artwork on the standard face' },
-  { fg: 'accent', bg: 'accentSoft', min: 3, use: 'Accent parts of badge artwork on the special face' },
-  { fg: 'primary', bg: 'accentSoft', min: 3, use: 'Ink parts of badge artwork on the special face' },
+  {
+    fg: 'onRank',
+    bg: 'surface',
+    min: 3,
+    use: 'Ink ring of medals, rank discs and badges on cards',
+  },
+  {
+    fg: 'onRank',
+    bg: 'canvas',
+    min: 3,
+    use: 'Ink ring of medals, rank discs and badges on the background',
+  },
+  {
+    fg: 'lockedIcon',
+    bg: 'surface',
+    min: 3,
+    use: 'Dashed outline and padlock of a locked badge on cards',
+  },
+  {
+    fg: 'lockedIcon',
+    bg: 'canvas',
+    min: 3,
+    use: 'Dashed outline and padlock of a locked badge on the background',
+  },
+  {
+    fg: 'accent',
+    bg: 'primarySoft',
+    min: 3,
+    use: 'Accent parts of badge artwork on the standard face',
+  },
+  {
+    fg: 'accent',
+    bg: 'accentSoft',
+    min: 3,
+    use: 'Accent parts of badge artwork on the special face',
+  },
+  {
+    fg: 'primary',
+    bg: 'accentSoft',
+    min: 3,
+    use: 'Ink parts of badge artwork on the special face',
+  },
 ];
 
 /** Alpha used by the `overlay` token, read from its 8-digit hex. */

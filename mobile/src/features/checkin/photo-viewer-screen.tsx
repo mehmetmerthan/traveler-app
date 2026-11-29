@@ -80,7 +80,7 @@ export function PhotoViewerScreen() {
           loading={query.loading}
           error={query.error}
           onRetry={() => void query.refetch().catch(() => undefined)}
-          skeleton={<Skeleton shape="block" />}
+          skeleton={<Skeleton shape="block" testID="photo-viewer-skeleton" />}
         >
           {() => null}
         </DataState>

@@ -5,7 +5,7 @@ import { useTheme } from '@/ui';
 /**
  * Header options shared by every pushed screen (DESIGN_SYSTEM section 10): canvas background,
  * no shadow, title in the display family, back chevron in `primary`. Titles come from the
- * screens themselves (see `PlaceholderScreen`).
+ * screens themselves.
  */
 export function useStackScreenOptions(): NativeStackNavigationOptions {
   const { colors, textStyles } = useTheme();

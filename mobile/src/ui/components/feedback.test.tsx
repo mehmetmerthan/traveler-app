@@ -9,7 +9,7 @@ import {
 
 import { colors } from '../theme';
 import { ActionSheet } from './action-sheet';
-import { BottomSheet } from './bottom-sheet';
+import { BottomSheet, shouldDismissSheet } from './bottom-sheet';
 import { Dialog } from './dialog';
 import { EmptyState } from './empty-state';
 import { ErrorState } from './error-state';
@@ -357,6 +357,98 @@ describe('BottomSheet', () => {
       screen.getByRole('button', { name: 'Close sheet', includeHiddenElements: true }),
     );
     expect(onClose).toHaveBeenCalled();
+  });
+
+  /** A responder event for one finger that started at y = 0 and is now at `y`. */
+  const touch = (y: number, timestamp: number) => ({
+    nativeEvent: { touches: [{ pageX: 0, pageY: y }] },
+    touchHistory: {
+      indexOfSingleActiveTouch: 0,
+      mostRecentTimeStamp: timestamp,
+      numberActiveTouches: 1,
+      touchBank: [
+        {
+          touchActive: true,
+          startPageX: 0,
+          startPageY: 0,
+          startTimeStamp: 0,
+          currentPageX: 0,
+          currentPageY: y,
+          currentTimeStamp: timestamp,
+          previousPageX: 0,
+          previousPageY: 0,
+          previousTimeStamp: 0,
+        },
+      ],
+    },
+  });
+
+  it('closes when the grab handle is dragged far enough down', async () => {
+    const onClose = jest.fn();
+    await renderUi(
+      <BottomSheet visible onClose={onClose} testID="sheet">
+        <NativeText>Body</NativeText>
+      </BottomSheet>,
+    );
+    const handle = screen.getByTestId('sheet-handle', { includeHiddenElements: true });
+    await fireEvent(handle, 'responderGrant', touch(0, 0));
+    await fireEvent(handle, 'responderMove', touch(200, 300));
+    await fireEvent(handle, 'responderRelease', touch(200, 300));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays open when the grab handle is only nudged', async () => {
+    const onClose = jest.fn();
+    await renderUi(
+      <BottomSheet visible onClose={onClose} testID="sheet">
+        <NativeText>Body</NativeText>
+      </BottomSheet>,
+    );
+    const handle = screen.getByTestId('sheet-handle', { includeHiddenElements: true });
+    await fireEvent(handle, 'responderGrant', touch(0, 0));
+    await fireEvent(handle, 'responderMove', touch(10, 1000));
+    await fireEvent(handle, 'responderRelease', touch(10, 1000));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  describe('under reduce motion', () => {
+    beforeEach(() => {
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('still closes on a long drag and stays open on a nudge', async () => {
+      const onClose = jest.fn();
+      await renderUi(
+        <BottomSheet visible onClose={onClose} testID="sheet">
+          <NativeText>Body</NativeText>
+        </BottomSheet>,
+      );
+      // Let the reduce-motion answer arrive before dragging.
+      await act(async () => {
+        await Promise.resolve();
+      });
+      const handle = screen.getByTestId('sheet-handle', { includeHiddenElements: true });
+      await fireEvent(handle, 'responderGrant', touch(0, 0));
+      await fireEvent(handle, 'responderMove', touch(10, 1000));
+      await fireEvent(handle, 'responderRelease', touch(10, 1000));
+      expect(onClose).not.toHaveBeenCalled();
+
+      await fireEvent(handle, 'responderGrant', touch(0, 0));
+      await fireEvent(handle, 'responderMove', touch(200, 1300));
+      await fireEvent(handle, 'responderRelease', touch(200, 1300));
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('decides a swipe by distance or by a quick flick, never upwards', () => {
+    expect(shouldDismissSheet(130, 0, 800)).toBe(true);
+    expect(shouldDismissSheet(60, 0, 800)).toBe(false);
+    expect(shouldDismissSheet(30, 1.2, 800)).toBe(true);
+    expect(shouldDismissSheet(10, 1.2, 800)).toBe(false);
+    expect(shouldDismissSheet(-200, -2, 800)).toBe(false);
+    // On a short screen the distance scales down to a quarter of it.
+    expect(shouldDismissSheet(90, 0, 300)).toBe(true);
   });
 
   it('unmounts after the exit animation', async () => {

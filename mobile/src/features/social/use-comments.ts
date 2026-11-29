@@ -54,6 +54,7 @@ export function useComments(checkInId: string) {
     /** The error of the first page while nothing is loaded; later failures keep the list. */
     error: connection ? null : (query.error ?? null),
     hasNextPage,
+    endCursor: connection?.pageInfo.endCursor ?? null,
     loadMore,
     loadingMore,
     moreError,

@@ -1,5 +1,11 @@
-import type { ReactElement, ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, View, type RefreshControlProps } from 'react-native';
+import type { ReactElement, ReactNode, Ref } from 'react';
+import {
+  KeyboardAvoidingView,
+  ScrollView,
+  View,
+  type RefreshControlProps,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import type { ColorToken } from '../theme/colors';
 import { useTheme } from '../theme/theme-provider';
@@ -19,6 +25,8 @@ export type ScreenProps = {
   /** Lift content above the keyboard (forms). */
   keyboardAvoiding?: boolean;
   refreshControl?: ReactElement<RefreshControlProps>;
+  /** The scroll view, for screens that scroll to something (only with `scroll`). */
+  scrollRef?: Ref<ScrollViewInstance>;
   testID?: string;
 };
 
@@ -31,6 +39,7 @@ export function Screen({
   background = 'canvas',
   keyboardAvoiding = false,
   refreshControl,
+  scrollRef,
   testID,
 }: ScreenProps) {
   const { colors, sizes, spacing } = useTheme();
@@ -48,6 +57,7 @@ export function Screen({
 
   const body = scroll ? (
     <ScrollView
+      ref={scrollRef}
       testID={testID ? `${testID}-scroll` : undefined}
       refreshControl={refreshControl}
       keyboardShouldPersistTaps="handled"

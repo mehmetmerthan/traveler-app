@@ -12,6 +12,7 @@ import { connectionFixture } from '@/features/checkin/test-utils';
 import { UserProfileDocument } from '@/features/social/follow-operations';
 import { otherUserFixture } from '@/features/social/test-utils';
 import { createAppCache } from '@/lib/apollo';
+import { preloadRoutes } from '@/features/shell/preload-routes';
 import { initI18n } from '@/lib/i18n';
 
 import { useSessionStore } from '../auth/session-store';
@@ -39,6 +40,7 @@ jest.mock('expo-splash-screen', () => ({
 
 // Absolute and derived from this file (TESTING section 7).
 const appRoot = path.resolve(__dirname, '../../../app');
+preloadRoutes(appRoot);
 
 const mocked = jest.mocked(Notifications);
 

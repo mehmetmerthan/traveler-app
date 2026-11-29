@@ -4,6 +4,7 @@ import {
   Easing,
   KeyboardAvoidingView,
   Modal,
+  PanResponder,
   Pressable,
   ScrollView,
   View,
@@ -11,15 +12,33 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { sheetDrag } from '../theme/motion';
 import { useTheme } from '../theme/theme-provider';
 import { Text } from './text';
 import { OverlayToast } from './toast';
 import { useInsets } from './use-insets';
 import { useReduceMotion } from './use-reduce-motion';
 
+/**
+ * Whether releasing a downward drag of the grab handle closes the sheet: a drag past a quarter
+ * of the window (at most 120 pt), or a quick flick of at least 20 pt (`sheetDrag` tokens).
+ * Pure, so it is unit tested.
+ */
+export function shouldDismissSheet(dy: number, vy: number, windowHeight: number): boolean {
+  if (dy <= 0) return false;
+  const { distanceFraction, maxDistance, flickVelocity, flickMinDistance } = sheetDrag;
+  return (
+    dy > Math.min(maxDistance, windowHeight * distanceFraction) ||
+    (vy > flickVelocity && dy > flickMinDistance)
+  );
+}
+
 export type BottomSheetProps = {
   visible: boolean;
-  /** Called for the scrim tap and the Android back button. The caller sets `visible` to false. */
+  /**
+   * Called for the scrim tap, the Android back button and a swipe down on the grab handle. The
+   * caller sets `visible` to false.
+   */
   onClose: () => void;
   title?: string;
   children?: ReactNode;
@@ -38,6 +57,44 @@ export function BottomSheet({ visible, onClose, title, children, testID }: Botto
   const reduceMotion = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(0));
   const [mounted, setMounted] = useState(visible);
+  // How far the grab handle has pulled the sheet down; reset when the sheet opens again.
+  const [drag] = useState(() => new Animated.Value(0));
+  // What the drag handlers need to see fresh, kept in a plain object (not read while rendering).
+  const [latest] = useState(() => ({
+    onClose,
+    windowHeight,
+    settle: motion.springs.gentle,
+    reduce: reduceMotion,
+    fast: motion.durations.fast,
+  }));
+  useEffect(() => {
+    // The responder is created once and outlives renders, so it reads the latest values here.
+    /* eslint-disable react-hooks/immutability */
+    latest.onClose = onClose;
+    latest.windowHeight = windowHeight;
+    latest.settle = motion.springs.gentle;
+    latest.reduce = reduceMotion;
+    latest.fast = motion.durations.fast;
+    /* eslint-enable react-hooks/immutability */
+  });
+  const [pan] = useState(() => {
+    // Back into place: the sheets' gentle spring, or a short timing under reduce motion.
+    const settle = () =>
+      (latest.reduce
+        ? Animated.timing(drag, { toValue: 0, duration: latest.fast, useNativeDriver: true })
+        : Animated.spring(drag, { toValue: 0, ...latest.settle, useNativeDriver: true })
+      ).start();
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderMove: (_event, gesture) => drag.setValue(Math.max(0, gesture.dy)),
+      onPanResponderRelease: (_event, gesture) => {
+        if (shouldDismissSheet(gesture.dy, gesture.vy, latest.windowHeight)) latest.onClose();
+        else settle();
+      },
+      onPanResponderTerminate: settle,
+    });
+  });
 
   // Mount before the enter animation; unmount only after the exit animation finished.
   if (visible && !mounted) setMounted(true);
@@ -45,6 +102,7 @@ export function BottomSheet({ visible, onClose, title, children, testID }: Botto
   useEffect(() => {
     if (!mounted) return;
     const entering = visible;
+    if (entering) drag.setValue(0);
     const duration = reduceMotion
       ? motion.durations.fast
       : entering
@@ -59,13 +117,14 @@ export function BottomSheet({ visible, onClose, title, children, testID }: Botto
     }).start(({ finished }) => {
       if (finished && !entering) setMounted(false);
     });
-  }, [visible, mounted, reduceMotion, progress, motion]);
+  }, [visible, mounted, reduceMotion, progress, motion, drag]);
 
   if (!mounted) return null;
 
-  const travel = reduceMotion
+  const slide = reduceMotion
     ? 0
     : progress.interpolate({ inputRange: [0, 1], outputRange: [windowHeight, 0] });
+  const travel = Animated.add(slide, drag);
 
   return (
     <Modal transparent visible animationType="none" statusBarTranslucent onRequestClose={onClose}>
@@ -110,23 +169,31 @@ export function BottomSheet({ visible, onClose, title, children, testID }: Botto
             boxShadow: elevation.high,
           }}
         >
+          {/* The grab handle: drag it down to close. Closing has non-gesture routes too (scrim, back). */}
           <View
+            testID={testID ? `${testID}-handle` : undefined}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             style={{
-              alignSelf: 'center',
-              width: sizes.avatarMd,
-              height: spacing.xs,
-              marginTop: spacing.sm,
-              borderRadius: radii.pill,
-              backgroundColor: colors.borderStrong,
+              paddingVertical: spacing.md,
+              alignItems: 'center',
             }}
-          />
+            {...pan.panHandlers}
+          >
+            <View
+              style={{
+                width: sizes.avatarMd,
+                height: spacing.xs,
+                borderRadius: radii.pill,
+                backgroundColor: colors.borderStrong,
+              }}
+            />
+          </View>
           <ScrollView
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
               paddingHorizontal: sizes.screenPadding,
-              paddingTop: spacing.lg,
+              paddingTop: spacing.sm,
               paddingBottom: insets.bottom + spacing.lg,
               gap: spacing.md,
             }}

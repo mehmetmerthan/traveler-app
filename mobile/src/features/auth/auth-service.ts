@@ -47,6 +47,11 @@ export type AuthServiceOptions = {
    * network never keeps the user signed in.
    */
   beforeSignOut?: () => Promise<void>;
+  /**
+   * Called with the account's language (`TR` or `EN`) when a session starts. The app adopts it
+   * when the device has no language choice of its own. Best effort: a failure changes nothing.
+   */
+  adoptLanguage?: (accountLanguage: string) => Promise<void>;
   /** Device description stored with the session; omitted when unknown. */
   device?: { label?: string; platform?: 'IOS' | 'ANDROID' };
 };
@@ -65,6 +70,7 @@ export function createAuthService({
   onSignedIn,
   onSignedOut,
   beforeSignOut,
+  adoptLanguage,
   device,
 }: AuthServiceOptions) {
   async function mutate<TData>(options: Parameters<AuthClient['mutate']>[0]): Promise<TData> {
@@ -81,9 +87,12 @@ export function createAuthService({
   async function startSession(auth: {
     accessToken: string;
     refreshToken: string;
-    account: { id: string };
+    account: { id: string; language?: string };
   }) {
     await tokenStore.setTokens({ accessToken: auth.accessToken, refreshToken: auth.refreshToken });
+    if (adoptLanguage && auth.account.language) {
+      await adoptLanguage(auth.account.language).catch(() => undefined);
+    }
     onSignedIn(auth.account.id);
   }
 

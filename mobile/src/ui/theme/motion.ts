@@ -30,6 +30,18 @@ export const press = {
   opacity: 0.7,
 } as const;
 
+/** Dragging a bottom sheet by its grab handle (DESIGN_SYSTEM section 7.3c). */
+export const sheetDrag = {
+  /** A drag past this fraction of the window height closes the sheet... */
+  distanceFraction: 0.25,
+  /** ...but never needs more than this many points. */
+  maxDistance: 120,
+  /** A flick faster than this (points per millisecond) closes the sheet... */
+  flickVelocity: 0.8,
+  /** ...once it has moved at least this far. */
+  flickMinDistance: 20,
+} as const;
+
 export const listEntrance = {
   /** Vertical travel in points. */
   translateY: 12,

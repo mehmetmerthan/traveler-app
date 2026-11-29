@@ -315,3 +315,14 @@ describe('search: recent searches', () => {
     expect(await screen.findByText('Ada Yılmaz')).toBeTruthy();
   });
 });
+
+describe('search: offline', () => {
+  it('says each group is offline, with a retry, when the device has no connection', async () => {
+    mockParams = { q: 'ist' };
+    const view = await renderWithApi(<SearchScreen />, { mocks: [] as never, offline: true });
+    await view.release();
+    expect(await screen.findByTestId('search-users-error')).toBeTruthy();
+    expect(screen.getAllByText('You are offline').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Try again' }).length).toBeGreaterThan(0);
+  });
+});

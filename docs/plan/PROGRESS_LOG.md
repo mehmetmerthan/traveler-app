@@ -605,3 +605,43 @@
   - P6-02: the validation-error probing of admin names.
   - P6-04: an admin journey; a development clock control for the month rollover.
   - P6-05: a session cleanup must keep the rows the active-user statistic needs.
+
+## 2026-11-30 00:33 — P6-03 — DONE
+- Owner: mobile-dev · Fix rounds: 1 · Review: APPROVE (0 BLOCKER, 0 MAJOR, 7 MINOR, NOTEs). The MINOR findings:
+  - a leftover old Turkish term;
+  - checklist cells that claimed tests which did not exist;
+  - a route-level accessibility audit that could pass without checking anything;
+  - a source scan that accepted any prop spread;
+  - the untested 10-page cap on the comment search;
+  - an adopted account language that stuck to the next user;
+  - an untokenized sheet animation, and two Turkish wordings.
+
+  All were fixed in one round, together with four NOTEs (among them a real-router save-then-leave test). There was no second review: the changes are targeted, and each is pinned by a test.
+- Summary: every route of DESIGN_SYSTEM §10.1 was checked against the PRD. §10.15 "Completeness checklist (P6-03)" has one line per route (41 signed-in, 6 signed-out) with the fixes F1–F14. Fixes:
+  - `useLeaveGuard` is rebuilt on `usePreventRemove` (the old listener never fired on SDK 58).
+  - A discard confirmation when closing a compose draft.
+  - Swipe-to-dismiss for the bottom sheet, with `motion.sheetDrag` tokens.
+  - A localized not-found screen.
+  - Offline states in the search groups and on six screens, plus two more found by the review.
+  - The account language is adopted on first sign-in.
+  - A `CHECKIN_COMMENTED` notification scrolls to its comment.
+  - A Turkish copy pass.
+  - Placeholder screens and copy removed.
+  - Faster router suites.
+  - `format:check` in the gate.
+
+  The review round also fixed duplicate comment-page requests and a reveal that did not re-run.
+- Key paths: `mobile/src/features/system/use-leave-guard.ts`, `mobile/src/ui/components/bottom-sheet.tsx`, `mobile/app/+not-found.tsx`, `mobile/src/lib/i18n/language-preference.ts`, `mobile/src/features/social/comments-section.tsx`, `mobile/src/features/checkin/reveal-comment.ts`, `mobile/src/ui/a11y-source.test.ts`, `mobile/src/features/shell/route-map.test.tsx`, `mobile/src/locales/{tr,en}.json`, DESIGN_SYSTEM §7.3c, §9, §10.15
+- Verification (Coordinator runs): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (118 suites, 1616 tests; i18n 1024 keys each; codegen OK; `format:check` clean; expo-doctor 20/20).
+  - The first run failed only because expo-doctor's schema check timed out reaching the Expo API (`exp.host`, a network timeout). The doctor alone then passed, and the full gate passed on the rerun.
+  - Committed alone with a path-limited add while the P6-02 fixes run. No backend file is included, and no schema file differs from HEAD.
+- Tests changed on purpose (each judged by the review as not a weakening):
+  - The `beforeRemove` mocks became `usePreventRemove` mocks, with a real-router test added.
+  - The compose close test was split into the no-draft and draft cases.
+  - `notificationHref` now expects `?commentId=`.
+  - The screens-copy test pins title-only entries.
+  - A params mock was added to the detail test.
+- Process note: the worker staged a file deletion with `git rm --cached`. The Coordinator unstaged it before the P6-01 commit, and later briefs forbid any index-changing git command.
+- Decisions: D-087 (refines D-043, D-053, D-058, D-070) · Human to-do: none
+- Device QA: one block added to HANDOFF section 4 (bottom-sheet swipe, unsaved-changes guards, the comment scroll offset, screen readers, the largest font scale on 320 pt, account language, unknown links, the new Turkish copy, production dev routes).
+- Follow-ups: STATE row P6-07 (the declined `Place.obtainableBadges` viewer state, which needs a contract addition, goes to HANDOFF section 7).

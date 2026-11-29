@@ -6,6 +6,7 @@ import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { unreadCountMock } from '@/features/notifications/test-utils';
 import { createAppCache } from '@/lib/apollo';
+import { preloadRoutes } from '@/features/shell/preload-routes';
 import { initI18n } from '@/lib/i18n';
 
 import { useSessionStore } from '../auth/session-store';
@@ -41,6 +42,7 @@ jest.mock('expo-splash-screen', () => ({
 // Absolute and derived from this file (TESTING section 7): a relative './app' follows the casing
 // of the shell's working directory, which would load a second copy of React on Windows.
 const appRoot = path.resolve(__dirname, '../../../app');
+preloadRoutes(appRoot);
 
 afterEach(() => {
   useSessionStore.setState({ status: 'loading', userId: null });

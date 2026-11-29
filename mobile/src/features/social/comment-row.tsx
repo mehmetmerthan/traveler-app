@@ -1,3 +1,4 @@
+import type { ComponentRef, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -15,6 +16,10 @@ export type CommentRowProps = {
   onDelete: () => void;
   /** Opens the report dialog. Drawn for comments by other people only (`author.viewerRelationship`). */
   onReport?: () => void;
+  /** The comment a notification pointed at: drawn on a soft tint so it is easy to find. */
+  highlighted?: boolean;
+  /** The row's view, for scrolling it into view. */
+  rowRef?: Ref<ComponentRef<typeof View>>;
   testID?: string;
 };
 
@@ -22,14 +27,36 @@ export type CommentRowProps = {
  * One comment (CMT-2): avatar, author (opens the profile), relative time, the text, and a delete
  * control that exists only when the server granted it. The row never works out ownership itself.
  */
-export function CommentRow({ comment, onOpenAuthor, onDelete, onReport, testID }: CommentRowProps) {
+export function CommentRow({
+  comment,
+  onOpenAuthor,
+  onDelete,
+  onReport,
+  highlighted = false,
+  rowRef,
+  testID,
+}: CommentRowProps) {
   const { t } = useTranslation();
   const format = useFormat();
-  const { spacing } = useTheme();
+  const { spacing, colors, radii } = useTheme();
   const id = testID ?? `comment-${comment.id}`;
   const name = userName(comment.author);
   return (
-    <View testID={id} style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' }}>
+    <View
+      ref={rowRef}
+      testID={id}
+      style={[
+        { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
+        highlighted
+          ? {
+              backgroundColor: colors.primarySoft,
+              borderRadius: radii.md,
+              padding: spacing.sm,
+              margin: -spacing.sm,
+            }
+          : null,
+      ]}
+    >
       <Touchable
         testID={`${id}-author`}
         accessibilityRole="link"

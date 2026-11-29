@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
+import { preloadRoutes } from '@/features/shell/preload-routes';
 import { initI18n } from '@/lib/i18n';
 
 import { useSessionStore } from '../auth/session-store';
@@ -27,6 +28,7 @@ jest.mock('expo-splash-screen', () => ({
 // Absolute and derived from this file: a relative './app' follows the casing of the shell's
 // working directory (`c:` versus `C:` on Windows), which would load a second copy of React.
 const appRoot = path.resolve(__dirname, '../../../app');
+preloadRoutes(appRoot);
 
 function signedIn() {
   useSessionStore.setState({ status: 'signedIn', userId: devUserId });
@@ -247,6 +249,25 @@ describe('pushed screens', () => {
   });
 });
 
+describe('unknown links', () => {
+  it('shows a localized "page does not exist" screen that leads home when signed in', async () => {
+    signedIn();
+    await renderRouter(appRoot, { initialUrl: '/no/such/page' });
+    expect(await screen.findByTestId('screen-notFound')).toBeTruthy();
+    expect(screen.getByText('This page does not exist')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Go to the start' }));
+    expect(await screen.findByTestId('screen-home')).toBeTruthy();
+  });
+
+  it('leads a signed-out user to the Intro', async () => {
+    signedOut();
+    await renderRouter(appRoot, { initialUrl: '/no/such/page' });
+    expect(await screen.findByTestId('screen-notFound')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Go to the start' }));
+    expect(await screen.findByTestId('screen-intro')).toBeTruthy();
+  });
+});
+
 describe('development routes', () => {
   const globals = globalThis as unknown as { __DEV__: boolean };
   const original = globals.__DEV__;
@@ -260,5 +281,29 @@ describe('development routes', () => {
     await renderRouter(appRoot, { initialUrl: '/dev/status' });
     expect(await screen.findByText('Server connection')).toBeTruthy();
     expect(screen).toHavePathname('/dev/status');
+  });
+  it('serves the component gallery under /dev/gallery in development', async () => {
+    globals.__DEV__ = true;
+    signedIn();
+    await renderRouter(appRoot, { initialUrl: '/dev/gallery' });
+    expect(await screen.findByRole('header', { name: 'Gallery' })).toBeTruthy();
+    expect(screen).toHavePathname('/dev/gallery');
+  });
+
+  const production: [string, string][] = [
+    ['/dev/gallery', 'signed in'],
+    ['/dev/gallery', 'signed out'],
+    ['/dev/status', 'signed in'],
+    ['/dev/status', 'signed out'],
+  ];
+  it.each(production)('does not serve %s in a production build (%s)', async (path, who) => {
+    globals.__DEV__ = false;
+    if (who === 'signed in') signedIn();
+    else signedOut();
+    await renderRouter(appRoot, { initialUrl: path });
+    // Neither development screen renders, and the user lands on a real screen.
+    expect(screen.queryByRole('header', { name: 'Gallery' })).toBeNull();
+    expect(screen.queryByText('Server connection')).toBeNull();
+    expect(screen).not.toHavePathname(path);
   });
 });

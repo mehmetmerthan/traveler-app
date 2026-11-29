@@ -6,6 +6,7 @@ import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { createAppCache } from '@/lib/apollo';
 import { unreadCountMock } from '@/features/notifications/test-utils';
+import { preloadRoutes } from '@/features/shell/preload-routes';
 import { initI18n } from '@/lib/i18n';
 import { languages } from '@/lib/i18n/languages';
 import { routes } from '@/lib/routes';
@@ -14,7 +15,6 @@ import { useSessionStore } from '../auth/session-store';
 import { OwnProfileDocument } from '../profile/profile-operations';
 import { ownProfileData } from '../profile/test-utils';
 import { createTestRuntime as mockCreateTestRuntime } from '../auth/test-utils';
-import { placeholderIds } from './placeholder-screen';
 
 initI18n('en');
 
@@ -37,6 +37,7 @@ jest.mock('expo-splash-screen', () => ({
 // Absolute and derived from this file: a relative './app' follows the casing of the shell's
 // working directory (`c:` versus `C:` on Windows), which would load a second copy of React.
 const appRoot = path.resolve(__dirname, '../../../app');
+preloadRoutes(appRoot);
 
 afterEach(() => {
   useSessionStore.setState({ status: 'loading', userId: null });
@@ -124,6 +125,18 @@ const signedInScreens: [string, string, string][] = [
   ['Block', String(routes.block('u1')), 'screen-block'],
 ];
 
+/**
+ * Every control a screen shows has a role and an accessible name (QLT accessibility): a button,
+ * link, tab, switch, checkbox or radio without a label would be unusable with a screen reader.
+ */
+function expectNamedControls() {
+  const controls = screen.queryAllByRole(
+    /^(button|link|tab|switch|checkbox|radio|radiogroup|menuitem|imagebutton|search)$/,
+  );
+  for (const control of controls) expect(control).toHaveAccessibleName();
+  return controls.length;
+}
+
 describe('route map: signed-out screens', () => {
   it.each(signedOutScreens.map((entry, index) => [...entry, signedOutPaths[index]]))(
     '%s is served',
@@ -132,9 +145,26 @@ describe('route map: signed-out screens', () => {
       await renderRouter(appRoot, { initialUrl: String(path) });
       expect(await screen.findByTestId(String(testId))).toBeTruthy();
       expect(screen).toHavePathname(String(path));
+      // The query really finds controls: every signed-out screen has buttons or links.
+      expect(expectNamedControls()).toBeGreaterThan(0);
     },
   );
 });
+
+/**
+ * The fewest named controls each route shows in its first rendered state (served with no data,
+ * so a skeleton or a retry panel). Every route has at least one; the larger screens must keep
+ * their entries and actions. Raise a number when a screen gains controls.
+ */
+const minimumControls: Record<string, number> = {
+  '/': 5,
+  '/explore': 5,
+  '/leaderboard': 5,
+  '/profile': 5,
+  '/settings': 11,
+  '/report': 5,
+  '/block/u1': 3,
+};
 
 describe('route map: signed-in screens (deep links)', () => {
   it.each(signedInScreens)('%s is served at its deep-link path', async (_name, url, testId) => {
@@ -142,6 +172,9 @@ describe('route map: signed-in screens (deep links)', () => {
     await renderRouter(appRoot, { initialUrl: url });
     expect(await screen.findByTestId(testId)).toBeTruthy();
     expect(screen).toHavePathname(url.split('?')[0]);
+    const path = url.split('?')[0];
+    // Never vacuous: a route that rendered no control at all would pass an empty loop.
+    expect(expectNamedControls()).toBeGreaterThanOrEqual(minimumControls[path] ?? 1);
   });
 });
 
@@ -227,15 +260,16 @@ describe('challenges panels', () => {
 });
 
 describe('screen copy', () => {
-  it('has a title and a description in Turkish and English for every placeholder', () => {
+  it('holds a header title in Turkish and English for every screen, and no placeholder bodies', () => {
     for (const language of ['tr', 'en'] as const) {
       const catalog = languages[language].translation.screens as Record<
         string,
         { title?: string; body?: string }
       >;
-      for (const id of placeholderIds) {
-        expect(catalog[id]?.title?.length ?? 0).toBeGreaterThan(0);
-        expect(catalog[id]?.body?.length ?? 0).toBeGreaterThan(0);
+      for (const entry of Object.values(catalog)) {
+        expect(entry.title?.length ?? 0).toBeGreaterThan(0);
+        // "Coming soon" style copy belongs to screens that no longer exist.
+        expect(Object.keys(entry)).toEqual(['title']);
       }
     }
   });

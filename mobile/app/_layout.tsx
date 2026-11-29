@@ -21,7 +21,7 @@ import { AppErrorBoundary, ErrorFallback } from '@/features/system/error-boundar
 import { RestAccessProvider, type RestAccess } from '@/lib/api';
 import { ConnectivityProvider, useOnReconnect } from '@/lib/connectivity';
 import { initI18n } from '@/lib/i18n';
-import { useStoredLanguage } from '@/lib/i18n/language-preference';
+import { adoptAccountLanguage, useStoredLanguage } from '@/lib/i18n/language-preference';
 import { CelebrationProvider, ToastProvider } from '@/ui/components';
 import { ThemeProvider, useTheme } from '@/ui/theme';
 import { useAppFonts } from '@/ui/theme/fonts';
@@ -104,6 +104,7 @@ export default function RootLayout() {
         onSignedOut: signOut,
         // The device token leaves the server before the session ends (BR-15.6).
         beforeSignOut: pushRuntime.registration.unregister,
+        adoptLanguage: adoptAccountLanguage,
         device:
           Platform.OS === 'ios' || Platform.OS === 'android'
             ? { platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID' }

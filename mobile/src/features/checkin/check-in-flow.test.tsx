@@ -6,6 +6,7 @@ import { AccessibilityInfo } from 'react-native';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { createAppCache } from '@/lib/apollo';
+import { preloadRoutes } from '@/features/shell/preload-routes';
 import { initI18n } from '@/lib/i18n';
 import { NearbyPlacesDocument } from '@/features/places/places-operations';
 
@@ -41,6 +42,7 @@ jest.mock('expo-splash-screen', () => ({
 
 // Absolute and derived from this file (see TESTING section 7).
 const appRoot = path.resolve(__dirname, '../../../app');
+preloadRoutes(appRoot);
 
 const input = {
   clientRequestId: 'req-flow',
@@ -154,13 +156,35 @@ describe('check-in flow, end to end through the router', () => {
     expect(useComposeStore.getState().result).toBeNull();
   });
 
-  it('closes the flow from compose and drops the draft', async () => {
+  it('closes the flow from compose without asking when nothing was written', async () => {
+    serveFlow();
+    await openFlow();
+    await fireEvent.press(await screen.findByTestId('place-place-1'));
+    await screen.findByTestId('compose-submit');
+    await fireEvent.press(screen.getByTestId('check-in-flow-close'));
+    expect(await screen.findByTestId('screen-home')).toBeTruthy();
+    expect(screen.queryByText('Discard this draft?')).toBeNull();
+    await waitFor(() => expect(useComposeStore.getState().session).toBeNull());
+  });
+
+  it('asks before closing compose with a draft, keeps it on "Keep writing", drops it on "Discard draft"', async () => {
     serveFlow();
     await openFlow();
     await fireEvent.press(await screen.findByTestId('place-place-1'));
     await screen.findByTestId('compose-submit');
     await fireEvent.changeText(screen.getByTestId('compose-caption'), 'draft');
+
     await fireEvent.press(screen.getByTestId('check-in-flow-close'));
+    expect(await screen.findByText('Discard this draft?')).toBeTruthy();
+    expect(screen).toHavePathname('/new-check-in/compose');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep writing' }));
+    await waitFor(() => expect(screen.queryByText('Discard this draft?')).toBeNull());
+    expect(screen).toHavePathname('/new-check-in/compose');
+    expect(useComposeStore.getState().session?.caption).toBe('draft');
+
+    await fireEvent.press(screen.getByTestId('check-in-flow-close'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Discard draft' }));
     expect(await screen.findByTestId('screen-home')).toBeTruthy();
     await waitFor(() => expect(useComposeStore.getState().session).toBeNull());
   });

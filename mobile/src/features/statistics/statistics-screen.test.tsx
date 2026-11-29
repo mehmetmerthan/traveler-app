@@ -122,3 +122,12 @@ describe('statistics screen', () => {
     expect(await screen.findByLabelText('Check-ins: 58')).toBeTruthy();
   });
 });
+
+describe('statistics screen: offline', () => {
+  it('says the device is offline, with a retry, when nothing is loaded', async () => {
+    const view = await renderWithApi(<StatisticsScreen />, { mocks: [] as never, offline: true });
+    await view.release();
+    expect(await screen.findByText('You are offline')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+});

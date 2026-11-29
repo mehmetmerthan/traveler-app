@@ -243,6 +243,39 @@ the list above.)*
 - [ ] "Show more", end-of-list paging, pull to refresh, refetch on tab focus and after airplane mode; the monthly medal at 40 pt in a row and its badge detail.
 - [ ] The empty-state actions ("Find people", "Check in"); the saved view survives a restart and is not reused by another account.
 
+**P6-03 — Completeness and consistency pass**
+- [ ] Bottom-sheet swipe (map visits, photo options, camera permission):
+  - dragging the handle is smooth;
+  - a short drag springs back with the gentle spring, and with Reduce Motion on a quick fade;
+  - scrolling inside the sheet and the Android back button still work.
+- [ ] Unsaved-changes guards:
+  - iOS: swiping down on the check-in modal with a draft shows "Taslak silinsin mi?";
+  - Android: the hardware back button shows the same dialog;
+  - the header close button on Edit profile and Edit check-in asks about unsaved changes;
+  - saving leaves the screen without a dialog.
+- [ ] A `CHECKIN_COMMENTED` notification scrolls the comment into view with its tint, both when the comment is on the first page and when it is on a later one:
+  - the offset is right (measured with `measureLayout` on a real device);
+  - nothing jumps.
+- [ ] VoiceOver and TalkBack:
+  - the reading order on Intro, the tabs, the check-in detail, the leaderboard podium and the visit map list;
+  - the labels of the new dialogs.
+- [ ] At the largest font scale and on a 320 pt wide phone, nothing clips in:
+  - tab bar labels;
+  - leaderboard rows and podium;
+  - profile stat chips;
+  - notification and settings rows;
+  - auth forms;
+  - dialog buttons;
+  - challenge cards.
+- [ ] Account language:
+  - sign in on a device with no language choice using an account set to the other language: the app switches once;
+  - after a restart, signed out, the app keeps that language;
+  - a second account with the other language switches again;
+  - a language chosen in Settings is never overridden.
+- [ ] An unknown link (for example `gezgin://x/y`), signed in and signed out, shows "Bu sayfa bulunamadı", and "Go to the start" works.
+- [ ] Read the new Turkish copy on screen ("Taslak silinsin mi?", "Taslağı sil", "Bu sayfa bulunamadı", the intro "Meydan okumaları tamamla").
+- [ ] In a production build, `/dev/gallery` and `/dev/status` cannot be reached.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

@@ -20,6 +20,7 @@ jest.mock('expo-router', () => ({
     Screen: ({ options }: { options?: { headerRight?: () => unknown } }) =>
       (options?.headerRight?.() ?? null) as never,
   },
+  useLocalSearchParams: () => ({}),
 }));
 
 beforeEach(() => {

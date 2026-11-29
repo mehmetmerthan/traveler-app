@@ -1,54 +1,42 @@
-import { useNavigation } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-
-/** The part of the navigation object the guard uses (`beforeRemove`). */
-type LeaveGuardNavigation = {
-  addListener: (
-    type: 'beforeRemove',
-    listener: (event: { preventDefault: () => void; data: { action: unknown } }) => void,
-  ) => () => void;
-  dispatch: (action: never) => void;
-};
+import { usePreventRemove } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 
 /**
- * Unsaved-changes guard: while `dirty`, leaving the screen (header back, swipe, hardware back)
- * is held and `confirmOpen` becomes true. `discard()` lets the held navigation continue,
- * `stay()` cancels it, and `allowLeave()` lets the next navigation through without asking (call
- * it right before leaving after a successful save).
+ * Unsaved-changes guard: while `dirty`, leaving the screen (header back, swipe, hardware back,
+ * a modal's close button) is held and `confirmOpen` becomes true. `discard()` lets the held
+ * navigation continue, `stay()` cancels it, and `allowLeave()` lets the next navigation through
+ * without asking (call it right before leaving after a successful save).
+ *
+ * Built on `usePreventRemove`, the removal guard of the Expo Router SDK this app uses (the
+ * older `beforeRemove` event no longer exists there).
  */
 export function useLeaveGuard(dirty: boolean) {
-  const navigation = useNavigation() as unknown as LeaveGuardNavigation;
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const dirtyRef = useRef(dirty);
-  const allowed = useRef(false);
-  const held = useRef<unknown>(null);
+  const [allowed, setAllowed] = useState(false);
+  const held = useRef<(() => void) | null>(null);
 
-  useEffect(() => {
-    dirtyRef.current = dirty;
-  }, [dirty]);
-
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', (event) => {
-        if (allowed.current || !dirtyRef.current) return;
-        event.preventDefault();
-        held.current = event.data.action;
-        setConfirmOpen(true);
-      }),
-    [navigation],
-  );
+  const disablePrevention = usePreventRemove(dirty && !allowed, ({ repeat }) => {
+    held.current = repeat;
+    setConfirmOpen(true);
+  });
 
   const allowLeave = useCallback(() => {
-    allowed.current = true;
-  }, []);
+    // Synchronous for the navigation that follows at once; the state keeps the hook in sync.
+    disablePrevention();
+    setAllowed(true);
+  }, [disablePrevention]);
 
   const discard = useCallback(() => {
     setConfirmOpen(false);
-    allowed.current = true;
-    if (held.current) navigation.dispatch(held.current as never);
-  }, [navigation]);
+    setAllowed(true);
+    held.current?.();
+    held.current = null;
+  }, []);
 
-  const stay = useCallback(() => setConfirmOpen(false), []);
+  const stay = useCallback(() => {
+    held.current = null;
+    setConfirmOpen(false);
+  }, []);
 
   return { confirmOpen, discard, stay, allowLeave };
 }

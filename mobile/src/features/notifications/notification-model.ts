@@ -65,7 +65,10 @@ export const typeAppearance: Record<
  * that exist today and fill in when those screens do.
  */
 export function notificationHref(
-  notification: Pick<NotificationItem, 'type' | 'target' | 'actor' | 'checkIn' | 'badge'>,
+  notification: Pick<
+    NotificationItem,
+    'type' | 'target' | 'actor' | 'checkIn' | 'comment' | 'badge'
+  >,
   viewerId: string | null,
 ): Href | null {
   if (!isKnownType(notification.type)) return null;
@@ -77,7 +80,11 @@ export function notificationHref(
       return actor.id === viewerId ? routes.profile : routes.user(actor.id);
     }
     case 'CHECKIN':
-      return notification.checkIn ? routes.checkIn(notification.checkIn.id) : null;
+      if (!notification.checkIn) return null;
+      // A comment notification opens the check-in at that comment.
+      return routes.checkIn(notification.checkIn.id, {
+        commentId: notification.type === 'CHECKIN_COMMENTED' ? notification.comment?.id : undefined,
+      });
     case 'BADGE':
       return notification.badge ? routes.badge(notification.badge.id) : routes.badges;
     case 'CHALLENGE':

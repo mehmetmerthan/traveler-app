@@ -163,7 +163,11 @@ describe('notification center: opening', () => {
     ['a follow request opens the requests', 'FOLLOW_REQUEST', routes.followRequests],
     ['an accepted request opens the profile', 'FOLLOW_REQUEST_ACCEPTED', routes.user('user-9')],
     ['a like opens the check-in', 'CHECKIN_LIKED', routes.checkIn('c1')],
-    ['a comment opens the check-in', 'CHECKIN_COMMENTED', routes.checkIn('c1')],
+    [
+      'a comment opens the check-in at that comment',
+      'CHECKIN_COMMENTED',
+      routes.checkIn('c1', { commentId: 'm1' }),
+    ],
     ['a badge opens the badge', 'BADGE_EARNED', routes.badge('badge-1')],
     ['a completed challenge opens the challenges', 'CHALLENGE_COMPLETED', routes.challenges],
     ['a monthly champion opens the leaderboard', 'MONTHLY_CHAMPION', routes.leaderboard],

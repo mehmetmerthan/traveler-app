@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import type { ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -19,9 +20,13 @@ export type CheckInSocialSource = LikeSource & { commentCount: number };
 export function CheckInSocialSlot({
   checkIn,
   onCheckInGone,
+  focusCommentId,
+  onRevealComment,
 }: {
   checkIn: CheckInSocialSource;
   onCheckInGone: () => void;
+  focusCommentId?: string;
+  onRevealComment?: (row: ComponentRef<typeof View>) => void;
 }) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -71,6 +76,8 @@ export function CheckInSocialSlot({
         checkInId={checkIn.id}
         commentCount={checkIn.commentCount}
         onCheckInGone={onCheckInGone}
+        focusCommentId={focusCommentId}
+        onRevealComment={onRevealComment}
       />
     </View>
   );

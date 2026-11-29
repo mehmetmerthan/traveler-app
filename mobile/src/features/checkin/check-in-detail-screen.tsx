@@ -1,8 +1,8 @@
 import { useApolloClient, useQuery } from '@apollo/client/react';
-import { router, Stack } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { View, type ScrollViewInstance } from 'react-native';
 
 import { useOpenProfile } from '@/features/social/use-open-profile';
 import { DataState, useRefresh } from '@/features/system/data-state';
@@ -17,6 +17,7 @@ import {
   Notice,
   Screen,
   ThemedRefreshControl,
+  useReduceMotion,
   useTheme,
   useToast,
 } from '@/ui';
@@ -24,6 +25,7 @@ import {
 import { CheckInCard, CheckInCardsSkeleton, type CheckInCardData } from './check-in-card';
 import { CheckInSocialSlot } from './check-in-social-slot';
 import { CheckInDocument } from './checkin-operations';
+import { scrollToRow } from './reveal-comment';
 import { forgetCheckIn, useDeleteCheckIn } from './use-delete-check-in';
 
 /** Leaves a screen the way the back button would; a deep link with no history goes to the profile. */
@@ -162,6 +164,15 @@ export function CheckInDetailScreen({ checkInId }: { checkInId: string }) {
 
   const openAuthor = useOpenProfile();
   const { refetch } = query;
+  // A comment notification opens this screen with `?commentId=`: scroll that comment into view.
+  const { commentId } = useLocalSearchParams<{ commentId?: string }>();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const reduceMotion = useReduceMotion();
+  const revealComment = useCallback(
+    (row: ComponentRef<typeof View>) =>
+      scrollToRow(scrollRef.current, row, spacing.xl, !reduceMotion),
+    [reduceMotion, spacing.xl],
+  );
   // The conversation found the check-in gone: ask for the check-in again so it shows that state.
   const onCheckInGone = useCallback(() => void refetch().catch(() => undefined), [refetch]);
 
@@ -184,6 +195,7 @@ export function CheckInDetailScreen({ checkInId }: { checkInId: string }) {
       />
       <Screen
         testID="screen-checkInDetail"
+        scrollRef={scrollRef}
         edges={['bottom']}
         keyboardAvoiding
         refreshControl={<ThemedRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
@@ -212,7 +224,12 @@ export function CheckInDetailScreen({ checkInId }: { checkInId: string }) {
                   checkIn={data}
                   onPressAuthor={() => openAuthor(data.author.id)}
                 />
-                <CheckInSocialSlot checkIn={data} onCheckInGone={onCheckInGone} />
+                <CheckInSocialSlot
+                  checkIn={data}
+                  onCheckInGone={onCheckInGone}
+                  focusCommentId={commentId}
+                  onRevealComment={revealComment}
+                />
                 <OwnerActions
                   checkIn={data}
                   onEdit={() => router.push(routes.checkInEdit(data.id))}
