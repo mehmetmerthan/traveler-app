@@ -52,8 +52,8 @@ desc), and a feed-friendly index on created_at.
 | `user_follow` | UserFollow | follower_id, followee_id, created_at | PK (follower, followee); follower ≠ followee (V9, P4-02) |
 | `follow_request` | FollowRequest | requester_id, target_id, created_at | PK (requester, target); never coexists with a follow for the same pair (V9, P4-02) |
 | `user_block` | BlockedUser | blocker_id, blocked_id, created_at | PK (blocker, blocked); blocker ≠ blocked (V9, P4-02) |
-| `checkin_like` | Like | user_id, checkin_id, created_at | PK (user, checkin) |
-| `comment` | Comment | id, checkin_id, author_id, body, created_at, deleted_at | body non-empty, ≤ limit |
+| `checkin_like` | Like | user_id, checkin_id, created_at | PK (user, checkin) (V10, P4-03) |
+| `comment` | Comment | id, checkin_id, author_id, body, created_at, deleted_at | body non-empty (the limit is a runtime setting) (V10, P4-03) |
 
 ## 5. Notifications
 
@@ -124,6 +124,7 @@ Migrations are Flyway SQL files in `backend/src/main/resources/db/migration`; Hi
 | V7 | `V7__seed_landmark_places.sql` | the 25 landmark places of SEED_CATALOG section 3.1 (provider `SEED`) |
 | V8 | `V8__checkin.sql` | `checkin` (with its audit, moderation and awards columns), `checkin_photo`, and the indexes of the check-in queries |
 | V9 | `V9__social.sql` | `user_follow`, `follow_request`, `user_block` with their indexes, and a non-negative check on the two follow counters of `user_stats` |
+| V10 | `V10__likes_comments.sql` | `checkin_like`, `comment` with the indexes of their lists and spam lookups |
 
 - `app_config` holds only overrides. A missing row means the default declared in code
   (`com.gezgin.common.settings.Settings`, one entry per BR-2 key) applies. Reads go through
@@ -215,7 +216,7 @@ A module that stores files removes them after commit, not inside `erase`.
   is not flagged); `awards` (`jsonb`, `{}` by default) is the snapshot of what Phase 5 awarded to the check-in (points lines, badge
   ids, completed challenge ids, challenge progress) so a replay (BR-3.2) reproduces the original result; check constraint
   `ck_checkin_reason` ties `scoring_eligible` to `ineligible_reason`; `like_count` and `comment_count` exist from the start for
-  Phase 4 and are not maintained yet.
+  Phase 4 and are maintained since P4-03 (section "Likes and comments (V10, P4-03)").
 - `checkin_photo`: primary key (`checkin_id`, `position`) replaces the baseline surrogate `id` (nothing references a photo row);
   `media_id` is unique and references `media_object` with `ON DELETE CASCADE`, so deleting the media (replacement, account
   deletion) removes the row. A check-in's photos are deleted with the check-in on soft delete (rows now, files after commit).
@@ -235,8 +236,9 @@ A module that stores files removes them after commit, not inside `erase`.
   check-in call cannot deadlock: the call either completes and is then erased, or fails cleanly as `UNAUTHENTICATED` / `NOT_FOUND`.
   The unique constraint `uq_checkin_user_request` is the final guard.
 - Account deletion: the media eraser (order 10) removes the user's media rows, which cascades to `checkin_photo`, and queues the
-  files; the check-in eraser (order 15) then deletes the check-ins. No counter on other users or places exists yet that a check-in feeds
-  (`place.checkin_count_30d` is not maintained, likes and comments arrive with Phase 4, which must correct its own counters).
+  files; the check-in eraser (order 15) then deletes the check-ins, and the likes and comments on them go by cascade. The likes and
+  comments of the user on check-ins of other users are erased and their counters corrected by the feed eraser (order 26, section
+  "Likes and comments (V10, P4-03)"). `place.checkin_count_30d` is not maintained yet (P4-05).
 
 ### Social tables (V9, P4-02)
 
@@ -271,11 +273,55 @@ A module that stores files removes them after commit, not inside `erase`.
   Rule for future erasers that change rows of other users (P4-03 likes and comments with their counters on check-ins of others, and
   any later one): take a lock in `prepare` that serializes them with each other (the same deletion lock, or one of their own taken
   there), and inside `erase` follow the order above: first delete or lock own rows that others may wait for, then lock the rows of
-  other users in ascending order, then change them. Likes and comments are erased before the check-ins (order 15).
+  other users in ascending order, then change them. The likes and comments eraser runs at order 26, after the social eraser (see
+  "Likes and comments (V10, P4-03)").
   A privacy switch to public reads the pending requests before it locks the owner's row; when it finds requests there after the lock
   (one appeared in between) it throws `SocialGraph.PrivacyLockRetry` and `ProfileService.setPrivacy` runs the whole switch again in
   a new transaction, which then takes the exclusive branch. Consequences: a follow cannot read the privacy flag that a concurrent
   switch is about to change, a block cannot leave a follow behind, and an account deleted meanwhile makes the operation `NOT_FOUND`.
 - Account deletion: the social eraser (`@Order(25)`, after check-ins 15 and profile 20, before notifications 30) removes every row
-  that involves the user and subtracts them from the counters of the followers and followees in the same transaction. Likes and
-  comments (P4-03) must be erased before the check-ins (order 15) because their counters sit on check-ins of other users.
+  that involves the user and subtracts them from the counters of the followers and followees in the same transaction. The likes and
+  comments eraser (P4-03, order 26) runs after it, because it locks check-in rows and every statistics row comes before every check-in row.
+
+### Likes and comments (V10, P4-03)
+
+- `checkin_like (user_id, checkin_id, created_at)`: primary key (`user_id`, `checkin_id`), so a duplicate cannot be inserted however many
+  requests race (BR-14.1, BR-22.2); both columns cascade (account, check-in). Index `ix_checkin_like_checkin (checkin_id, created_at
+  DESC, user_id DESC)` is the keyset order of the likers list; the primary key serves "did the viewer like these check-ins" (one statement
+  per page, `CheckInViewAssembler`).
+- `comment (id, checkin_id, author_id, body, created_at, deleted_at)`: `body` is trimmed text (`CHECK (btrim(body) <> '')`; the length limit
+  is the runtime setting `comment.maxLength`, never a column limit). Deviation from "deleted comment is removed": a deleted comment keeps
+  its row (`deleted_at`), so that deleting it again stays a success for its author and the check-in owner (API_CONTRACT), the per-minute
+  limit keeps counting it (deleting does not give the limit back, BR-14.4), and a report can still point at it. Only live rows are listed
+  and counted. Indexes: `ix_comment_checkin (checkin_id, created_at, id) WHERE deleted_at IS NULL` (the list, oldest first) and
+  `ix_comment_author (author_id, created_at DESC)` (rate limit, duplicate lookup, erasure).
+- Counters: `checkin.like_count` and `comment_count` change with `UPDATE ... SET x = x + delta` in the transaction of the change, only
+  when a row was really inserted, deleted or soft-deleted (`INSERT ... ON CONFLICT DO NOTHING` and `DELETE` report it); the check
+  constraints reject a negative value. They equal a recount of `checkin_like` rows and live `comment` rows (the tests assert it after
+  every concurrent scenario). They count rows of hidden users too (blocked, suspended), so they may exceed the lists (D-064).
+- BR-6.7 (decision): a soft-deleted check-in keeps its likes and comments as **inert** rows. Every read goes through the check-in first
+  (`CheckInDirectory.findVisible` / `lockVisible`, which treat a deleted check-in as unknown), so nothing reaches them, and the counters
+  keep equal to the rows. They go for good with the check-in row (account deletion) or with the account of the liker or author.
+- BR-12.9 (decision): a block deletes no like and no comment. Likes and comments between the pair are hidden through the visibility
+  policy (`foundSql` on the liker or author, in both directions) and nobody can like or comment on the other's check-ins (the check-in is
+  `NOT_FOUND`); unblocking restores the visibility without any copy of data. The counters keep counting them.
+- Lock order for a like, an unlike, a comment and a comment deletion (`CheckInDirectory.lockVisible`), consistent with the order above:
+  the viewer's `user_account` row `FOR NO KEY UPDATE` (waits for the viewer's own deletion; one user's likes and comments run one after the
+  other, so the spam limits are exact), then the owner's `user_account` row `FOR KEY SHARE` (waits for the owner's deletion, never for
+  other likers: a transaction that holds the check-in row and then needs the owner's row, for example a notification that references the
+  owner, would otherwise deadlock with that deletion, which holds the row and wants the check-in), then the `checkin` row `FOR UPDATE`; the
+  like, comment and counter statements come after. A check-in delete takes account, statistics, check-in in that order, so the two paths
+  are compatible and a like cannot land on a check-in being deleted. Why the viewer and owner rows cannot cycle although the pair is not
+  taken in ascending id order: `FOR KEY SHARE` on the owner's row conflicts only with `FOR UPDATE`, which only account deletion takes
+  (every other path uses `FOR NO KEY UPDATE` or `FOR KEY SHARE`, which do not conflict with it), and a deletion holds nothing that a liker
+  wants before it has the owner's or the viewer's row (deletions run one after the other behind their advisory locks, and the viewer's
+  `FOR NO KEY UPDATE` is taken first), so the only wait edge is "liker waits for a deletion that waits for no liker".
+- Account deletion: `FeedAccountEraser` (`@Order(26)`, after the social eraser 25). `prepare` takes its own advisory lock (before any row
+  lock). `erase` locks the check-ins of other users on which the user has a like or a live comment in ascending id order, deletes the
+  likes and all comments of the user (`RETURNING` reports what was really deleted and whether a comment was still counted) and subtracts
+  them from the counters. Likes and comments on the user's own check-ins go with those check-ins (the check-in eraser, order 15). It runs
+  after the social eraser because that one locks statistics rows of other users and this one locks check-in rows of other users; the other
+  order would break "statistics before check-ins" (a check-in delete of the same owner holds the statistics row and waits for the
+  check-in row).
+- Cross-module reads: `CheckInRepository` reads `checkin_like` for `viewerHasLiked` (a plain `SELECT`), because the check-in module cannot
+  depend on the feed module (the feed module depends on it through `CheckInDirectory`).

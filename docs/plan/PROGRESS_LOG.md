@@ -328,3 +328,11 @@
 - Decisions: D-068 · Human to-do: none
 - Device QA: 7 items added to HANDOFF §4 (first launch without a prompt, deny and block flows, Explore visuals, search keyboard and Turkish folding, recent searches across restarts and accounts, the city page, offline and accessibility).
 - Follow-ups: none (P4-05 implements the operations these screens call).
+
+## 2026-11-29 16:07 — P4-03 — DONE
+- Owner: backend-dev · Fix rounds: 1 · Review: APPROVE (0 BLOCKER, 0 MAJOR, 3 MINOR, 6 NOTE) → the three MINORs and one documentation note fixed in one round, each pinned by a test (no second review: targeted fixes)
+- Summary: Flyway V10 (`checkin_like` with a user-and-check-in primary key; `comment` with soft delete; list and author indexes). The home feed (own plus followees, keyset on `(created_at, id)`, filtered in SQL by the policy, exact pages), like and unlike (idempotent, counters only on real changes), the likers list, comments (oldest first, `NotBlank`, `Size` in code points, `Duplicate` under 30 s, `RATE_LIMITED` with exact `retryAfterSeconds`, delete by author or check-in owner, soft delete), `commentRules`, `viewerHasLiked` in one statement per page, in-transaction events for P4-04, the feed account eraser at order 26. A new `CheckInDirectory` is the public entry other modules use for check-ins. Review fix: one GraphQL instrumentation rejects control characters in every string argument (`VALIDATION_FAILED`, rule `Characters`) instead of an `INTERNAL_ERROR` from the database.
+- Key paths: `backend/src/main/java/com/gezgin/feed/`, `backend/src/main/java/com/gezgin/checkin/CheckInDirectory.java`, `backend/src/main/java/com/gezgin/common/graphql/ControlCharactersInstrumentation.java`, `backend/src/main/resources/db/migration/V10__likes_comments.sql`, `backend/src/test/java/com/gezgin/feed/`
+- Verification (Coordinator runs): `bash scripts/verify-backend.sh` → PASS before review (1091); after the fix round the full gate `bash scripts/verify-all.sh` → `VERIFY-ALL: PASS` (backend 1098 run / 0 failed; mobile 90 suites, 1210 tests, with P4-08 committed). `PrivacyEnumerationIT` now probes the feed, likers, comments and the four mutations in all four scenarios.
+- Decisions: D-069 · Human to-do: none
+- Follow-ups: STATE row P4-04 (events, re-like rule, deleted check-ins).

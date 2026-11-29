@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 /**
  * Builds the {@code CheckIn} views of rows the caller already decided the viewer may see ({@link CheckInAccess}): the
  * photos are read without a visibility check of their own (D-054), so no row may reach this class unchecked. The
- * places, authors and photos of a page are loaded together, not per row. A row whose author or place cannot be
+ * places, authors, photos and the viewer's likes of a page are loaded together, not per row. A row whose author or place cannot be
  * resolved is left out (when in doubt, hide).
  */
 @Component
@@ -55,6 +55,7 @@ class CheckInViewAssembler {
         Map<UUID, PlaceView> placeViews = places.views(viewerId, placeIds);
         Map<UUID, UserView> authors = profiles.users(viewerId, authorIds);
         Map<UUID, List<UUID>> photoIds = repository.photoMediaIds(checkInIds);
+        Set<UUID> liked = repository.likedAmong(viewerId, checkInIds);
         Set<UUID> allPhotoIds = new LinkedHashSet<>();
         photoIds.values().forEach(allPhotoIds::addAll);
         Map<UUID, PhotoView> photos = allPhotoIds.isEmpty() ? Map.of() : media.photos(allPhotoIds);
@@ -75,7 +76,7 @@ class CheckInViewAssembler {
             }
             boolean own = row.userId().equals(viewerId);
             views.add(new CheckInView(row.id(), author, place, row.caption(), rowPhotos, row.createdAt(),
-                    row.editedAt(), own, own, row.likeCount(), row.commentCount(), false));
+                    row.editedAt(), own, own, row.likeCount(), row.commentCount(), liked.contains(row.id())));
         }
         return views;
     }

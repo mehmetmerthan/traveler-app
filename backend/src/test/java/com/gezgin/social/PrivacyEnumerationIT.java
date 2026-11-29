@@ -113,7 +113,7 @@ class PrivacyEnumerationIT extends SocialTestBase {
 
     static {
         for (String name : List.of("ping", "appInfo", "checkInRules", "provinces", "placeCategories", "staticPage",
-                "nearbyPlaces", "searchPlaces", "place")) {
+                "nearbyPlaces", "searchPlaces", "place", "commentRules")) {
             ROOTS.put("Query." + name, RootKind.NO_USER_DATA);
         }
         for (String name : List.of("me", "incomingFollowRequests", "incomingFollowRequestCount", "blockedUsers",
@@ -121,12 +121,11 @@ class PrivacyEnumerationIT extends SocialTestBase {
             ROOTS.put("Query." + name, RootKind.OWN);
         }
         for (String name : List.of("user", "checkIn", "userCheckIns", "placeCheckIns", "visitedPlaces",
-                "visitedRegions", "followers", "following")) {
+                "visitedRegions", "followers", "following", "homeFeed", "checkInLikers", "comments")) {
             ROOTS.put("Query." + name, RootKind.PROBED_QUERY);
         }
         for (String name : List.of("searchUsers", "searchCities", "exploreSections", "exploreSection", "city",
-                "homeFeed", "checkInLikers", "comments", "commentRules", "notifications", "notification",
-                "unreadNotificationCount")) {
+                "notifications", "notification", "unreadNotificationCount")) {
             ROOTS.put("Query." + name, RootKind.NOT_IMPLEMENTED);
         }
         for (String name : List.of("register", "verifyEmail", "resendVerificationCode", "login", "refreshSession",
@@ -136,11 +135,11 @@ class PrivacyEnumerationIT extends SocialTestBase {
             ROOTS.put("Mutation." + name, RootKind.OWN);
         }
         for (String name : List.of("updateCheckIn", "deleteCheckIn", "follow", "unfollow", "removeFollower",
-                "cancelFollowRequest", "acceptFollowRequest", "rejectFollowRequest", "blockUser", "unblockUser")) {
+                "cancelFollowRequest", "acceptFollowRequest", "rejectFollowRequest", "blockUser", "unblockUser",
+                "likeCheckIn", "unlikeCheckIn", "addComment", "deleteComment")) {
             ROOTS.put("Mutation." + name, RootKind.PROBED_MUTATION);
         }
-        for (String name : List.of("likeCheckIn", "unlikeCheckIn", "addComment", "deleteComment", "reportContent",
-                "markNotificationRead", "markAllNotificationsRead", "registerPushToken", "unregisterPushToken")) {
+        for (String name : List.of("reportContent", "markNotificationRead", "markAllNotificationsRead", "registerPushToken", "unregisterPushToken")) {
             ROOTS.put("Mutation." + name, RootKind.NOT_IMPLEMENTED);
         }
     }
@@ -270,12 +269,12 @@ class PrivacyEnumerationIT extends SocialTestBase {
     }
 
     private record World(TestUser viewer, TestUser owner, UUID place, Posted post, String caption, String linkUrl,
-            TestUser friend, String avatarUrl) {
+            TestUser friend, String avatarUrl, UUID commentId, String commentBody) {
 
         /** Everything that identifies the owner's content; none of it may appear in an answer to the viewer. */
         List<String> markers() {
             return List.of(post.checkInId().toString(), caption, post.photoUrl(), place.toString(), linkUrl,
-                    friend.id().toString());
+                    friend.id().toString(), commentId.toString(), commentBody);
         }
     }
 
@@ -293,13 +292,21 @@ class PrivacyEnumerationIT extends SocialTestBase {
                 UUID.randomUUID(), owner.id(), link);
         arrangeFollow(friend, owner);
         arrangeFollow(owner, friend);
+        // A like of the friend and a comment of the owner on the check-in: the viewer must not learn of either.
+        UUID commentId = UUID.randomUUID();
+        String commentBody = "secret comment " + UUID.randomUUID();
+        jdbc.update("INSERT INTO checkin_like (user_id, checkin_id, created_at) VALUES (?, ?, now())", friend.id(),
+                post.checkInId());
+        jdbc.update("INSERT INTO comment (id, checkin_id, author_id, body, created_at) VALUES (?, ?, ?, ?, now())",
+                commentId, post.checkInId(), owner.id(), commentBody);
+        jdbc.update("UPDATE checkin SET like_count = 1, comment_count = 1 WHERE id = ?", post.checkInId());
         switch (scenario) {
             case STRANGER_OF_PRIVATE -> makePrivate(owner);
             case VIEWER_BLOCKED_OWNER -> arrangeBlock(viewer, owner);
             case OWNER_BLOCKED_VIEWER -> arrangeBlock(owner, viewer);
             case OWNER_SUSPENDED -> suspend(owner);
         }
-        return new World(viewer, owner, place, post, caption, link, friend, avatar);
+        return new World(viewer, owner, place, post, caption, link, friend, avatar, commentId, commentBody);
     }
 
     /** One attack: the document the viewer sends, and what an answer may contain. */
@@ -338,6 +345,21 @@ class PrivacyEnumerationIT extends SocialTestBase {
                 + " viewer { id } } }").formatted(w.owner().id()), true));
         PROBES.put("Mutation.unblockUser", new Probe(w -> ("mutation { unblockUser(input: { userId: \"%s\" }) { userId"
                 + " isBlocked viewer { id } } }").formatted(w.owner().id()), true));
+        PROBES.put("Query.homeFeed", new Probe(w -> "{ homeFeed { edges { node { %s } } } }".formatted(CHECK_IN_ALL), false));
+        PROBES.put("Query.checkInLikers", new Probe(w -> "{ checkInLikers(checkInId: \"%s\") %s }"
+                .formatted(w.post().checkInId(), CONNECTION_USERS), true));
+        PROBES.put("Query.comments", new Probe(w -> ("{ comments(checkInId: \"%s\") { edges { node { id body createdAt"
+                + " viewerCanDelete author { id username } } } } }").formatted(w.post().checkInId()), true));
+        PROBES.put("Mutation.likeCheckIn", new Probe(w -> ("mutation { likeCheckIn(input: { checkInId: \"%s\" })"
+                + " { checkIn { %s likeCount commentCount viewerHasLiked } } }").formatted(w.post().checkInId(),
+                CHECK_IN_ALL), true));
+        PROBES.put("Mutation.unlikeCheckIn", new Probe(w -> ("mutation { unlikeCheckIn(input: { checkInId: \"%s\" })"
+                + " { checkIn { %s likeCount } } }").formatted(w.post().checkInId(), CHECK_IN_ALL), true));
+        PROBES.put("Mutation.addComment", new Probe(w -> ("mutation { addComment(input: { checkInId: \"%s\","
+                + " body: \"hijack\" }) { comment { id body } checkIn { %s } } }").formatted(w.post().checkInId(),
+                CHECK_IN_ALL), true));
+        PROBES.put("Mutation.deleteComment", new Probe(w -> ("mutation { deleteComment(input: { commentId: \"%s\" })"
+                + " { success checkIn { %s } } }").formatted(w.commentId(), CHECK_IN_ALL), true));
         PROBES.put("Mutation.updateCheckIn", new Probe(w -> ("mutation { updateCheckIn(input: { checkInId: \"%s\","
                 + " caption: \"hijack\" }) { checkIn { %s } } }").formatted(w.post().checkInId(), CHECK_IN_ALL), true));
         PROBES.put("Mutation.deleteCheckIn", new Probe(w -> ("mutation { deleteCheckIn(input: { checkInId: \"%s\" })"
@@ -354,6 +376,10 @@ class PrivacyEnumerationIT extends SocialTestBase {
     void noRootFieldYieldsTheOwnersContentToAStrangerOrABlockedUser_PRV5(String root, Scenario scenario) {
         World w = world(scenario);
         Probe probe = PROBES.get(root);
+        if (root.equals("Query.homeFeed") && scenario != Scenario.STRANGER_OF_PRIVATE) {
+            // The viewer follows the owner (a stale edge: the feed must still hide the owner through the policy).
+            arrangeFollow(w.viewer(), w.owner());
+        }
 
         GraphQlResponse response = graphql(probe.document().apply(w), token(w.viewer()));
 
@@ -362,6 +388,12 @@ class PrivacyEnumerationIT extends SocialTestBase {
             assertThat(response.body()).as("%s as %s must not contain %s", root, scenario, marker).doesNotContain(marker);
         }
         assertThat(response.body()).doesNotContain("hijack");
+        // No like of the viewer, no new comment, the arranged comment untouched, the counters as arranged.
+        assertThat(count("SELECT count(*) FROM checkin_like WHERE user_id = ?", w.viewer().id())).isZero();
+        assertThat(count("SELECT count(*) FROM comment WHERE body = ?", "hijack")).isZero();
+        assertThat(count("SELECT count(*) FROM comment WHERE id = ? AND deleted_at IS NULL", w.commentId())).isEqualTo(1);
+        assertThat(count("SELECT like_count * 10 + comment_count FROM checkin WHERE id = ?", w.post().checkInId()))
+                .isEqualTo(11);
         // The owner's content is untouched by the attempt.
         assertThat(count("SELECT count(*) FROM checkin WHERE id = ? AND deleted_at IS NULL AND caption = ?",
                 w.post().checkInId(), w.caption())).isEqualTo(1);
@@ -459,21 +491,9 @@ class PrivacyEnumerationIT extends SocialTestBase {
         documents.put("Query.exploreSections", "{ exploreSections { kind } }");
         documents.put("Query.exploreSection", "{ exploreSection(kind: POPULAR) { edges { cursor } } }");
         documents.put("Query.city", "{ city(code: \"06\") { code } }");
-        documents.put("Query.homeFeed", "{ homeFeed { edges { cursor } } }");
-        documents.put("Query.checkInLikers", "{ checkInLikers(checkInId: \"%s\") { edges { cursor } } }".formatted(id));
-        documents.put("Query.comments", "{ comments(checkInId: \"%s\") { edges { cursor } } }".formatted(id));
-        documents.put("Query.commentRules", "{ commentRules { maxLength } }");
         documents.put("Query.notifications", "{ notifications { edges { cursor } } }");
         documents.put("Query.notification", "{ notification(id: \"%s\") { id } }".formatted(id));
         documents.put("Query.unreadNotificationCount", "{ unreadNotificationCount }");
-        documents.put("Mutation.likeCheckIn", "mutation { likeCheckIn(input: { checkInId: \"%s\" }) { checkIn { id } } }"
-                .formatted(id));
-        documents.put("Mutation.unlikeCheckIn", "mutation { unlikeCheckIn(input: { checkInId: \"%s\" }) { checkIn { id } } }"
-                .formatted(id));
-        documents.put("Mutation.addComment", ("mutation { addComment(input: { checkInId: \"%s\", body: \"x\" })"
-                + " { comment { id } } }").formatted(id));
-        documents.put("Mutation.deleteComment", "mutation { deleteComment(input: { commentId: \"%s\" }) { success } }"
-                .formatted(id));
         documents.put("Mutation.reportContent", ("mutation { reportContent(input: { targetType: USER, targetId: \"%s\","
                 + " reason: SPAM }) { reportId } }").formatted(id));
         documents.put("Mutation.markNotificationRead", ("mutation { markNotificationRead(input: { notificationId: \"%s\" })"

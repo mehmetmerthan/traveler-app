@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P4 — Social
-- **Next task:** P4-03 (backend) with P4-08 (mobile) in parallel
-- **In flight:** P4-03 (fix round 1 after review)
-- **Notes:** P4-01, P4-02, P4-06 and P4-07 committed. Next: P4-03 (feed, likes, comments; review required) with a mobile task beside it.
-- **Last updated:** 2026-11-29 16:03 by the Coordinator
+- **Next task:** P4-04 (backend) with P4-09 (mobile) in parallel
+- **In flight:** none
+- **Notes:** P4-01 to P4-03 and P4-06 to P4-08 committed. Next: P4-04 (notifications and push) with P4-09 (mobile notification center); then P4-05 with P4-10.
+- **Last updated:** 2026-11-29 16:07 by the Coordinator
 
 ## Tasks
 
@@ -71,7 +71,7 @@
 |---|---|---|---|---|---|
 | P4-01 | Contract: social, feed, discovery, notifications and moderation | backend-dev | DONE | 2026-11-29 14:23 | 5 new schema files, additive User and CheckIn fields, stubs; 732 backend tests; D-064 |
 | P4-02 | Backend: follow, privacy and blocking | backend-dev | DONE | 2026-11-29 15:31 | Social graph, privacy switch, blocking, the policy in Java and SQL used by every read; BR-12.7 matrix and schema enumeration suites; 1020 backend tests; review CHANGES_REQUIRED (unblock oracle MAJOR) → 2 fix rounds → APPROVE; D-066 |
-| P4-03 | Backend: feed, likes and comments | backend-dev | IN_REVIEW | 2026-11-29 15:53 | From P3-03 review (NOTE-7): likes and comments referencing `checkin` need `ON DELETE CASCADE` or an eraser ordered before `CheckInAccountEraser` (order 15); maintain `checkin.like_count` / `comment_count` (exist, not maintained) and correct other users' counters on erasure. From P4-01 (D-064): compute `viewerHasLiked` in `CheckInViewAssembler` (constant false now); the row mapper already reads `like_count` / `comment_count`; replace this task's cases in `SocialContractIT`. From P4-02 (D-066): filter feed, likers and comments with `VisibilityPolicy.foundSql` / `contentVisibleSql` (columns qualified with the outer alias) and load authors with `ProfileDirectory.users()`; the like and comment eraser follows the DATA_MODEL §10 lock order (or the `prepare` hook) and runs before the check-in eraser (15); hide likes, comments and notifications between a blocked pair through the policy |
+| P4-03 | Backend: feed, likes and comments | backend-dev | DONE | 2026-11-29 16:07 | Home feed, likes, likers, comments gated by the policy, events for P4-04, control-character check for all text; 1098 backend tests; review APPROVE (3 MINOR fixed in 1 round); D-069 |
 | P4-04 | Backend: notifications and push | backend-dev | TODO | — | From P2-05: `NotificationPreferenceService.isPushEnabled` is ready for the push sender. From P4-01 (D-064): decide push-token storage (DATA_MODEL §3 sketches `user_session.push_token`, but the contract moves a token between accounts); push data is `{ notificationId, type }`; replace this task's cases in `SocialContractIT`. From P4-02 (D-066): listen to `FollowCreated`, `FollowRequestCreated`, `FollowRequestAccepted` (in-transaction; a listener must never let a delivery problem escape). From P4-03: listen to `CheckInLiked`, `CheckInUnliked` (never published for the owner's own action) and `CommentAdded`; the BR-14.2 re-like rule needs the listener's own memory (an unlike deletes the like row); omit notifications whose check-in is deleted (its likes and comments stay as inert rows) |
 | P4-05 | Backend: search, explore, reports and feedback | backend-dev | TODO | — | From P3-02: `place.checkin_count_30d` exists but nothing maintains it; popular places (BR-19.4) need it maintained or computed from `checkin`. From P3-03: popular places can compute from `checkin` (`ix_checkin_place_created`, `scoring_eligible`); flagged check-ins for moderation are `checkin.moderation_flag` (`ix_checkin_flagged`). From P4-01 (D-064): add runtime settings for the explore preview size (at most 10) and a report rate limit (BR-2 has neither, record them); replace this task's cases in `SocialContractIT`. From P4-02 (D-066): `searchUsers` is still a stub; exclude blocked and suspended users with the policy SQL predicates |
 | P4-06 | Mobile: home feed, likes and comments | mobile-dev | DONE | 2026-11-29 15:03 | Home feed with merge refresh, race-safe optimistic likes, likers list, comments with pending rows; 1082 mobile tests; D-065 |

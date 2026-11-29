@@ -9,9 +9,11 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -117,6 +119,31 @@ class CheckInRepository {
         boolean account = jdbc.sql("SELECT id FROM user_account WHERE id = :id FOR NO KEY UPDATE")
                 .param("id", userId).query(UUID.class).optional().isPresent();
         return account && jdbc.sql("SELECT user_id FROM user_stats WHERE user_id = :id FOR UPDATE")
+                .param("id", userId).query(UUID.class).optional().isPresent();
+    }
+
+    /**
+     * Locks the account row of a user who interacts with another user's check-in (a like or a comment): {@code FOR NO KEY
+     * UPDATE}, which waits for an account deletion (it holds {@code FOR UPDATE}) before anything else is locked, and
+     * serializes one user's own likes and comments (so the spam limits are exact).
+     *
+     * @return false when the account is gone
+     */
+    boolean lockAccount(UUID userId) {
+        return jdbc.sql("SELECT id FROM user_account WHERE id = :id FOR NO KEY UPDATE")
+                .param("id", userId).query(UUID.class).optional().isPresent();
+    }
+
+    /**
+     * Holds the account row of the owner of a check-in against its deletion until the end of the transaction ({@code FOR KEY
+     * SHARE}: it conflicts only with the {@code FOR UPDATE} of an account deletion, so likers of one owner do not wait for
+     * each other). A transaction that holds a check-in row lock and then needs the owner's row (a notification row that
+     * references it) would otherwise deadlock with the deletion, which holds the row and wants the check-in.
+     *
+     * @return false when the account is gone
+     */
+    boolean holdAccount(UUID userId) {
+        return jdbc.sql("SELECT id FROM user_account WHERE id = :id FOR KEY SHARE")
                 .param("id", userId).query(UUID.class).optional().isPresent();
     }
 
@@ -329,7 +356,56 @@ class CheckInRepository {
                 .param("countries", countries).param("user", userId).update();
     }
 
+    // ---- likes and comment counters (rows of checkin_like and comment belong to the feed module) ----------------
+
+    /** The ids among {@code checkInIds} that {@code userId} has liked (one statement for a whole page). */
+    Set<UUID> likedAmong(UUID userId, Collection<UUID> checkInIds) {
+        if (checkInIds.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(jdbc.sql("SELECT checkin_id FROM checkin_like WHERE user_id = :user AND checkin_id IN (:ids)")
+                .param("user", userId).param("ids", new ArrayList<>(checkInIds)).query(UUID.class).list());
+    }
+
+    /** Adds the deltas to the two counters of a check-in; the caller holds its row lock. */
+    void adjustCounts(UUID id, int likes, int comments) {
+        jdbc.sql("UPDATE checkin SET like_count = like_count + :likes, comment_count = comment_count + :comments WHERE id = :id")
+                .param("likes", likes).param("comments", comments).param("id", id).update();
+    }
+
+    /**
+     * Locks the given check-in rows in ascending id order (the database's own ordering of the uuid, never Java's) and returns
+     * the ids that exist and are not owned by {@code exceptOwner}.
+     */
+    List<UUID> lockOthers(Collection<UUID> ids, UUID exceptOwner) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql("SELECT id FROM checkin WHERE id IN (:ids) AND user_id <> :owner ORDER BY id FOR UPDATE")
+                .param("ids", new ArrayList<>(ids)).param("owner", exceptOwner).query(UUID.class).list();
+    }
+
     // ---- lists -------------------------------------------------------------------------------
+
+    /**
+     * One page of the home feed (BR-13.1): non-deleted check-ins of the viewer and of the users the viewer follows, newest
+     * first, strictly after the cursor. The authors are filtered with the policy's own SQL predicate (blocked, suspended
+     * and unverified authors are left out), so the page is exact and never short because of hidden authors.
+     */
+    List<CheckInRow> feedPage(UUID viewerId, CheckInCursor after, int limit) {
+        StringBuilder sql = new StringBuilder("SELECT " + COLUMNS + " FROM checkin c WHERE c.deleted_at IS NULL"
+                + " AND c.user_id IN (SELECT :viewer UNION SELECT ff.followee_id FROM user_follow ff WHERE ff.follower_id = :viewer)"
+                + " AND ").append(VisibilityPolicy.contentVisibleSql("c.user_id"));
+        if (after != null) {
+            sql.append(" AND (c.created_at, c.id) < (:afterAt, :afterId)");
+        }
+        sql.append(" ORDER BY c.created_at DESC, c.id DESC LIMIT :limit");
+        StatementSpec spec = jdbc.sql(sql.toString()).param("viewer", viewerId).param("limit", limit);
+        if (after != null) {
+            spec = spec.param("afterAt", utc(after.createdAt())).param("afterId", after.id());
+        }
+        return spec.query(ROW).list();
+    }
 
     /**
      * One page of non-deleted check-ins, newest first ({@code created_at desc, id desc}), strictly after the cursor.

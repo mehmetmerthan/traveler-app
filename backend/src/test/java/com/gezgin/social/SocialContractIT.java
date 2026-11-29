@@ -57,7 +57,7 @@ class SocialContractIT extends IntegrationTestBase {
             challenge { id title current target status rewardPoints endsAt } month createdAt readAt isRead"""
             .formatted(USER, CHECK_IN, COMMENT);
 
-    /** The follow, request and blocking operations (P4-02, implemented): documents that select every field of the answer. */
+    /** The follow, request, blocking, feed, like and comment operations (P4-02 and P4-03, implemented): documents that select every field of the answer. */
     static Stream<Arguments> socialOperations() {
         String follow = "{ user { " + USER + " } viewer { " + USER + " } }";
         String block = "{ userId isBlocked viewer { " + USER + " } }";
@@ -84,22 +84,8 @@ class SocialContractIT extends IntegrationTestBase {
                         "mutation { rejectFollowRequest(input: { userId: \"%s\" }) %s }".formatted(ID, follow)),
                 Arguments.of("blockUser", "mutation { blockUser(input: { userId: \"%s\" }) %s }".formatted(ID, block)),
                 Arguments.of("unblockUser",
-                        "mutation { unblockUser(input: { userId: \"%s\" }) %s }".formatted(ID, block)));
-    }
-
-    @ParameterizedTest(name = "{0} requires a token")
-    @MethodSource("socialOperations")
-    void everySocialOperationRejectsAnonymousCallers(String name, String document) {
-        GraphQlResponse response = graphql(document);
-
-        assertThat(response.status()).isEqualTo(200);
-        assertThat(response.errorCode()).isEqualTo("UNAUTHENTICATED");
-    }
-
-    /** Every Phase 4 operation, with a document that selects every field of its answer. */
-    static Stream<Arguments> stubs() {
-        return Stream.of(
-                // feed, likes and comments: P4-03
+                        "mutation { unblockUser(input: { userId: \"%s\" }) %s }".formatted(ID, block)),
+                // feed, likes and comments (P4-03, implemented)
                 Arguments.of("homeFeed", "{ homeFeed(first: 10, after: \"x\") %s }".formatted(CHECK_IN_CONNECTION)),
                 Arguments.of("homeFeed with defaults", "{ homeFeed { %s } }".formatted(PAGE_INFO)),
                 Arguments.of("checkInLikers",
@@ -118,7 +104,21 @@ class SocialContractIT extends IntegrationTestBase {
                         .formatted(ID, COMMENT, CHECK_IN)),
                 Arguments.of("deleteComment", """
                         mutation { deleteComment(input: { commentId: "%s" }) { success checkIn { %s } } }"""
-                        .formatted(ID, CHECK_IN)),
+                        .formatted(ID, CHECK_IN)));
+    }
+
+    @ParameterizedTest(name = "{0} requires a token")
+    @MethodSource("socialOperations")
+    void everySocialOperationRejectsAnonymousCallers(String name, String document) {
+        GraphQlResponse response = graphql(document);
+
+        assertThat(response.status()).isEqualTo(200);
+        assertThat(response.errorCode()).isEqualTo("UNAUTHENTICATED");
+    }
+
+    /** Every Phase 4 operation, with a document that selects every field of its answer. */
+    static Stream<Arguments> stubs() {
+        return Stream.of(
                 // notifications and push: P4-04
                 Arguments.of("notifications", """
                         { notifications(first: 10, after: "x") { edges { cursor node { %s } } %s } }"""

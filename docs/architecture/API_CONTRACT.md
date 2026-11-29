@@ -310,18 +310,18 @@ UUID is `VALIDATION_FAILED` (rule `Format`). Until implemented, every operation 
 | `incomingFollowRequestCount` (query) *(implemented)* | | `Int!` | Counts exactly what `incomingFollowRequests` lists. |
 | `blockedUsers(first, after)` (query) *(implemented)* | | `BlockedUserConnection` (`node { id, username, firstName, lastName, avatar, blockedAt }`) | Most recently blocked first. The one place where a blocked user is visible, as a `BlockedUser`, never a `User`. `VALIDATION_FAILED` |
 
-*Feed, likes, comments (P4-03).*
+*Feed, likes, comments (P4-03, implemented).*
 
 | Operation | Input | Payload | Behavior and error codes |
 |---|---|---|---|
-| `homeFeed(first, after)` (query) | | `CheckInConnection` | BR-13.1: own and approved followees' non-deleted check-ins, `createdAt desc, id desc`. Blocked and suspended authors left out. Empty for a viewer who follows nobody and never checked in. `VALIDATION_FAILED` |
-| `likeCheckIn` | `checkInId` | `LikePayload { checkIn }` | BR-14.1, BR-14.2. Idempotent; the owner may like their own check-in (no notification). `VALIDATION_FAILED`, `NOT_FOUND` (unknown, deleted or invisible check-in, BR-13.4) |
-| `unlikeCheckIn` | `checkInId` | `LikePayload` | Idempotent. `VALIDATION_FAILED`, `NOT_FOUND` |
-| `checkInLikers(checkInId, first, after)` (query) | | `UserConnection` | Most recent like first. Blocked (either way) and suspended likers left out. `VALIDATION_FAILED`, `NOT_FOUND` |
-| `comments(checkInId, first, after)` (query) | | `CommentConnection` | Oldest first. Comments of blocked and suspended authors left out. `VALIDATION_FAILED`, `NOT_FOUND` |
-| `commentRules` (query) | | `CommentRules { maxLength }` | `comment.maxLength` from configuration (BR-2). |
-| `addComment` | `checkInId`, `body` | `AddCommentPayload { comment, checkIn }` | Order: visible check-in (`NOT_FOUND`); input (`VALIDATION_FAILED`, field `body`, rule `NotBlank` or `Size`); the same text by the same user on the same check-in within 30 seconds (`VALIDATION_FAILED`, field `body`, rule `Duplicate`); more than `comment.maxPerMinute` in a minute (`RATE_LIMITED` with `retryAfterSeconds`). The check-in owner gets `CHECKIN_COMMENTED` unless the author is the owner. |
-| `deleteComment` | `commentId` | `DeleteCommentPayload { success, checkIn }` | The comment's author or the check-in owner (BR-14.5); a repeat by them answers success. `VALIDATION_FAILED`, `NOT_FOUND` (unknown comment, deleted or invisible check-in), `FORBIDDEN` (visible, neither author nor owner) |
+| `homeFeed(first, after)` (query) *(implemented)* | | `CheckInConnection` | BR-13.1: own and approved followees' non-deleted check-ins, `createdAt desc, id desc`. Blocked and suspended authors left out. Empty for a viewer who follows nobody and never checked in. `VALIDATION_FAILED` |
+| `likeCheckIn` *(implemented)* | `checkInId` | `LikePayload { checkIn }` | BR-14.1, BR-14.2. Idempotent; the owner may like their own check-in (no notification). `VALIDATION_FAILED`, `NOT_FOUND` (unknown, deleted or invisible check-in, BR-13.4) |
+| `unlikeCheckIn` *(implemented)* | `checkInId` | `LikePayload` | Idempotent. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `checkInLikers(checkInId, first, after)` (query) *(implemented)* | | `UserConnection` | Most recent like first. Blocked (either way) and suspended likers left out. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `comments(checkInId, first, after)` (query) *(implemented)* | | `CommentConnection` | Oldest first. Comments of blocked and suspended authors left out. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `commentRules` (query) *(implemented)* | | `CommentRules { maxLength }` | `comment.maxLength` from configuration (BR-2). |
+| `addComment` *(implemented)* | `checkInId`, `body` | `AddCommentPayload { comment, checkIn }` | Order: visible check-in (`NOT_FOUND`); input (`VALIDATION_FAILED`, field `body`, rule `NotBlank` or `Size`); the same text by the same user on the same check-in within 30 seconds (`VALIDATION_FAILED`, field `body`, rule `Duplicate`); more than `comment.maxPerMinute` in a minute (`RATE_LIMITED` with `retryAfterSeconds`). The check-in owner gets `CHECKIN_COMMENTED` unless the author is the owner. |
+| `deleteComment` *(implemented)* | `commentId` | `DeleteCommentPayload { success, checkIn }` | The comment's author or the check-in owner (BR-14.5); a repeat by them answers success. `VALIDATION_FAILED`, `NOT_FOUND` (unknown comment, deleted or invisible check-in), `FORBIDDEN` (visible, neither author nor owner) |
 
 *Search, explore, city (P4-05).*
 
@@ -798,3 +798,64 @@ No schema or error-code change. How the four place operations behave where the c
 - **Locks.** Stats rows are always locked through `SocialRepository.lockStats` (database ordering of the uuid) before they are changed,
   also for the two rows of one follow; the account eraser locks its own stats row too. A privacy switch to public takes the exclusive
   graph lock only when requests are pending; otherwise it locks the owner's account row alone.
+
+### Feed, likes and comments implementation notes (P4-03)
+
+- **Where.** Module `feed`: `FeedController` (thin), `LikeService`, `CommentService`, `FeedRepository` (SQL), `FeedAccountEraser` (order 26),
+  the events. The home feed query itself lives in the check-in module (`CheckInQueries.homeFeed`, `CheckInRepository.feedPage`) because it
+  selects check-in rows and builds `CheckIn` views; the feed module reaches the check-in module only through the public
+  `CheckInDirectory` (visibility-checked lookup and lock, counters, view). Migration V10 (DATA_MODEL section 10, "Likes and comments").
+- **Home feed.** Own check-ins (decision: BR-13.1 says "plus the viewer's own", so a user who has checked in sees their own check-ins even
+  when they follow nobody) and those of the approved followees, non-deleted, filtered in SQL by `VisibilityPolicy.contentVisibleSql`
+  (blocked, suspended and unverified authors are left out even when a stale follow row exists; a followed private account stays visible
+  because the follow is approved). Order and cursor: keyset on `(created_at desc, id desc)` (`CheckInCursor`, the same opaque cursor as
+  the other check-in lists, microsecond precision), so a page is a position, not an offset: check-ins that arrive while the viewer
+  reads are always newer than everything already listed and never shift, repeat or skip a row of the later pages (the mobile merge of
+  D-065 relies on this). Pages are exact (`first` rows whenever enough visible rows exist, `hasNextPage` exact); there is no N+1: the
+  authors, places, photos and the viewer's likes of a page are loaded in a fixed number of statements. One limit of any
+  `created_at` keyset: a check-in whose transaction commits after a later-created one was already served can appear only on a refresh,
+  not on the following pages.
+- **Likes.** `likeCheckIn` and `unlikeCheckIn` return the check-in after the change (`likeCount`, `commentCount`, `viewerHasLiked`).
+  The primary key decides whether a row changed; `like_count` changes, and the event is published, only then, inside the transaction.
+  A hidden, deleted, blocked-pair, suspended-owner or unknown check-in is `NOT_FOUND`, identical in all cases (also for unlike). The
+  visibility decision is taken under the locks of DATA_MODEL section 10. `viewerHasLiked` is computed per page in one statement by
+  `CheckInViewAssembler` and is correct in every place a `CheckIn` appears. `checkInLikers` lists the users most recent like first
+  (`TimeIdCursor`, `likedAt desc, userId desc`), leaving out in SQL (`foundSql`) blocked (either direction), suspended and unverified users;
+  a private account that liked is listed with its basic profile (`User.isContentHidden`), like in every user list.
+- **Comments.** The order of checks of `addComment` is the contract's: visible check-in (`NOT_FOUND`), input (`body`: `NotBlank` after
+  trimming, `Size` above `comment.maxLength` counted in code points), duplicate (same trimmed text, same author, same check-in, a live
+  comment created less than 30 seconds ago: `Duplicate`), rate (`comment.maxPerMinute` comments by the author, deleted ones included, with
+  a creation time in the last 60 seconds: `RATE_LIMITED`, `retryAfterSeconds` = whole seconds, rounded up, until the oldest relevant
+  one leaves the window). One user's comments run one after the other (account lock), so both limits are exact under concurrent calls.
+  The list is oldest first (`created_at, id`, `TimeIdCursor`); comments of authors who do not exist for the viewer (blocked either way,
+  suspended) are left out in SQL. `viewerCanDelete` is "the viewer is the author or the owner of the check-in" in the list and in the
+  add payload (always true for the new comment of its author).
+- **Deleting a comment.** The author and the owner of the check-in (BR-14.5). The comment row stays with `deleted_at` (so a repeat by them
+  is a success and the counter changes once); a deleted comment is `NOT_FOUND` for everyone else. `FORBIDDEN` only for someone who can see
+  the check-in and the live comment and is neither author nor owner. When the author does not exist for the viewer (blocked, suspended) the
+  comment is `NOT_FOUND` for the viewer, who cannot see it listed either.
+- **Counters.** `likeCount` and `commentCount` count rows of hidden users too, so they may exceed the lists (D-064). `commentCount` counts
+  live comments only.
+- **BR-6.7 and BR-12.9 (decisions).** A deleted check-in keeps inert like and comment rows that no read reaches (every operation looks the
+  check-in up first and treats a deleted one as unknown); counters keep equal to the rows. A block deletes nothing: likes and comments of
+  the pair are hidden through the policy in both directions and come back when the block is lifted; neither can like or comment on the
+  other's check-ins. The notifications between the pair are P4-04's (BR-15.7).
+- **Events (for P4-04).** `com.gezgin.feed.CheckInLiked` (`checkInId`, `ownerId`, `likerId`, `at`), `CheckInUnliked` (same fields; for
+  BR-14.2 "unliking removes that notification if still unread") and `CommentAdded` (`commentId`, `checkInId`, `ownerId`, `authorId`, `at`).
+  They are published synchronously inside the transaction, only when a row really changed, and never when the actor is the owner (BR-15.2).
+  The 24-hour rule of BR-14.2 ("re-liking within 24 hours does not notify again") is the listener's: the like row of an earlier like is
+  gone after an unlike, so the listener keeps its own notification row (or timestamp) as the memory. Listeners must not let a delivery
+  problem escape, because an exception rolls the like or comment back.
+- **Account deletion.** The account's likes and comments are erased and the counters on the check-ins of other users corrected in the same
+  transaction (`FeedAccountEraser`, order 26); those on its own check-ins go with the check-ins.
+- **Duplicate window boundary.** A comment is a duplicate when the earlier live comment with the same trimmed text, author and check-in is
+  strictly younger than 30 seconds; at exactly 30.000 seconds the same text is allowed (tested at 29.999 s and 30.000 s).
+- **Control characters (all free text).** One shared check, `ControlCharactersInstrumentation` (module `common.graphql`), runs before the
+  resolver of every root field and inspects every string argument, also inside input objects and lists, so no stored free text can
+  contain one: comment body, check-in caption, names, bio, username, social link URLs, feedback text, search text and any future
+  input. A string with U+0000 (which PostgreSQL cannot store and would otherwise be `INTERNAL_ERROR`), another C0 control (U+0001 to
+  U+0008, U+000B, U+000C, U+000E to U+001F) or DEL (U+007F) is `VALIDATION_FAILED` with `fields: [{ field, rule: "Characters" }]`,
+  `field` being the input field or argument name (`body`, `caption`, `bio`, ...). Tab, line feed and carriage return are allowed
+  (multi-line text). This check comes before the field rules (`NotBlank`, `Size`, `Format`) of the resolver, and the profile rule
+  `InvalidCharacters` (section 11, P2-04) still applies afterwards to the fields that have it.
+- **Not in this task.** Reporting a comment (P4-05), notification rows (P4-04).

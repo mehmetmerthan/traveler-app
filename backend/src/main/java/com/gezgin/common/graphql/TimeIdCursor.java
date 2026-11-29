@@ -8,8 +8,9 @@ import java.util.Base64;
 import java.util.UUID;
 
 /**
- * The opaque cursor of lists ordered by a time and then an id, both descending (API_CONTRACT section 4: the people lists,
- * requests and blocked users; Phase 4 feed and notifications reuse it). The time is kept in whole microseconds, the
+ * The opaque cursor of lists ordered by a time and then an id, both ascending or both descending as the list says (the
+ * cursor only names a position; the query chooses the comparison). API_CONTRACT section 4: the people lists,
+ * requests, blocked users, likers, comments and, later, notifications. The time is kept in whole microseconds, the
  * precision of the database column, so a cursor always compares exactly with the stored value. Clients never build or
  * parse one; a malformed one is {@code VALIDATION_FAILED} on {@code after}.
  */

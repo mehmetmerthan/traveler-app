@@ -104,6 +104,20 @@ class CheckInQueries {
         return connection(viewerId, hasNext ? rows.subList(0, size) : rows, hasNext, null);
     }
 
+    /**
+     * The home feed (BR-13.1): the viewer's own check-ins and those of the users the viewer follows, newest first, paged by
+     * the keyset {@code (created_at, id)}. A page is a position in that order, so check-ins that arrive while the viewer reads
+     * (always newer than everything listed) never shift, repeat or skip a row of the pages after the cursor.
+     */
+    @Transactional(readOnly = true)
+    CheckInConnectionView homeFeed(UUID viewerId, Integer first, String after) {
+        int size = pageSize(first);
+        CheckInCursor cursor = CheckInCursor.decode(after);
+        List<CheckInRow> rows = repository.feedPage(viewerId, cursor, size + 1);
+        boolean hasNext = rows.size() > size;
+        return connection(viewerId, hasNext ? rows.subList(0, size) : rows, hasNext, null);
+    }
+
     private CheckInConnectionView connection(UUID viewerId, List<CheckInRow> rows, boolean hasNext, String endCursor) {
         Map<UUID, CheckInView> views = assembler.assemble(viewerId, rows).stream()
                 .collect(Collectors.toMap(CheckInView::id, Function.identity()));

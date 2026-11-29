@@ -8,7 +8,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The Phase 4 fields of {@code CheckIn} (P4-01): the counts read the maintained columns and {@code viewerHasLiked} is false
- * until P4-03 writes likes, so the check-in queries of the current app keep working with the new fields.
+ * while the viewer has no like (P4-03 maintains the counters and the likes: see the feed tests), so the check-in queries
+ * of the current app keep working with the new fields.
  */
 class CheckInSocialFieldsIT extends CheckInTestBase {
 
@@ -37,7 +38,7 @@ class CheckInSocialFieldsIT extends CheckInTestBase {
     }
 
     @Test
-    void theNewUserFieldsAreFalseUntilTheSocialModuleExists() {
+    void theNewUserFieldsAreFalseForAStranger() {
         TestUser viewer = createSignedInUser();
         TestUser other = createSignedInUser();
 
