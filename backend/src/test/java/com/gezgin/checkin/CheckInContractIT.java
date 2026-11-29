@@ -12,7 +12,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * The places, check-in and visit-map contract (P3-01, API_CONTRACT section 10): every operation needs a token, is mapped
- * and answers a schema-valid document with NOT_IMPLEMENTED to a signed-in caller until P3-02, P3-03 and P3-07 implement it.
+ * and answers a schema-valid document with NOT_IMPLEMENTED to a signed-in caller until P3-03 and P3-07 implement it (the places
+ * operations are implemented by P3-02 and tested in the place package; here they only keep the authentication case).
  * The behaviour is tested by those tasks, which replace the stub assertions of this class operation by operation.
  */
 class CheckInContractIT extends IntegrationTestBase {
@@ -95,8 +96,16 @@ class CheckInContractIT extends IntegrationTestBase {
         assertThat(response.errorCode()).isEqualTo("UNAUTHENTICATED");
     }
 
+    /** The operations of the places contract that P3-02 implemented; their behavior is tested in the place package. */
+    private static final java.util.Set<String> IMPLEMENTED = java.util.Set.of("placeCategories", "nearbyPlaces",
+            "nearbyPlaces with defaults", "searchPlaces", "searchPlaces without position", "place");
+
+    static Stream<Arguments> notImplementedOperations() {
+        return operations().filter(arguments -> !IMPLEMENTED.contains((String) arguments.get()[0]));
+    }
+
     @ParameterizedTest(name = "{0} is mapped and not implemented yet")
-    @MethodSource("operations")
+    @MethodSource("notImplementedOperations")
     void everyOperationIsMappedAndNotImplemented(String name, String document) {
         TestUser user = createSignedInUser();
 

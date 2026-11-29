@@ -372,3 +372,9 @@ CLAUDE.md     Entry point for every agent
   addresses can fill one limiter family for one window (D-050).
 - Media files whose deletion fails after commit stay on disk, unreachable (no file sweeper, D-054).
 - Media are stored on local disk until the production storage adapter exists (P6-05, H-007).
+- The Google Places adapter has never made a live call (no key in the run); it is tested
+  against documented response shapes only (D-057, H-001).
+- Stale Google place rows are kept, not deleted, because check-in history references them;
+  they are refreshed before being served again (D-057, H-014).
+- Place text matching scans folded `LIKE` patterns without trigram indexes; revisit if the
+  `place` table grows into the hundreds of thousands (D-057).

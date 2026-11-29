@@ -67,3 +67,11 @@ gezgin:
   feedback:
     per-user-per-hour: 5
     per-address-per-hour: 30
+  places:
+    # database (default, no key needed) or google. Google needs GEZGIN_PLACES_GOOGLE_API_KEY; without a key the database
+    # adapter is used (docs/ops/PLACES.md).
+    provider: ${GEZGIN_PLACES_PROVIDER:database}
+    google:
+      api-key: ${GEZGIN_PLACES_GOOGLE_API_KEY:}
+    limits:
+      searches-per-user-per-minute: 60

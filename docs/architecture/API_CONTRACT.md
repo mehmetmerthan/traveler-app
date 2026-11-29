@@ -227,18 +227,18 @@ platform; feedback text 1 to 2000 after trimming, `appVersion` 1 to 32; an omitt
 `updateProfile` field is unchanged; a media id and its `clear...` flag together are rejected; media ids
 must belong to the viewer and be unattached (`MEDIA_INVALID` otherwise).
 
-**Places and check-ins** (contract final since P3-01; implemented by P3-02, P3-03 and P3-07, every operation answers
-`NOT_IMPLEMENTED` until then). Notes: §11, "Places and check-ins decisions (P3-01)". Schema files: `place.graphqls`
+**Places and check-ins** (contract final since P3-01). *Implemented in P3-02:* `placeCategories`, `nearbyPlaces`, `searchPlaces`,
+`place`. The check-in operations and queries are implemented by P3-03 and P3-07 and answer `NOT_IMPLEMENTED` until then. Notes: §11, "Places and check-ins decisions (P3-01)". Schema files: `place.graphqls`
 (categories, `Place`, search), `checkin.graphqls` (`CheckIn`, `CheckInResult`, mutations, `checkInRules`),
 `visit.graphqls` (visit map), `gamification.graphqls` (result shapes that Phase 5 fills), `common.graphqls` (`PageInfo`,
 `PositionInput`). All operations are authenticated; all inputs are `input` objects named `<Operation>Input`.
 
 | Operation | Access | Input | Payload | Error codes |
 |---|---|---|---|---|
-| `placeCategories` (query) | authenticated | none | `[PlaceCategory!]!` (16, fixed order, localized names) | `UNAUTHENTICATED` |
-| `nearbyPlaces` (query) | authenticated | `position: PositionInput!`, `query?` (name filter, at least 2 characters), `limit` (default 20, 1 to 50) | `[NearbyPlace!]!` (`place`, `distanceMeters`), nearest first | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `RATE_LIMITED` |
-| `searchPlaces` (query) | authenticated | `text!` (2 to 100), `near?`, `limit` (default 20, 1 to 50) | `[PlaceSearchResult!]!` (`place`, `distanceMeters?`) | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `RATE_LIMITED` |
-| `place(id)` (query) | authenticated | `id` | `Place!` (with the viewer's visit info) | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `PLACE_NOT_FOUND` |
+| `placeCategories` (query) *(implemented)* | authenticated | none | `[PlaceCategory!]!` (16, fixed order, localized names) | `UNAUTHENTICATED` |
+| `nearbyPlaces` (query) *(implemented)* | authenticated | `position: PositionInput!`, `query?` (name filter, at least 2 characters), `limit` (default 20, 1 to 50) | `[NearbyPlace!]!` (`place`, `distanceMeters`), nearest first | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `RATE_LIMITED` |
+| `searchPlaces` (query) *(implemented)* | authenticated | `text!` (2 to 100), `near?`, `limit` (default 20, 1 to 50) | `[PlaceSearchResult!]!` (`place`, `distanceMeters?`) | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `RATE_LIMITED` |
+| `place(id)` (query) *(implemented)* | authenticated | `id` | `Place!` (with the viewer's visit info) | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `PLACE_NOT_FOUND` |
 | `checkInRules` (query) | authenticated | none | `CheckInRules!` (`maxPhotos`, `captionMaxLength`, `maxUploadBytes`) | `UNAUTHENTICATED` |
 | `checkIn(id)` (query) | authenticated | `id` | `CheckIn!` | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND` (unknown, deleted, blocked or suspended author, hidden by privacy) |
 | `userCheckIns` (query) | authenticated | `userId!`, `placeId?` (only visits at that place), `first` (default 20, max 50), `after?` | `CheckInConnection!`, newest first; empty when the user's content is hidden | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND` (unknown, blocked, suspended user), `PLACE_NOT_FOUND` |
@@ -505,3 +505,40 @@ No schema change: the contract of P2-04 is implemented as it was committed.
 - **No error code was added.** Section 5 already has every code used here.
 - **Codegen.** `npm run codegen` ran against the new schema; the generated client contains only the types that mobile
   documents use, so it did not change until the mobile tasks add documents.
+
+### Places implementation notes (P3-02)
+
+No schema or error-code change. How the four place operations behave where the contract leaves room:
+
+- **Where results come from.** With no Google key (the default) every answer is read from the stored places: the 25 seeded
+  landmarks and any provider place stored earlier. With the Google adapter switched on, `nearbyPlaces` and `searchPlaces` ask
+  Google first, store what it returns (BR-18.3, BR-18.6) and then answer from the stored places, so every `Place` has an id. A
+  Google failure (quota, key rejected, outage) is logged and the stored places answer alone: the client never sees a provider error.
+- **`nearbyPlaces`.** The radius is the runtime setting `places.nearbyRadiusMeters`. `query` is folded (case, accents, Turkish
+  letters including the dotted and dotless i) and matched as a substring of the folded name; the English names of landmarks are
+  searchable with `searchPlaces`, not with this filter. `distanceMeters` is the haversine distance rounded up; the list is ordered
+  by that distance, then name (case-insensitive), then id. A valid position far from everything gives an empty list.
+- **`searchPlaces`.** Every word of the folded text must occur in the place's name, English name (landmarks), address, locality
+  or admin area. Order: name starts with the text, name contains the text, other matches; inside a group the nearest first when
+  `near` is given, otherwise by name. With Google switched on, Google's own results come first in Google's order, then the
+  stored matches that were not among them.
+- **`place(id)`.** `viewerVisitCount` and the two dates come from `user_place_visit` (0 and null without a row; P3-03 writes it).
+  `grantsBadge` is true when the place lies within the zone radius of a seeded landmark (provider `SEED`, external id `LM_*`,
+  radius = the landmark's check-in radius override), a landmark being inside its own zone (D-017). A Google place whose data is
+  older than `places.cacheRefreshDays` is refreshed from Google when it is read; a failed refresh serves the stored data.
+- **Stale provider data is not listed.** Nearby and search leave out a stored provider place whose last sync is older than
+  `places.cacheRefreshDays` (BR-18.3, storage policy of P3-02); it comes back as soon as the provider returns it again.
+  Seeded landmarks are always listed.
+- **Rate limit.** Every `nearbyPlaces` and `searchPlaces` request that passes validation counts against one budget per user:
+  `gezgin.places.limits.searches-per-user-per-minute` (default 60) in a one-minute window. `place(id)` and `placeCategories`
+  are not limited. The error is `RATE_LIMITED` with `retryAfterSeconds`.
+- **Validation.** `position` out of range, `query` shorter than 2 characters after trimming (an empty string too), `text`
+  outside 2 to 100 characters after trimming, `limit` outside 1 to 50 and a malformed place id are `VALIDATION_FAILED`
+  (`fields` names the argument, for example `position.latitude`, `query`, `text`, `limit`, `id`); a well-formed unknown id is
+  `PLACE_NOT_FOUND`. An explicit `limit: null` means the default 20.
+- **Language.** `PlaceCategory.name` follows `Accept-Language` (first supported language, otherwise Turkish), like the static pages.
+  `Place.name` and the address are stored in one language (Turkish for landmarks and for Google data requested with
+  `languageCode=tr`).
+- **Photos.** `Place.photo` is null for every place in this version: Google photo names expire and photo URLs need the server key,
+  so the adapter does not request photos (storage policy of P3-02). The columns `photo_url` and `photo_attribution` exist for
+  seed or admin data.

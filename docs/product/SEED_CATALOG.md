@@ -60,11 +60,12 @@ the mapping is implemented (task P3-02).
 
 Each row also seeds a **place** (provider `SEED`) at the same coordinates so users can check
 in there with no external provider. `Zone m` is the badge zone radius *and* the seeded
-place's check-in radius override.
+place's check-in radius override. Positions were verified against Wikidata and OpenStreetMap
+in P3-02; Topkapı (177 m off) and Safranbolu (977 m off, the modern town centre) were corrected (D-057).
 
 | # | Code | Turkish name | English name | Category | Province | Lat | Lng | Zone m |
 |---:|---|---|---|---|---|---:|---:|---:|
-| 1 | `LM_TOPKAPI` | Topkapı Sarayı | Topkapı Palace | HISTORIC_SITE | 34 | 41.0115 | 28.9833 | 400 |
+| 1 | `LM_TOPKAPI` | Topkapı Sarayı | Topkapı Palace | HISTORIC_SITE | 34 | 41.0130 | 28.9840 | 400 |
 | 2 | `LM_AYASOFYA` | Ayasofya | Hagia Sophia | HISTORIC_SITE | 34 | 41.0086 | 28.9802 | 250 |
 | 3 | `LM_GALATA` | Galata Kulesi | Galata Tower | HISTORIC_SITE | 34 | 41.0256 | 28.9741 | 200 |
 | 4 | `LM_SULTANAHMET` | Sultanahmet Camii | Blue Mosque | PLACE_OF_WORSHIP | 34 | 41.0054 | 28.9768 | 250 |
@@ -84,7 +85,7 @@ place's check-in radius override.
 | 18 | `LM_ISHAK_PASA` | İshak Paşa Sarayı | İshak Paşa Palace | HISTORIC_SITE | 04 | 39.5206 | 44.1289 | 400 |
 | 19 | `LM_MEVLANA` | Mevlana Müzesi | Mevlana Museum | MUSEUM | 42 | 37.8707 | 32.5048 | 300 |
 | 20 | `LM_SELIMIYE` | Selimiye Camii | Selimiye Mosque | PLACE_OF_WORSHIP | 22 | 41.6781 | 26.5594 | 300 |
-| 21 | `LM_SAFRANBOLU` | Safranbolu Çarşısı | Safranbolu Old Town | TOURIST_AREA | 78 | 41.2445 | 32.6930 | 800 |
+| 21 | `LM_SAFRANBOLU` | Safranbolu Çarşısı | Safranbolu Old Town | TOURIST_AREA | 78 | 41.2494 | 32.6833 | 800 |
 | 22 | `LM_ZEUGMA` | Zeugma Mozaik Müzesi | Zeugma Mosaic Museum | MUSEUM | 27 | 37.0750 | 37.3856 | 300 |
 | 23 | `LM_OLUDENIZ` | Ölüdeniz | Ölüdeniz | NATURAL_SITE | 48 | 36.5497 | 29.1150 | 1500 |
 | 24 | `LM_UZUNGOL` | Uzungöl | Uzungöl | NATURAL_SITE | 61 | 40.6194 | 40.2931 | 1500 |

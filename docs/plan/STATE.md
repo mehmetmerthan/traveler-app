@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P3 — Places, check-ins and the personal map
-- **Next task:** P3-02 (with P3-04 in parallel)
-- **In flight:** none
-- **Notes:** Phase 3 contract committed (P3-01, D-056). Next: P3-02 (backend places) and P3-04 (mobile check-in flow) in parallel.
-- **Last updated:** 2026-11-29 12:06 by the Coordinator
+- **Next task:** P3-03 (P3-04 still in flight)
+- **In flight:** P3-04 (mobile-dev)
+- **Notes:** P3-02 committed alone (path-limited; mobile part unchanged since P3-01's full gate). Next: P3-03 (review required) in parallel with the running P3-04.
+- **Last updated:** 2026-11-29 12:40 by the Coordinator
 
 ## Tasks
 
@@ -56,9 +56,9 @@
 | ID | Title | Owner | Status | Updated | Notes |
 |---|---|---|---|---|---|
 | P3-01 | Contract: places and check-ins | backend-dev | DONE | 2026-11-29 12:06 | 12 queries, 3 mutations with stubs in 5 new schema files; 402 backend tests; D-056 |
-| P3-02 | Backend: places | backend-dev | TODO | — | From P3-01 (D-056): `nearbyPlaces` and `searchPlaces` store the provider results they return (every returned place has an id); set the storage and refresh rules after the BR-18.3 terms check; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT` |
-| P3-03 | Backend: check-in lifecycle | backend-dev | TODO | — | From P2-05 review: wire `createCheckIn.mediaIds` to `MediaService.attach` (`AttachmentType.CHECKIN`); `MediaService.photos(ids)` does no visibility check, so every caller must gate on `VisibilityPolicy` first; add an `AccountDataEraser` for check-ins (D-049). From P3-01 (D-056): add a `checkin.edited_at` column (not in DATA_MODEL §3); points breakdown and gamification lists stay empty until P5-02 to P5-04; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT` |
-| P3-04 | Mobile: check-in flow | mobile-dev | TODO | — | |
+| P3-02 | Backend: places | backend-dev | DONE | 2026-11-29 12:40 | 16 categories, 25 verified landmark places (2 catalog corrections), database and Google adapters, nearby, search, detail; 533 backend tests; D-057 |
+| P3-03 | Backend: check-in lifecycle | backend-dev | TODO | — | From P2-05 review: wire `createCheckIn.mediaIds` to `MediaService.attach` (`AttachmentType.CHECKIN`); `MediaService.photos(ids)` does no visibility check, so every caller must gate on `VisibilityPolicy` first; add an `AccountDataEraser` for check-ins (D-049). From P3-01 (D-056): add a `checkin.edited_at` column (not in DATA_MODEL §3); points breakdown and gamification lists stay empty until P5-02 to P5-04; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT`. From P3-02 (D-057): use `PlaceDirectory.find(id)` for the effective radius and region fields; write `user_place_visit`; remove `VERIFIED_CORRECTIONS` from `PlaceSeedIT` so all 25 landmark rows are compared strictly with the corrected SEED_CATALOG §3.1 |
+| P3-04 | Mobile: check-in flow | mobile-dev | IN_PROGRESS | 2026-11-29 12:09 | Parallel with P3-02 |
 | P3-05 | Mobile: place detail | mobile-dev | TODO | — | |
 | P3-06 | Mobile: check-in history, detail and editing | mobile-dev | TODO | — | |
 | P3-07 | Backend: visited places and regions | backend-dev | TODO | — | From P3-01 (D-056): `visitedPlaces` is a plain list of lean entries; `userCheckIns(userId, placeId)` serves the marker sheet; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT` |
@@ -73,7 +73,7 @@
 | P4-02 | Backend: follow, privacy and blocking | backend-dev | TODO | — | From P2-05 review: fill `VisibilityPolicy` follow-edge and block lookups (the decision table is already tested), add a batch form for lists and feeds (avoid N+1), add the BR-12.6 auto-accept of pending requests to `setPrivacy` |
 | P4-03 | Backend: feed, likes and comments | backend-dev | TODO | — | |
 | P4-04 | Backend: notifications and push | backend-dev | TODO | — | From P2-05: `NotificationPreferenceService.isPushEnabled` is ready for the push sender |
-| P4-05 | Backend: search, explore, reports and feedback | backend-dev | TODO | — | |
+| P4-05 | Backend: search, explore, reports and feedback | backend-dev | TODO | — | From P3-02: `place.checkin_count_30d` exists but nothing maintains it; popular places (BR-19.4) need it maintained or computed from `checkin` |
 | P4-06 | Mobile: home feed, likes and comments | mobile-dev | TODO | — | |
 | P4-07 | Mobile: user profiles and follow flows | mobile-dev | TODO | — | |
 | P4-08 | Mobile: explore and search | mobile-dev | TODO | — | |

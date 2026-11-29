@@ -22,8 +22,8 @@
 - Status: OPEN
 - Needed for: real nearby and text place search.
 - What works without it: places come from the seeded landmarks and from places already stored.
-- What the owner must do: create a Google Cloud project with billing, enable the Places API, create a server-side API key restricted to that API.
-- Where it plugs in: to be filled by P3-02 and P6-05.
+- What the owner must do: create a Google Cloud project with billing, enable "Places API (New)", create a server-side API key restricted to that API. Then run one real nearby search and one real text search (for example near Sultanahmet) and check that a Turkish result is stored with its province code — the adapter has only been tested against documented response shapes, never against the live service.
+- Where it plugs in: `GEZGIN_PLACES_PROVIDER=google` and `GEZGIN_PLACES_GOOGLE_API_KEY=<server key>` (properties `gezgin.places.provider`, `gezgin.places.google.api-key`); optional `gezgin.places.google.base-url`, `language-code` (default `tr`), `connect-timeout`, `read-timeout`. Without both values the database adapter is used (startup warning). Details: `docs/ops/PLACES.md` (from P3-02); production reference completed by P6-05 in `docs/ops/DEPLOYMENT.md`.
 - Added by: planning session
 
 ## H-002 — Google Maps SDK keys for Android and iOS
@@ -121,3 +121,11 @@
 - What the owner must do: generate strong values and set them as environment variables.
 - Where it plugs in: token signing key `GEZGIN_TOKEN_SECRET` (at least 32 bytes; blank rejects every token); database `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` (from P0-04). Initial admin (all three or none, from P2-02): `GEZGIN_AUTH_ADMIN_EMAIL`, `GEZGIN_AUTH_ADMIN_USERNAME`, `GEZGIN_AUTH_ADMIN_PASSWORD` — an existing unverified account with that email stops startup. The token secret must be identical on every instance (code hashes derive from it). The full reference is completed by P6-05 in `docs/ops/DEPLOYMENT.md`.
 - Added by: planning session
+
+## H-014 — Confirm the Google Places storage reading
+- Status: OPEN
+- Needed for: using Google place data in production within the provider's terms (BR-18.3).
+- What works without it: everything; the policy below is applied already.
+- What the owner must do: read the current Google Maps Platform Terms and Service Specific Terms for Places API (New) and confirm the policy of D-057: place ids kept indefinitely; name, address, position, category and region fields kept with a sync time and refreshed after `places.cacheRefreshDays` (30) before being served again; stale rows kept (not deleted) because check-in history points at them. If keeping name and address for the life of the check-in history is not acceptable, the fallback is to store only the id and fetch the rest on demand (a backend change in `com.gezgin.place`).
+- Where it plugs in: `docs/ops/PLACES.md` (storage policy); `places.cacheRefreshDays` runtime setting.
+- Added by: P3-02

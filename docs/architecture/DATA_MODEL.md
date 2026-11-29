@@ -29,9 +29,9 @@ The "PRD name" column maps to the model names in PRD §28 (DATA-2).
 
 | Entity | PRD name | Key fields | Invariants |
 |---|---|---|---|
-| `place_category` | — | code (PK), name_tr, name_en, checkin_radius_m | 16 seeded rows |
+| `place_category` | — | code (PK), name_tr, name_en, checkin_radius_m, sort_order | 16 seeded rows (V6), in the order of SEED_CATALOG section 1 |
 | `province` | HometownBadge | code (PK, `01`–`81`), name, artwork_key | 81 seeded rows |
-| `place` | Place | id, provider, external_id, name, category_code, lat, lng, address, locality, admin_area, province_code, country_code, photo_ref, checkin_radius_m (override), last_synced_at, checkin_count_30d | unique (provider, external_id) where external_id is not null (BR-18.1); spatial or lat/lng index |
+| `place` | Place | id, provider (`SEED`, `GOOGLE`), external_id, name, name_normalized, search_text, category_code, latitude, longitude, address, locality, admin_area, province_code, country_code, photo_url, photo_attribution, checkin_radius_m (override), last_synced_at, checkin_count_30d, created_at | unique (provider, external_id) where external_id is not null (BR-18.1); B-tree on (latitude, longitude); `photo_url` and `photo_attribution` replace the baseline `photo_ref`; `name_normalized` and `search_text` are the folded forms used for matching (V6) |
 
 ## 3. Check-ins
 
@@ -120,6 +120,8 @@ Migrations are Flyway SQL files in `backend/src/main/resources/db/migration`; Hi
 | V3 | `V3__media_object.sql` | `media_object` (owner, two random storage keys, dimensions, attachment, `created_at`) with the partial index the cleanup job scans |
 | V4 | `V4__profile.sql` | `province` (the 81 rows of SEED_CATALOG section 4), the remaining `user_profile` columns (`bio`, `avatar_media_id`, `cover_media_id`, `is_private`, `hometown_province_code`) with their foreign keys, `social_link` |
 | V5 | `V5__settings_feedback.sql` | `notification_preference`, `feedback` |
+| V6 | `V6__place.sql` | `place_category` (the 16 seeded rows), `place`, `user_place_visit` |
+| V7 | `V7__seed_landmark_places.sql` | the 25 landmark places of SEED_CATALOG section 3.1 (provider `SEED`) |
 
 - `app_config` holds only overrides. A missing row means the default declared in code
   (`com.gezgin.common.settings.Settings`, one entry per BR-2 key) applies. Reads go through
@@ -172,3 +174,26 @@ A module that stores files removes them after commit, not inside `erase`.
   (free text may contain personal data) through its eraser, and the foreign key cascades as a backstop.
 - Account deletion erasers (`@Order`): media 10 (rows now, files after commit), profile 20 (social links), notification 30,
   moderation 40 (feedback).
+
+### Places (V6 and V7, P3-02)
+
+- `place_category`: `checkin_radius_m` is 1000 for the wide-area class and 200 for the default class of SEED_CATALOG section 1 (the
+  defaults of `checkin.wideAreaRadiusMeters` and `checkin.defaultRadiusMeters`; a test keeps the seeds equal to them). The effective
+  check-in radius is place override, else this value, else `checkin.defaultRadiusMeters` (`com.gezgin.place.EffectiveRadius`, read
+  through `PlaceDirectory.find`). `sort_order` fixes the order of the category list.
+- `place`: uniqueness of the provider reference is the partial unique index `uq_place_provider_external` (BR-18.1); the upsert of a
+  provider place is one `INSERT ... ON CONFLICT (provider, external_id) DO UPDATE`, so concurrent upserts cannot create a duplicate.
+  Before an unknown reference is inserted, a stored place within 150 m with the same folded name is reused (BR-18.6, `PlaceStore`).
+  Coordinates are `double precision` with range checks; `ix_place_lat_lng` serves the bounding-box prefilter, the exact distance is
+  the haversine of ARCHITECTURE section 3.4 (`GeoSql`, tested against `GeoDistance`). `country_code` is upper case (check);
+  `province_code` references `province` and is set for Turkish places by matching the first-level admin area name with the 81
+  provinces. Text matching uses the folded columns `name_normalized` (name) and `search_text` (name, English name of landmarks,
+  address, locality, admin area), written by the application with `TextFolding`; the migration seeds the same forms and a test
+  compares them. Searches scan with `LIKE` (no trigram index: PostgreSQL extensions are not assumed and the table holds the seeds
+  and the places users searched near).
+- Landmark seeds: id derived as `md5('gezgin-seed-place:' || code)::uuid`, `external_id` the landmark code (`LM_*`),
+  `checkin_radius_m` the zone radius, `admin_area` the province name. The positions are the verified ones (two differ from the
+  catalog baseline: `LM_TOPKAPI`, `LM_SAFRANBOLU`); P5-03 builds the badge zones on these rows.
+- `user_place_visit`: primary key (user, place); `user_id` cascades with the account (D-049: the row only holds the user's own
+  counter and dates, so no eraser is needed); `place_id` has no cascade (a place with visits is never deleted). P3-03 writes it in
+  the check-in transaction, place detail reads it. `ix_user_place_visit_place` serves per-place counts.

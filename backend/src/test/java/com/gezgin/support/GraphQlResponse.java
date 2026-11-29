@@ -36,6 +36,12 @@ public record GraphQlResponse(int status, Map<String, List<String>> headers, Str
         return path("$.errors[0].extensions.code");
     }
 
+    /** The first error's code, or null when the response has no error. */
+    public String errorCodeOrNull() {
+        Object code = value("$.errors[0].extensions.code");
+        return code == null ? null : code.toString();
+    }
+
     public String header(String name) {
         return headers.entrySet().stream()
                 .filter(e -> e.getKey().equalsIgnoreCase(name))
