@@ -100,6 +100,30 @@ class BadgeRepository {
                 .stream().findFirst();
     }
 
+    /**
+     * The badge row locked {@code FOR NO KEY UPDATE}: what an administrator's update takes first, so two updates and the evaluation
+     * of a check-in see one state (see "Lock order" in DATA_MODEL: the badge row comes before the statistics rows it changes).
+     */
+    Optional<BadgeDefinition> lockForUpdate(UUID id) {
+        return definitions(jdbc.sql("SELECT " + COLUMNS + " FROM badge b WHERE b.id = :id FOR NO KEY UPDATE OF b").param("id", id))
+                .stream().findFirst();
+    }
+
+    /**
+     * What the engine reads after it recorded an earned row, with the row locked {@code FOR SHARE} (it conflicts with an
+     * administrator's update, so the answer is the committed state and cannot change before this transaction ends): whether the
+     * badge is still active and still in the collection. Empty when the row is gone.
+     */
+    Optional<boolean[]> lockLiveState(UUID badgeId) {
+        return jdbc.sql("SELECT active, in_collection FROM badge WHERE id = :id FOR SHARE").param("id", badgeId)
+                .query((rs, n) -> new boolean[] {rs.getBoolean("active"), rs.getBoolean("in_collection")}).optional();
+    }
+
+    /** Removes one earned row (the engine found the badge switched off after recording it, in the same transaction). */
+    void deleteEarned(UUID earnedId) {
+        jdbc.sql("DELETE FROM earned_badge WHERE id = :id").param("id", earnedId).update();
+    }
+
     Optional<BadgeDefinition> findByCode(String code) {
         return definitions(jdbc.sql("SELECT " + COLUMNS + " FROM badge b WHERE b.code = :code").param("code", code))
                 .stream().findFirst();
@@ -212,6 +236,86 @@ class BadgeRepository {
     void incrementBadgeCount(UUID userId) {
         jdbc.sql("UPDATE user_stats SET badge_count = badge_count + 1 WHERE user_id = :user").param("user", userId)
                 .update();
+    }
+
+    // ---- the admin API (P6-01) ----------------------------------------------------------------
+
+    /** The number of earned rows of every badge that has any (ordinary rows and monthly winner rows alike). */
+    Map<UUID, Long> earnedCounts() {
+        Map<UUID, Long> counts = new LinkedHashMap<>();
+        jdbc.sql("SELECT badge_id, count(*) AS n FROM earned_badge GROUP BY badge_id").query((rs, n) -> {
+            counts.put(rs.getObject("badge_id", UUID.class), rs.getLong("n"));
+            return null;
+        }).list();
+        return counts;
+    }
+
+    /** The next catalog position; the caller holds {@link #lockCatalogOrder}. */
+    int nextSortOrder() {
+        return jdbc.sql("SELECT coalesce(max(sort_order), 0) + 1 FROM badge").query(Integer.class).single();
+    }
+
+    /** Serializes the administrators that add a badge, so the catalog positions stay unique without a retry. */
+    void lockCatalogOrder() {
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtext('gezgin-badge-catalog-order'))").query().singleValue();
+    }
+
+    boolean codeExists(String code) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM badge WHERE code = :code)").param("code", code)
+                .query(Boolean.class).single();
+    }
+
+    boolean sortOrderExists(int sortOrder) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM badge WHERE sort_order = :o)").param("o", sortOrder)
+                .query(Boolean.class).single();
+    }
+
+    /** Inserts a definition; {@code ruleParams} is the validated JSON of the rule. */
+    void insertDefinition(UUID id, String code, BadgeGroup group, BadgeTier tier, BadgeRuleType ruleType, String ruleParams,
+            Integer rewardPoints, String artworkKey, boolean inCollection, boolean active, int sortOrder, String nameTr,
+            String nameEn, String descriptionTr, String descriptionEn, Instant at) {
+        jdbc.sql("""
+                INSERT INTO badge (id, code, badge_group, tier, rule_type, rule_params, reward_points, artwork_key,
+                                   in_collection, active, sort_order, name_tr, name_en, description_tr, description_en,
+                                   created_at)
+                VALUES (:id, :code, :group, :tier, :type, CAST(:params AS jsonb), :reward, :artwork, :collection, :active,
+                        :sort, :nameTr, :nameEn, :descTr, :descEn, :at)""")
+                .param("id", id).param("code", code).param("group", group.name()).param("tier", tier.name())
+                .param("type", ruleType.name()).param("params", ruleParams).param("reward", rewardPoints)
+                .param("artwork", artworkKey).param("collection", inCollection).param("active", active)
+                .param("sort", sortOrder).param("nameTr", nameTr).param("nameEn", nameEn).param("descTr", descriptionTr)
+                .param("descEn", descriptionEn).param("at", utc(at)).update();
+    }
+
+    /** Replaces the editable columns of a definition (the code, the group and the catalog position never change). */
+    void updateDefinition(UUID id, BadgeTier tier, BadgeRuleType ruleType, String ruleParams, Integer rewardPoints,
+            String artworkKey, boolean inCollection, boolean active, String nameTr, String nameEn, String descriptionTr,
+            String descriptionEn) {
+        jdbc.sql("""
+                UPDATE badge SET tier = :tier, rule_type = :type, rule_params = CAST(:params AS jsonb),
+                       reward_points = :reward, artwork_key = :artwork, in_collection = :collection, active = :active,
+                       name_tr = :nameTr, name_en = :nameEn, description_tr = :descTr, description_en = :descEn
+                 WHERE id = :id""")
+                .param("id", id).param("tier", tier.name()).param("type", ruleType.name()).param("params", ruleParams)
+                .param("reward", rewardPoints).param("artwork", artworkKey).param("collection", inCollection)
+                .param("active", active).param("nameTr", nameTr).param("nameEn", nameEn).param("descTr", descriptionTr)
+                .param("descEn", descriptionEn).update();
+    }
+
+    /**
+     * Adds {@code delta} to the badge counter of every user who holds the ordinary badge: what a switch of the badge in or out of
+     * the active collection does (P6-01; earned badges are never revoked, the counter follows what the collection shows). The
+     * rows are locked in ascending id order by one statement, the order of DATA_MODEL section 10 ("Lock order", step 4).
+     */
+    int adjustHolderCounts(UUID badgeId, int delta) {
+        return jdbc.sql("""
+                WITH holders AS (
+                    SELECT s.user_id FROM user_stats s
+                     WHERE s.user_id IN (SELECT e.user_id FROM earned_badge e WHERE e.badge_id = :badge AND e.month IS NULL)
+                     ORDER BY s.user_id FOR UPDATE)
+                UPDATE user_stats u SET badge_count = GREATEST(0, u.badge_count + :delta)
+                  FROM holders WHERE u.user_id = holders.user_id""")
+                .param("badge", badgeId).param("delta", delta).update();
     }
 
     /** Account deletion: the earned badges of the user. */

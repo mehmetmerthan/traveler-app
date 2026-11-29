@@ -725,6 +725,14 @@ class PointsIT extends CheckInTestBase {
                 collectOffenders(GraphQLTypeUtil.unwrapAll(argument.getType()), seen, offenders);
             }
         }
+        // ABU-8 is about users. The admin API (ADM-4, P6-01) is the one place that sets an amount, and an explicit allow-list names it:
+        // a new admin field that sets points fails here until it is listed, and every admin root is refused to a non-administrator
+        // before it runs (AdminAuthorizationIT enumerates them from the schema).
+        List<String> allowed = List.of("Mutation.adminUpdatePointRule", "AdminCreateBadgeInput.rewardPoints",
+                "AdminUpdateBadgeInput.rewardPoints", "AdminCreateChallengeTemplateInput.rewardPoints",
+                "AdminUpdateChallengeTemplateInput.rewardPoints");
+        assertThat(offenders).as("the admin allow-list is current").containsAll(allowed);
+        offenders.removeAll(allowed);
         assertThat(offenders).as("mutation names or input fields that could set points").isEmpty();
     }
 

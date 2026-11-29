@@ -247,7 +247,7 @@ must belong to the viewer and be unattached (`MEDIA_INVALID` otherwise).
 
 | Operation | Access | Input | Payload | Error codes |
 |---|---|---|---|---|
-| `placeCategories` (query) *(implemented)* | authenticated | none | `[PlaceCategory!]!` (16, fixed order, localized names) | `UNAUTHENTICATED` |
+| `placeCategories` (query) *(implemented)* | authenticated | none | `[PlaceCategory!]!` (16 in fixed order, localized names; an administrator can switch a category off, P6-01, and it then drops out of the list) | `UNAUTHENTICATED` |
 | `nearbyPlaces` (query) *(implemented)* | authenticated | `position: PositionInput!`, `query?` (name filter, at least 2 characters), `limit` (default 20, 1 to 50) | `[NearbyPlace!]!` (`place`, `distanceMeters`), nearest first | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `RATE_LIMITED` |
 | `searchPlaces` (query) *(implemented)* | authenticated | `text!` (2 to 100), `near?`, `limit` (default 20, 1 to 50) | `[PlaceSearchResult!]!` (`place`, `distanceMeters?`) | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `RATE_LIMITED` |
 | `place(id)` (query) *(implemented)* | authenticated | `id` | `Place!` (with the viewer's visit info) | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `PLACE_NOT_FOUND` |
@@ -460,15 +460,57 @@ blocked (either way) or suspended user is `NOT_FOUND` in all three. The viewer's
 history and the viewer entry of a leaderboard are the viewer's own and have no subject user. Leaderboard rows go through the one
 visibility policy (BR-12.8): blocked pairs and suspended users are omitted, private accounts appear with basic identity.
 
-**Admin** (P6-01): `adminUsers`, `adminSuspendUser`, `adminUnsuspendUser`, `adminBadges` and
-upsert, `adminChallengeTemplates` and upsert, `adminCreateChallenge`, `adminPointRules` and
-update, `adminConfig` and update, `adminUpdatePlace`, `adminReports`, `adminResolveReport`,
-`adminRemoveContent`, `adminMonthlyLeaderboard(month)`, `adminUsageStats`, `adminFeedback`.
+**Admin** (P6-01, implemented; schema file `admin.graphqls`; one example request per operation in `docs/ops/ADMIN_API.md`). Every root field
+whose name starts with `admin` requires the role `ADMIN`: anonymous is `UNAUTHENTICATED`, an authenticated non-admin is `FORBIDDEN`, both before
+the resolver runs and decided by the name alone in `DenyByDefaultInstrumentation` (an admin field can never be public, and a new one cannot be
+forgotten; `AdminAuthorizationIT` enumerates the fields from the runtime schema). The role is the account's current role (D-047). Every write
+appends one `admin_audit_log` row in its own transaction (BR-20.4); reads are not audited. No error code was added. Lists are connections
+(`first` 1 to 50, default 20) ordered newest first; the plain lists are bounded.
+
+| Operation | Kind | What it does |
+|---|---|---|
+| `adminUsers(search, suspended, unverified, first, after)` | query | Users with role, verified, suspended, created and the counters; folded search over username, email and names |
+| `adminSuspendUser(input: {userId})`, `adminUnsuspendUser` | mutation | BR-12.10; sessions and push tokens revoked, sign-in `ACCOUNT_SUSPENDED`; follows kept; an `ADMIN` account is refused (`userId` / `AdminAccount`) |
+| `adminBadges`, `adminCreateBadge`, `adminUpdateBadge` | query, mutations | Definitions validated by the engine's parser; effective at the next check-in (ADM-9); earned badges never revoked |
+| `adminChallengeTemplates`, `adminCreateChallengeTemplate`, `adminUpdateChallengeTemplate` | query, mutations | BR-9.3 rules validated by the engine's parser; an active monthly template gets its current instance at once |
+| `adminChallenges(templateId, first, after)`, `adminCreateChallenge(input)` | query, mutation | Instances; a one-off instance has no period key, an explicit window and the template's snapshot (D-082) |
+| `adminPointRules`, `adminUpdatePointRule(input: {code, amount})` | query, mutation | Amounts 0 to 100000; the next award uses it, never retroactive |
+| `adminConfig`, `adminUpdateConfig(input: {key, value})` | query, mutation | Every BR-2 key with type, default, value and bounds; a null value clears the override; effective without a restart |
+| `adminPlaces(search, active, first, after)`, `adminUpdatePlace(input)` | query, mutation | Name, category, coordinates, address, locality, area, province, `active`; only the fields edited stay frozen over a provider refresh (D-057) |
+| `adminPlaceCategories`, `adminUpdatePlaceCategory(input)` | query, mutation | Names, icon key, `active`; the sixteen codes are a closed set |
+| `adminReports(status = OPEN, targetType, first, after)`, `adminResolveReport(input)` | query, mutation | Through `ix_report_status_created`, with a target summary; `ACTIONED` or `DISMISSED`, optional note, optionally the whole target |
+| `adminRemoveContent(input: {targetType, targetId, reason, resolveOpenReports})` | mutation | `CHECKIN`, `COMMENT` or `PHOTO` through the owner's deletion paths; idempotent |
+| `adminFlaggedCheckIns(first, after)` | query | Check-ins with a moderation flag that still exist |
+| `adminClosedMonths`, `adminMonthlyLeaderboard(month, first, after)` | queries | The frozen ranking of a closed month over `LeaderboardArchive` (`first` up to 200); an open month is `NOT_FOUND` |
+| `adminUsageStats(from, to)` | query | Users, check-ins and active users for `[from, to)` (default the last 30 days, at most 366) |
+| `adminFeedback(first, after)` | query | Feedback newest first (BR-20.5) |
+| `adminAuditLog(entityType, action, adminId, first, after)` | query | The audit log newest first |
+
+*Deviations from the planned list and decisions recorded here (P6-01).*
+- The planned `adminBadges and upsert` became `adminCreateBadge` and `adminUpdateBadge` (the code, the group and the catalog position are
+  immutable, so an update cannot be a create); likewise for templates. `adminCreateChallenge` makes the one-off instance. Added reads:
+  `adminChallenges`, `adminPlaces`, `adminPlaceCategories`, `adminFlaggedCheckIns`, `adminClosedMonths`, `adminAuditLog`.
+- Rules are typed inputs (`AdminBadgeRuleInput { type, params }`, `AdminChallengeRuleInput`), not a JSON string, and are built into the stored JSON
+  and parsed by `BadgeRule.parse` / `ChallengeRule.parse`, the parsers of the engine; a key the type does not use is `NotUsed`, a value the parser rejects
+  is `Invalid`, with `field` the parameter (for example `rule.params.n`). The monthly winner badges are seeded and fixed: they cannot be created, and their rule
+  and collection membership cannot be changed.
+- **Badge counters.** `user_stats.badge_count` counts the holders' ordinary badges of the *active collection*. Deactivating a badge, or taking it out of the collection,
+  lowers every holder's counter by one in the same transaction; reactivating raises it. `earnedCount` therefore never exceeds the earned rows the collection shows, and
+  earned rows are never touched (BR-7.5). `BadgeEngine.grantReward` already refuses an inactive badge.
+- **A landmark zone has one source** (D-080): the `LANDMARK_ZONE` parameters of the active badge. `Place.grantsBadge`, the explore badge places and the engine read them; the zone of the
+  seeded landmark place rows (V7) is no longer read.
+- **Suspension keeps the follows**, the content and the points; only sessions and push tokens are removed, and `adminUnsuspendUser` revokes any session that is still live, so no session outlives a suspension. Counters of other users that include the suspended user are not recomputed
+  (consistent with BR-12.5). An administrator cannot be suspended.
+- **Active user** (ADM-8): a session started or refreshed in the window, or an existing check-in created in it, counted once.
+- **Categories** cannot be created or deleted (closed enum); names, icon key and `active` change. `Place.active` hides a place from search, explore and new check-ins and leaves history alone.
+  The `placeCategories` query returns the active categories only.
+- Admin writes take the locks the owning module already takes (account `FOR NO KEY UPDATE`, statistics rows in ascending id order, then check-in rows); see DATA_MODEL section 10 "Admin (V17, P6-01)".
 
 ## 11. Current contract notes
 
 *(Maintained by the backend developer: deviations from the baseline, deprecations, open change requests.)*
 
+- **Admin API (P6-01).** The admin operations and the decisions behind them are in section 10 "Admin"; the schema is `admin.graphqls` and the examples are in `docs/ops/ADMIN_API.md`. The admin types, the `AdminChallengeRecurrence` enum and the inputs are used by no mobile document, so `npm run codegen` changed no generated file. Existing non-admin operations and types are unchanged; the one visible effect on them is that `placeCategories` omits categories an administrator switched off and that a place the administrator hid is not offered by search, explore or a new check-in.
 - **Schema files** live in `backend/src/main/resources/graphql/`. `system.graphqls` (P0-04) declares
   `scalar DateTime`, `enum Language { TR EN }`, `type AppInfo` and `type Query { ping appInfo }`.
   Later files add fields with `extend type Query` / `extend type Mutation`; the first mutation file
@@ -1098,9 +1140,7 @@ No schema or error-code change. How the four place operations behave where the c
   check-in keeps badge, points and count (BR-6.5). No error code was added.
 - **Flagged check-ins (fix round 1).** A check-in whose reason is `MOCKED_LOCATION` or `IMPLAUSIBLE_TRAVEL` earns no landmark or city badge, now or later; a `SAME_PLACE_COOLDOWN` check-in stays valid for them;
   count badges still need a scoring-eligible check-in. `Place.obtainableBadges` and `grantsBadge` describe the place and are unchanged by this.
-- **`earnedCount` after a deactivation.** `earnedCount` is the counter `badge_count` (every collection badge ever earned) while `badges` and `totalCount` cover active badges only, so it can exceed the number of
-  earned rows after a badge was deactivated; whether deactivation corrects holders' counters is a P6-01 decision (pinned by a test). `obtainableBadges` reads the badge rules and `grantsBadge` the seeded landmark places:
-  an admin edit of one side makes them differ until P6-01 updates both.
+- **`earnedCount` after a deactivation (decided in P6-01).** `earnedCount` is the counter `badge_count`, which counts the holders' ordinary badges of the active collection: deactivating a badge, or taking it out of the collection, through the admin API lowers the counter of every holder by one (and reactivating raises it), so `earnedCount` never exceeds the earned rows `badges` shows. A bare database update of `badge.active` does not adjust it. `obtainableBadges` and `grantsBadge` both read the `LANDMARK_ZONE` rules of the active badges, so an admin edit of a zone moves both (section 10 "Admin").
 
 ### Challenge engine (P5-04)
 

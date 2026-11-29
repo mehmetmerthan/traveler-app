@@ -84,6 +84,21 @@ public class CheckInDirectory {
                 .map(row -> new Target(row.id(), row.userId()));
     }
 
+    /**
+     * The lock of a moderator's change to a check-in's comments (P6-01): the owner's account row {@code FOR KEY SHARE}, then the
+     * check-in row, the order of {@link #lockVisible} without a viewer and without the visibility policy (a moderator sees every
+     * check-in). Empty when the check-in is deleted or its owner is gone.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Target> lockForModeration(UUID checkInId) {
+        Optional<CheckInRow> read = repository.find(checkInId);
+        if (read.isEmpty() || read.get().deleted() || !repository.holdAccount(read.get().userId())) {
+            return Optional.empty();
+        }
+        return repository.findForUpdate(checkInId).filter(row -> !row.deleted())
+                .map(row -> new Target(row.id(), row.userId()));
+    }
+
     /** Adds {@code delta} to {@code like_count}; the caller holds the lock from {@link #lockVisible}. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void addLikes(UUID checkInId, int delta) {

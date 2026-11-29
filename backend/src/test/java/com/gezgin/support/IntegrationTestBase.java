@@ -108,6 +108,11 @@ public abstract class IntegrationTestBase {
                 + " WHEN 'BADGE_STANDARD' THEN 50 WHEN 'BADGE_SPECIAL' THEN 100 END");
         // Places added by tests (visits went with the accounts); the seeded landmarks stay.
         jdbc.update("DELETE FROM place WHERE NOT (provider = 'SEED' AND external_id LIKE 'LM\\_%')");
+        // An administrator may hide a place or a category (P6-01): they are switched back on here.
+        jdbc.update("UPDATE place SET active = TRUE WHERE NOT active");
+        jdbc.update("UPDATE place_category SET active = TRUE WHERE NOT active");
+        // The audit log is append-only for the application (a trigger refuses DELETE and UPDATE); a test clears it with TRUNCATE.
+        jdbc.execute("TRUNCATE admin_audit_log");
     }
 
     protected String baseUrl() {

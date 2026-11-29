@@ -217,6 +217,8 @@ helpers in `lib.mjs`) and register it in `scripts/smoke/run.mjs`; keep earlier p
 - **Local-only administrator.** The `dev` profile creates a verified `ADMIN` account at startup:
   email `admin@gezgin.local`, username `gezgin.admin`, password `DevAdmin-Local-1`. These values live in
   `application-dev.yml`, are throwaway local defaults and must never be used anywhere else.
+  The admin API that this account can call is documented, with an example request for every operation, in
+  [`ADMIN_API.md`](ADMIN_API.md) (P6-01).
 - **Production environment variables** (names only; values are the owner's, see HUMAN_TODO H-006):
   `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`,
   `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE`,

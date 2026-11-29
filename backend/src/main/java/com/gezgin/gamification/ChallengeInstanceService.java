@@ -1,8 +1,11 @@
 package com.gezgin.gamification;
 
+import com.gezgin.common.error.NotFoundException;
+import com.gezgin.common.error.ValidationFailedException;
 import com.gezgin.common.i18n.Language;
 import com.gezgin.gamification.ChallengeRepository.TemplateRow;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -71,6 +74,34 @@ public class ChallengeInstanceService {
         }
         return created;
     }
+
+    /**
+     * Creates a one-off instance of a template (ADM-3, D-082): no period key, the explicit window {@code [startsAt, endsAt)}, and
+     * the snapshot of the template's rule and reward that a monthly instance takes, so editing the template later changes
+     * nothing here. The instance is read by the engine like any other: a check-in created inside the window moves progress.
+     *
+     * @param titleTr the Turkish title, or null for the template's name
+     * @param titleEn the English title, or null for the template's name
+     * @return the id of the new instance
+     * @throws NotFoundException for an unknown template
+     * @throws ValidationFailedException {@code endsAt/Window} when the window is empty, over a year long or already over
+     */
+    @Transactional
+    public UUID createOneOff(UUID templateId, Instant startsAt, Instant endsAt, String titleTr, String titleEn) {
+        Instant now = clock.instant();
+        if (!endsAt.isAfter(startsAt) || !endsAt.isAfter(now) || endsAt.isAfter(startsAt.plus(Duration.ofDays(MAX_ONE_OFF_DAYS)))) {
+            throw new ValidationFailedException("endsAt", "Window");
+        }
+        var template = repository.lockTemplate(templateId)
+                .orElseThrow(() -> new NotFoundException("No such challenge template"));
+        UUID id = UUID.randomUUID();
+        repository.insertOneOff(id, templateId, titleTr == null ? template.nameTr() : titleTr,
+                titleEn == null ? template.nameEn() : titleEn, startsAt, endsAt, now.truncatedTo(ChronoUnit.MICROS));
+        return id;
+    }
+
+    /** The longest window of a one-off instance. */
+    static final int MAX_ONE_OFF_DAYS = 366;
 
     private boolean insert(TemplateRow template, YearMonth month, Instant now) {
         String key = month.toString();

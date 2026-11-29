@@ -1,0 +1,657 @@
+# The admin API (P6-01, BR-20.3, BR-20.4, PRD section 30). Every root field whose name starts with `admin` requires the role ADMIN: an
+# anonymous caller gets UNAUTHENTICATED and an authenticated caller of another role gets FORBIDDEN, both before the resolver runs
+# (API_CONTRACT section 3). Every write appends one row to the audit log in its own transaction. The mobile app uses none of it.
+
+"How a monthly challenge template repeats (BR-9.1)."
+enum AdminChallengeRecurrence {
+    "An instance for every calendar month of the app time zone."
+    MONTHLY
+    "No generated instances; only one-off instances created by an administrator."
+    NONE
+}
+
+# ---- users (ADM-1) ------------------------------------------------------------------------------------------------
+
+"An account as an administrator sees it."
+type AdminUser {
+    id: ID!
+    username: String!
+    email: String!
+    firstName: String!
+    lastName: String!
+    role: Role!
+    "The email address is verified."
+    verified: Boolean!
+    "The account is suspended (BR-12.10)."
+    suspended: Boolean!
+    "When it was suspended; null when it is not."
+    suspendedAt: DateTime
+    createdAt: DateTime!
+    "Non-deleted check-ins (the counter of the profile)."
+    checkInsCount: Int!
+    followersCount: Int!
+    followingCount: Int!
+    "Badges of the active collection the user holds."
+    badgesCount: Int!
+    totalPoints: Int!
+}
+
+type AdminUserEdge {
+    cursor: String!
+    node: AdminUser!
+}
+
+type AdminUserConnection {
+    edges: [AdminUserEdge!]!
+    pageInfo: PageInfo!
+}
+
+input AdminSuspendUserInput {
+    "The account. An administrator account is VALIDATION_FAILED (`userId` / `AdminAccount`)."
+    userId: ID!
+}
+
+# ---- badges (ADM-2, ADM-9) ----------------------------------------------------------------------------------------
+
+"The parameters of a badge rule; which keys a rule type uses is in DATA_MODEL section 10 (a key the type does not use is refused)."
+type AdminBadgeRuleParams {
+    lat: Float
+    lng: Float
+    radiusMeters: Int
+    countryCode: String
+    provinceCode: String
+    adminArea: String
+    n: Int
+    fromHour: Int
+    toHour: Int
+    categories: [PlaceCategoryCode!]
+    rank: Int
+}
+
+input AdminBadgeRuleParamsInput {
+    "LANDMARK_ZONE: the centre, -90 to 90."
+    lat: Float
+    "LANDMARK_ZONE: the centre, -180 to 180."
+    lng: Float
+    "LANDMARK_ZONE: the radius in metres, at least 1."
+    radiusMeters: Int
+    "CITY_VISIT: ISO 3166-1 alpha-2."
+    countryCode: String
+    "CITY_VISIT in Turkey: the plate code."
+    provinceCode: String
+    "CITY_VISIT elsewhere: the first-level area (case-insensitive)."
+    adminArea: String
+    "The count rules (DISTINCT_PLACES, DISTINCT_CITIES, DISTINCT_COUNTRIES, PHOTO_CHECKINS, NIGHT_CHECKINS, CATEGORY_DISTINCT_PLACES): at least 1."
+    n: Int
+    "NIGHT_CHECKINS: first hour of the window, 0 to 23 (app time zone)."
+    fromHour: Int
+    "NIGHT_CHECKINS: end hour (exclusive), 0 to 23, different from `fromHour`; the window may wrap midnight."
+    toHour: Int
+    "CATEGORY_DISTINCT_PLACES: the categories that count."
+    categories: [PlaceCategoryCode!]
+    "MONTHLY_RANK only (monthly badges are not created through the API)."
+    rank: Int
+}
+
+input AdminBadgeRuleInput {
+    "The rule type. It must fit the group: LANDMARK uses LANDMARK_ZONE, CITY uses CITY_VISIT, ACHIEVEMENT the other types."
+    type: BadgeRuleType!
+    params: AdminBadgeRuleParamsInput
+}
+
+"A badge definition, active or not, with how many users earned it."
+type AdminBadge {
+    id: ID!
+    code: String!
+    group: BadgeGroup!
+    tier: BadgeTier!
+    ruleType: BadgeRuleType!
+    rule: AdminBadgeRuleParams!
+    "The reward override; null means the default of the tier (point rule BADGE_STANDARD or BADGE_SPECIAL)."
+    rewardPoints: Int
+    "The points an award gives now: the override, else the tier default (0 for a monthly badge)."
+    effectiveRewardPoints: Int!
+    artworkKey: String!
+    inCollection: Boolean!
+    active: Boolean!
+    sortOrder: Int!
+    nameTr: String!
+    nameEn: String!
+    descriptionTr: String!
+    descriptionEn: String!
+    "Earned rows of this badge, whoever holds them now."
+    earnedCount: Int!
+}
+
+input AdminCreateBadgeInput {
+    "Upper case letters, digits and `_`, 3 to 40 characters, starting with a letter. Unique. A landmark badge is `LM_...`."
+    code: String!
+    "LANDMARK, CITY or ACHIEVEMENT (MONTHLY badges are fixed)."
+    group: BadgeGroup!
+    "STANDARD when omitted."
+    tier: BadgeTier
+    rule: AdminBadgeRuleInput!
+    "Reward override, 0 to 100000; omitted means the default of the tier."
+    rewardPoints: Int
+    "Lower case words joined by `-` (D-074); omitted means the code lower-cased with `_` as `-`."
+    artworkKey: String
+    "Part of the 50-badge collection; true when omitted."
+    inCollection: Boolean
+    "True when omitted: effective for the next check-in."
+    active: Boolean
+    "Catalog position; omitted means after the last badge. Unique."
+    sortOrder: Int
+    nameTr: String!
+    nameEn: String!
+    descriptionTr: String!
+    descriptionEn: String!
+}
+
+input AdminUpdateBadgeInput {
+    id: ID!
+    tier: BadgeTier
+    "Replaces the whole rule. Earned badges stay earned; the new rule applies from the next evaluation."
+    rule: AdminBadgeRuleInput
+    rewardPoints: Int
+    "True clears the reward override so the default of the tier applies."
+    useTierReward: Boolean
+    artworkKey: String
+    "Taking a badge out of the active collection (inCollection or active false) lowers the badge counter of its holders by one; putting it back raises it again."
+    inCollection: Boolean
+    active: Boolean
+    nameTr: String
+    nameEn: String
+    descriptionTr: String
+    descriptionEn: String
+}
+
+# ---- challenges (ADM-3, ADM-9) ------------------------------------------------------------------------------------
+
+"A challenge template (BR-9.1)."
+type AdminChallengeTemplate {
+    id: ID!
+    code: String!
+    ruleType: ChallengeRuleType!
+    target: Int!
+    "CHECKINS_IN_HOURS: first hour (app time zone)."
+    fromHour: Int
+    "CHECKINS_IN_HOURS: end hour (exclusive); the window may wrap midnight."
+    toHour: Int
+    "CATEGORY_DISTINCT_PLACES: the categories that count."
+    categories: [PlaceCategoryCode!]!
+    rewardPoints: Int!
+    "The badge granted on completion; null for none."
+    rewardBadgeId: ID
+    recurrence: AdminChallengeRecurrence!
+    active: Boolean!
+    nameTr: String!
+    nameEn: String!
+    createdAt: DateTime!
+}
+
+input AdminChallengeRuleInput {
+    type: ChallengeRuleType!
+    "What the progress must reach, 1 to 10000."
+    target: Int!
+    "CHECKINS_IN_HOURS only."
+    fromHour: Int
+    "CHECKINS_IN_HOURS only, different from `fromHour`."
+    toHour: Int
+    "CATEGORY_DISTINCT_PLACES only."
+    categories: [PlaceCategoryCode!]
+}
+
+input AdminCreateChallengeTemplateInput {
+    "Upper case letters, digits and `_`, 3 to 40 characters, starting with a letter. Unique."
+    code: String!
+    rule: AdminChallengeRuleInput!
+    "0 to 100000; 0 when omitted."
+    rewardPoints: Int
+    "An active ordinary badge; its award follows BR-9.4."
+    rewardBadgeId: ID
+    "MONTHLY when omitted."
+    recurrence: AdminChallengeRecurrence
+    "True when omitted. An active monthly template gets its instance for the current month at once."
+    active: Boolean
+    nameTr: String!
+    nameEn: String!
+}
+
+input AdminUpdateChallengeTemplateInput {
+    id: ID!
+    "Replaces the whole rule. Instances that exist keep their snapshot."
+    rule: AdminChallengeRuleInput
+    rewardPoints: Int
+    rewardBadgeId: ID
+    "True removes the reward badge."
+    clearRewardBadge: Boolean
+    recurrence: AdminChallengeRecurrence
+    active: Boolean
+    nameTr: String
+    nameEn: String
+}
+
+"One instance of a template over a window (BR-9.1): monthly (`periodKey` set) or one-off (`periodKey` null)."
+type AdminChallenge {
+    id: ID!
+    templateId: ID!
+    templateCode: String!
+    "The month `YYYY-MM` of a monthly instance; null for a one-off instance."
+    periodKey: String
+    titleTr: String!
+    titleEn: String!
+    ruleType: ChallengeRuleType!
+    target: Int!
+    fromHour: Int
+    toHour: Int
+    categories: [PlaceCategoryCode!]!
+    rewardPoints: Int!
+    rewardBadgeId: ID
+    startsAt: DateTime!
+    endsAt: DateTime!
+    createdAt: DateTime!
+    "Users with progress on it."
+    participants: Int!
+    completions: Int!
+}
+
+type AdminChallengeEdge {
+    cursor: String!
+    node: AdminChallenge!
+}
+
+type AdminChallengeConnection {
+    edges: [AdminChallengeEdge!]!
+    pageInfo: PageInfo!
+}
+
+input AdminCreateChallengeInput {
+    "The template whose rule and reward the instance snapshots."
+    templateId: ID!
+    startsAt: DateTime!
+    "After `startsAt` and after now, at most 366 days later."
+    endsAt: DateTime!
+    "Defaults to the template's Turkish name."
+    titleTr: String
+    "Defaults to the template's English name."
+    titleEn: String
+}
+
+# ---- point rules (ADM-4) and configuration (BR-2) ------------------------------------------------------------------
+
+"The amount of a point rule (BR-4.1)."
+type AdminPointRule {
+    code: PointReason!
+    amount: Int!
+}
+
+input AdminUpdatePointRuleInput {
+    "A reason that has a fixed amount: not CHALLENGE_COMPLETED and not REVERSAL."
+    code: PointReason!
+    "0 to 100000. Never retroactive: the ledger keeps the amounts it was written with."
+    amount: Int!
+}
+
+"A runtime setting (BR-2). Values are text; every registered setting is a whole number today."
+type AdminConfigEntry {
+    key: String!
+    type: String!
+    defaultValue: String!
+    "The effective value: the override, else the default."
+    value: String!
+    overridden: Boolean!
+    "The smallest and the largest value the admin API accepts."
+    minimum: Int!
+    maximum: Int!
+}
+
+input AdminUpdateConfigInput {
+    "A registered key; an unknown key is VALIDATION_FAILED (`key` / `Unknown`)."
+    key: String!
+    "The new value as a whole number inside the bounds (`value` / `Format` or `Range`). Null removes the override."
+    value: String
+}
+
+# ---- places and categories (ADM-5) --------------------------------------------------------------------------------
+
+type AdminPlace {
+    id: ID!
+    provider: String!
+    externalId: String
+    name: String!
+    category: PlaceCategoryCode!
+    latitude: Float!
+    longitude: Float!
+    address: String
+    locality: String
+    adminArea: String
+    provinceCode: String
+    countryCode: String!
+    "An inactive place is left out of search and explore and cannot be checked in to."
+    active: Boolean!
+    "An administrator changed a field the provider supplies; a provider refresh keeps the change (D-057)."
+    adminEdited: Boolean!
+    lastSyncedAt: DateTime
+    createdAt: DateTime!
+}
+
+type AdminPlaceEdge {
+    cursor: String!
+    node: AdminPlace!
+}
+
+type AdminPlaceConnection {
+    edges: [AdminPlaceEdge!]!
+    pageInfo: PageInfo!
+}
+
+input AdminUpdatePlaceInput {
+    id: ID!
+    name: String
+    category: PlaceCategoryCode
+    "-90 to 90."
+    latitude: Float
+    "-180 to 180."
+    longitude: Float
+    "An empty text clears the field."
+    address: String
+    "An empty text clears the field."
+    locality: String
+    "The first-level area outside Turkey. An empty text clears the field."
+    adminArea: String
+    "A plate code '01' to '81'. An empty text clears the field."
+    provinceCode: String
+    active: Boolean
+}
+
+type AdminPlaceCategory {
+    code: PlaceCategoryCode!
+    nameTr: String!
+    nameEn: String!
+    iconKey: String!
+    "An inactive category is left out of the category list of the pickers."
+    active: Boolean!
+    checkInRadiusMeters: Int
+    sortOrder: Int!
+    placeCount: Int!
+}
+
+input AdminUpdatePlaceCategoryInput {
+    "The sixteen codes are a closed set: no category is created or deleted."
+    code: PlaceCategoryCode!
+    nameTr: String
+    nameEn: String
+    "Lower case words joined by `-`, at most 40 characters."
+    iconKey: String
+    active: Boolean
+}
+
+# ---- reports, moderation and feedback (ADM-6, BR-20.5) -------------------------------------------------------------
+
+"What a report points at, as it is now."
+type AdminReportTarget {
+    "The target still exists as a row."
+    exists: Boolean!
+    "A check-in or comment that was deleted, or a comment of a deleted check-in."
+    deleted: Boolean!
+    "The username of a user; the place and an excerpt of a check-in; an excerpt of a comment; the place of a photo's check-in."
+    description: String
+}
+
+type AdminReport {
+    id: ID!
+    reporterId: ID!
+    reporterUsername: String!
+    "The owner of the reported content."
+    subjectUserId: ID!
+    subjectUsername: String!
+    targetType: ReportTargetType!
+    targetId: ID!
+    reason: ReportReason!
+    note: String
+    status: ReportStatus!
+    resolvedBy: ID
+    resolvedAt: DateTime
+    resolutionNote: String
+    createdAt: DateTime!
+    target: AdminReportTarget!
+}
+
+type AdminReportEdge {
+    cursor: String!
+    node: AdminReport!
+}
+
+type AdminReportConnection {
+    edges: [AdminReportEdge!]!
+    pageInfo: PageInfo!
+}
+
+input AdminResolveReportInput {
+    reportId: ID!
+    "ACTIONED or DISMISSED."
+    status: ReportStatus!
+    "Optional, at most 500 characters."
+    note: String
+    "True resolves every open report on the same target the same way."
+    resolveSameTarget: Boolean = false
+}
+
+input AdminRemoveContentInput {
+    "CHECKIN, COMMENT or PHOTO (a user is suspended instead)."
+    targetType: ReportTargetType!
+    "The check-in, the comment or the photo (`Photo.id`)."
+    targetId: ID!
+    "Why; recorded in the audit log."
+    reason: ReportReason!
+    "True resolves the open reports on the target as ACTIONED in the same operation."
+    resolveOpenReports: Boolean = false
+}
+
+type AdminRemoveContentPayload {
+    "False when the content was already gone."
+    removed: Boolean!
+    "Reports resolved by this call."
+    resolvedReports: Int!
+}
+
+"A check-in the pipeline flagged for review (BR-3.9, BR-3.10)."
+type AdminFlaggedCheckIn {
+    id: ID!
+    userId: ID!
+    username: String!
+    placeId: ID!
+    placeName: String!
+    caption: String
+    "IMPLAUSIBLE_TRAVEL or MOCKED_LOCATION."
+    flag: String!
+    scoringEligible: Boolean!
+    createdAt: DateTime!
+}
+
+type AdminFlaggedCheckInEdge {
+    cursor: String!
+    node: AdminFlaggedCheckIn!
+}
+
+type AdminFlaggedCheckInConnection {
+    edges: [AdminFlaggedCheckInEdge!]!
+    pageInfo: PageInfo!
+}
+
+type AdminFeedback {
+    id: ID!
+    userId: ID!
+    username: String!
+    body: String!
+    appVersion: String!
+    createdAt: DateTime!
+}
+
+type AdminFeedbackEdge {
+    cursor: String!
+    node: AdminFeedback!
+}
+
+type AdminFeedbackConnection {
+    edges: [AdminFeedbackEdge!]!
+    pageInfo: PageInfo!
+}
+
+# ---- the monthly archive (ADM-7) ----------------------------------------------------------------------------------
+
+type AdminClosedMonth {
+    "`YYYY-MM`."
+    month: String!
+    finalizedAt: DateTime!
+    rankedUsers: Int!
+}
+
+"One frozen row of a closed month; the user fields are null when the account was deleted."
+type AdminArchivedEntry {
+    rank: Int!
+    userId: ID
+    username: String
+    firstName: String
+    lastName: String
+    points: Int!
+    lastChangedAt: DateTime
+}
+
+type AdminArchivedEntryEdge {
+    "The rank, opaque."
+    cursor: String!
+    node: AdminArchivedEntry!
+}
+
+type AdminMonthlyLeaderboard {
+    month: AdminClosedMonth!
+    edges: [AdminArchivedEntryEdge!]!
+    pageInfo: PageInfo!
+}
+
+# ---- usage statistics (ADM-8) -------------------------------------------------------------------------------------
+
+type AdminUserStats {
+    total: Int!
+    verified: Int!
+    suspended: Int!
+    "Accounts created in the window."
+    newInPeriod: Int!
+}
+
+type AdminCheckInStats {
+    "Check-ins that exist."
+    total: Int!
+    "Existing check-ins created in the window."
+    inPeriod: Int!
+}
+
+"Figures for the window `[from, to)`."
+type AdminUsageStats {
+    from: DateTime!
+    to: DateTime!
+    users: AdminUserStats!
+    checkIns: AdminCheckInStats!
+    "Accounts active in the window: a session started or refreshed in it (every sign-in and every refresh), or an existing check-in created in it. Counted once."
+    activeUsers: Int!
+}
+
+# ---- the audit log (BR-20.4) --------------------------------------------------------------------------------------
+
+type AdminAuditEntry {
+    id: ID!
+    "The administrator; null after that account was deleted."
+    adminId: ID
+    adminUsername: String
+    "For example BADGE_CREATE, USER_SUSPEND, CONFIG_UPDATE (ADMIN_API.md lists them)."
+    action: String!
+    "USER, BADGE, CHALLENGE_TEMPLATE, CHALLENGE, POINT_RULE, CONFIG, PLACE, PLACE_CATEGORY, REPORT, CHECKIN, COMMENT or PHOTO."
+    entityType: String!
+    "The entity; null for an entity without an id and after a deleted user."
+    entityId: ID
+    "The key or code of an entity without an id (a configuration key, a point rule or a category)."
+    entityKey: String
+    "JSON text: the changed fields before the write (null for a creation)."
+    before: String
+    "JSON text: the changed fields after the write."
+    after: String
+    createdAt: DateTime!
+}
+
+type AdminAuditEntryEdge {
+    cursor: String!
+    node: AdminAuditEntry!
+}
+
+type AdminAuditEntryConnection {
+    edges: [AdminAuditEntryEdge!]!
+    pageInfo: PageInfo!
+}
+
+# ---- operations ---------------------------------------------------------------------------------------------------
+
+extend type Query {
+    """
+    Users, newest account first. `search` matches username, email and names (Turkish folding); `suspended` and `unverified` filter
+    when given. `first` 1 to 50 (20). Errors: UNAUTHENTICATED, FORBIDDEN, VALIDATION_FAILED.
+    """
+    adminUsers(search: String, suspended: Boolean, unverified: Boolean, first: Int = 20, after: String): AdminUserConnection!
+    "Every badge, active or not, in catalog order."
+    adminBadges: [AdminBadge!]!
+    "Every challenge template, active or not, in code order."
+    adminChallengeTemplates: [AdminChallengeTemplate!]!
+    "Challenge instances, latest start first; `templateId` narrows to one template."
+    adminChallenges(templateId: ID, first: Int = 20, after: String): AdminChallengeConnection!
+    "The amounts of the point rules."
+    adminPointRules: [AdminPointRule!]!
+    "Every registered setting with its default, current value and bounds."
+    adminConfig: [AdminConfigEntry!]!
+    "Places, newest first; `search` matches the folded name and address text."
+    adminPlaces(search: String, active: Boolean, first: Int = 20, after: String): AdminPlaceConnection!
+    "The sixteen categories."
+    adminPlaceCategories: [AdminPlaceCategory!]!
+    "Reports in a state (OPEN when omitted), newest first, optionally of one target type."
+    adminReports(status: ReportStatus = OPEN, targetType: ReportTargetType, first: Int = 20, after: String): AdminReportConnection!
+    "Check-ins with a moderation flag that still exist, newest first."
+    adminFlaggedCheckIns(first: Int = 20, after: String): AdminFlaggedCheckInConnection!
+    "The finalized months, newest first."
+    adminClosedMonths: [AdminClosedMonth!]!
+    "The frozen ranking of a closed month. `first` 1 to 200 (50). An open or unknown month is NOT_FOUND."
+    adminMonthlyLeaderboard(month: String!, first: Int = 50, after: String): AdminMonthlyLeaderboard!
+    "Usage statistics for `[from, to)`: the last 30 days up to now when omitted; at most 366 days."
+    adminUsageStats(from: DateTime, to: DateTime): AdminUsageStats!
+    "Feedback messages, newest first."
+    adminFeedback(first: Int = 20, after: String): AdminFeedbackConnection!
+    "The audit log, newest first; every filter is optional."
+    adminAuditLog(entityType: String, action: String, adminId: ID, first: Int = 20, after: String): AdminAuditEntryConnection!
+}
+
+extend type Mutation {
+    "Suspends an account (BR-12.10): sessions and push tokens are revoked, sign-in answers ACCOUNT_SUSPENDED, the user is invisible everywhere. Follows stay."
+    adminSuspendUser(input: AdminSuspendUserInput!): AdminUser!
+    "Lifts the suspension; the user signs in again and is visible again."
+    adminUnsuspendUser(input: AdminSuspendUserInput!): AdminUser!
+    "Creates a badge. Effective for the next check-in, with no release (ADM-9)."
+    adminCreateBadge(input: AdminCreateBadgeInput!): AdminBadge!
+    "Changes a badge. Earned badges are never revoked."
+    adminUpdateBadge(input: AdminUpdateBadgeInput!): AdminBadge!
+    "Creates a challenge template."
+    adminCreateChallengeTemplate(input: AdminCreateChallengeTemplateInput!): AdminChallengeTemplate!
+    "Changes a challenge template; running and finished instances keep their snapshot."
+    adminUpdateChallengeTemplate(input: AdminUpdateChallengeTemplateInput!): AdminChallengeTemplate!
+    "Creates a one-off instance of a template with an explicit window (ADM-3)."
+    adminCreateChallenge(input: AdminCreateChallengeInput!): AdminChallenge!
+    "Changes the amount of a point rule for the awards that follow."
+    adminUpdatePointRule(input: AdminUpdatePointRuleInput!): AdminPointRule!
+    "Sets or clears a setting; effective at once, without a restart."
+    adminUpdateConfig(input: AdminUpdateConfigInput!): AdminConfigEntry!
+    "Edits a place; an edit of a provider place survives a provider refresh."
+    adminUpdatePlace(input: AdminUpdatePlaceInput!): AdminPlace!
+    "Edits the names, the icon key or the active flag of a category."
+    adminUpdatePlaceCategory(input: AdminUpdatePlaceCategoryInput!): AdminPlaceCategory!
+    "Resolves an open report."
+    adminResolveReport(input: AdminResolveReportInput!): AdminReport!
+    "Removes a check-in, a comment or a photo as its owner's delete would."
+    adminRemoveContent(input: AdminRemoveContentInput!): AdminRemoveContentPayload!
+}

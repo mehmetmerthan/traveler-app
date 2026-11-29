@@ -557,3 +557,51 @@
   - The end-to-end journey must stay deterministic.
   - Packaging must not need credentials.
   - Device behaviour remains unverified (HANDOFF §4).
+
+## 2026-11-30 00:04 — P6-01 — DONE
+- Owner: backend-dev · Fix rounds: 2 · Review: CHANGES_REQUIRED
+  - Findings: 2 MAJOR, 8 MINOR, 3 NOTE. The MAJORs:
+    - a hidden place was still listed by the remote-provider search path;
+    - `SchemaMappingTest` was weakened by an admin-name filter, including on the BR-3.11 check of `CheckIn`. The Coordinator's pre-check found this and the review confirmed it.
+  - Round 1 fixed every MAJOR and MINOR item and two NOTEs.
+  - Re-review: APPROVE, with 2 new MINOR items (unsuspending an account that was not suspended revoked its sessions; two administrators could form a lock cycle). Both were fixed in round 2. There was no third review: the changes are targeted and each is pinned by a test.
+- Summary:
+  - Flyway V17:
+    - `admin_audit_log`, with an append-only trigger;
+    - `place.active`, `admin_edited` and `admin_fields`;
+    - `place_category.icon_key` and `active`;
+    - `report.resolution_note`;
+    - three indexes.
+  - `admin.graphqls`: 15 queries and 13 mutations on the existing endpoint.
+  - Authorization: one central gate. Every root named `admin…` needs role `ADMIN`, checked against the account's current role.
+  - Audit: one row per admin write, in the same transaction.
+  - Users: list and search; suspend and unsuspend.
+  - Badges: rules are typed and validated by the engine's own parser. Holder counters cover the active collection, and the lock protocol keeps them exact.
+  - Challenges: templates and one-off instances.
+  - Point rules, and BR-2 configuration within bounds.
+  - Places and categories: edits, hidden places, and a per-field freeze for edited provider places.
+  - Moderation: reports, flagged check-ins, and content removal through the owner deletion paths.
+  - Also: the monthly archive, usage statistics, feedback and the audit-log read.
+  - `docs/ops/ADMIN_API.md` has one example request per operation and an ADM-9 walkthrough.
+- Key paths:
+  - Admin code: `backend/src/main/java/com/gezgin/admin/` and the per-module admin classes: `identity/AccountAdmin`, `gamification/{BadgeAdmin,ChallengeAdmin,PointRuleAdmin}`, `common/settings/AdminSettings`, `place/PlaceAdmin`, `moderation/ReportAdmin`, `checkin/CheckInModeration`, `feed/CommentModeration`.
+  - `common/graphql/DenyByDefaultInstrumentation`.
+  - `backend/src/main/resources/db/migration/V17__admin.sql` and `backend/src/main/resources/graphql/admin.graphqls`.
+  - Tests: `backend/src/test/java/com/gezgin/admin/`, including `AdminAuthorizationIT`, `AdminAuditIT` and `AdminRaceIT`; `place/AdminPlaceIT` and `place/AdminPlaceRemoteIT`.
+  - Docs: `docs/ops/ADMIN_API.md`; DATA_MODEL section 10 "Admin (V17, P6-01)"; API_CONTRACT sections 10 and 11; BUSINESS_RULES BR-2 (Min and Max).
+- Verification (Coordinator runs):
+  - Before review: `bash scripts/verify-all.sh` → PASS. Backend 1610; mobile 1561; codegen unchanged, because no mobile document uses an admin type.
+  - After round 2: `bash scripts/verify-backend.sh` → PASS (1626 run, 0 failed, 0 errors, 0 skipped) and `bash scripts/api-smoke.sh` → PASS (49 steps).
+  - Committed alone with a path-limited add while P6-03 runs. Nothing under `mobile/` changed.
+- Tests changed on purpose:
+  - `PrivacyEnumerationIT`: new admin kind. `Admin*` types may be reached only from `admin*` roots.
+  - `IntegrationTestBase`: cleanup.
+  - `PointsIT`: admin mutations are scanned again, with a five-entry allow-list.
+  - `SchemaMappingTest`: the admin roots are pinned as exact lists, and the filter is removed from the BR-3.11 test.
+  - `SettingsRegistryTest`: the bounds are compared with BR-2.
+  - `AdminPlaceIT`: per-field freeze.
+- Decisions: D-086 (narrows D-074 on `badge_count`; adds the BR-2 Min and Max columns) · Human to-do: none new (H-013 is referenced; H-014 concerns edited provider places)
+- Follow-ups:
+  - P6-02: the validation-error probing of admin names.
+  - P6-04: an admin journey; a development clock control for the month rollover.
+  - P6-05: a session cleanup must keep the rows the active-user statistic needs.

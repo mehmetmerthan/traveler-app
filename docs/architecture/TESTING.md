@@ -130,7 +130,19 @@ These scenarios must exist as automated tests by the end of the listed task. Add
 - Privacy: null when hidden, `NOT_FOUND` when blocked or suspended, always the viewer's own (BR-12.7).
 
 **Admin and hardening (P6-01, P6-02)**
-- Every admin operation rejects non-admins. Audit rows are written.
+- Every admin operation rejects non-admins and writes an audit row. *Implemented in P6-01:* `AdminAuthorizationIT` enumerates every `admin*` Query and Mutation field from the runtime schema (no hand-kept list) and proves
+  anonymous (`UNAUTHENTICATED`), a user (`FORBIDDEN`) and an administrator (not refused) for each, plus the role being the account's (a token claiming `ADMIN` for a user, a demoted, suspended or signed-out administrator).
+  `AdminAuditIT` keeps a scenario for every admin mutation of the schema (the test fails when a new mutation has none) and proves exactly one row each, no row for a read or a refused write, no personal data in the documents,
+  the append-only trigger, the same-transaction rule (a failing audit insert rolls the write back), the clearing on account deletion and the filtered, paged read. `PrivacyEnumerationIT` has the admin kind: every type named
+  `Admin...` is reachable only from roots named `admin...` and those reach only admin types.
+- ADM-9: `AdminBadgesIT` and `AdminChallengesIT` create a badge, a challenge template and a one-off instance through the API and then make a real check-in in the same running application: the badge is earned and the challenge
+  advances, with no restart and no cache reset by the test. Validation uses the engine's parsers for every BR-7.3 and BR-9.3 type (`AdminBadgesIT`, `AdminChallengesIT`).
+- Suspension (`AdminUsersIT`): sessions and push tokens revoked, the old token and the refresh token refused, sign-in `ACCOUNT_SUSPENDED`, the user invisible in profile, search, feed, check-in read and both leaderboards, visible
+  again after unsuspension with the follow intact; an administrator cannot be suspended. Content removal (`AdminModerationIT`): the effects equal an owner's deletion (two identical users, one deleted by the owner and one by the
+  administrator, every counter, ledger line, visit, badge and media row compared), comment and photo removal, resolving the open reports in the same operation. Reports, flagged check-ins, feedback, the archive and the
+  statistics (`AdminModerationIT`, `AdminStatsIT`: a controlled dataset with exact figures and the `EXPLAIN` of every period and list statement). Configuration and point rules (`AdminConfigIT`: the registry listed, bounds and
+  unknown keys refused, `explore.previewSize`, `report.maxPerHour` and `leaderboard.pageSize` effective on the next request, never retroactive points). Places (`AdminPlaceIT`: an edit survives a provider refresh, hidden places).
+  Races: `AdminConcurrencyIT` (two administrators resolving one report, creating badges and the same code at once) and `AdminRaceIT`, which forces each interleaving without a sleep (`CheckInTransactionGate` holds a real check-in open, or a test transaction holds the row a deletion or another writer would hold, and the test waits, bounded, until the admin request is really blocked): a badge deactivated while a check-in holds an uncommitted earn, before it, and while the check-in has read the badge but not yet earned it (the holder counter equals the active collection badges held each time); the holder update against an account deletion; a suspension against an in-flight check-in; unsuspension revoking a surviving session; content removal against the owner's deletion; a one-off instance against the generation. `AdminPlaceRemoteIT` uses the fake remote provider for hidden places and the per-field freeze.
 - Query depth and complexity limits; rate limits; a non-admin cannot change points by any operation (ABU-8).
 
 ## 4. Mobile testing expectations
@@ -245,6 +257,11 @@ Test infrastructure added in Phase 4:
   launch tap); push goes through the mockable `PushService` port (`src/lib/push/`). Feature
   `test-utils.tsx` files in `social`, `notifications`, `explore`, `search` and `safety` build fixtures
   and held requests (`view.release()`), per the determinism rules above.
+
+Test infrastructure added in P6-01:
+- Backend: `IntegrationTestBase.cleanDatabase` also switches every hidden place and category back on and clears the audit log with `TRUNCATE` (the append-only trigger refuses `DELETE`; `TRUNCATE` is not a row operation).
+  The admin tests extend `admin/AdminTestBase.java` (an administrator account per test, real registration with the mailbox, a check-in helper and `documentOf`, which builds a valid document for any root field from the schema).
+  Tests that create badges or templates use codes starting with `TEST_`, which `cleanDatabase` already removes; tests that edit a category restore it.
 
 Test infrastructure added in the Phase 5 gate:
 - Backend: `testsupport/CheckInTransactionGate.java` (probe profile) holds one real check-in creation or deletion of a chosen user open

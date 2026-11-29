@@ -119,7 +119,7 @@ class CheckInService {
         // BR-3.3 input.
         ValidInput valid = validate(viewerId, input);
         // BR-3.4 place.
-        PlaceInfo place = places.find(valid.placeId()).orElseThrow(PlaceNotFoundException::new);
+        PlaceInfo place = places.findActive(valid.placeId()).orElseThrow(PlaceNotFoundException::new);
         // BR-3.5 location quality.
         CheckInPositionInput position = input.position();
         if (position == null) {
@@ -347,6 +347,64 @@ class CheckInService {
             requireOwned(viewerId, found);
         }
         return new DeleteCheckInPayloadView(true, profiles.own(viewerId));
+    }
+
+
+    // ---- removal by a moderator (P6-01) ------------------------------------------------------------
+
+    /**
+     * Removes a check-in on behalf of an administrator (ADM-6): the same operation as the owner's delete, {@link #applyDelete},
+     * run for the owner of the check-in, so the visit and the counters are corrected, the points are reversed and the
+     * challenges recounted by the listeners of {@link CheckInDeleted}, earned badges stay, and the photos' files go after the
+     * commit. Locks as the owner's delete does (account, statistics, check-in).
+     *
+     * @return true when the check-in was live and is deleted now, false when it was already deleted (idempotent)
+     * @throws NotFoundException for an unknown check-in
+     */
+    @Transactional
+    boolean removeAsModerator(UUID checkInId) {
+        CheckInRow found = repository.find(checkInId).orElseThrow(() -> new NotFoundException("No such check-in"));
+        if (!repository.lockUser(found.userId())) {
+            throw new NotFoundException("No such check-in");
+        }
+        CheckInRow row = repository.findForUpdate(checkInId).orElseThrow(() -> new NotFoundException("No such check-in"));
+        if (row.deleted()) {
+            return false;
+        }
+        applyDelete(row.userId(), row);
+        return true;
+    }
+
+    /**
+     * Removes one photo (its media id, {@code Photo.id}) from its check-in on behalf of an administrator: the same effect as the
+     * owner removing it in an edit (the row goes, the file is deleted after the commit, the other photos keep their order, the
+     * check-in's photo count of creation is unchanged, BR-4.8).
+     *
+     * @return true when the photo was attached and is removed now
+     * @throws NotFoundException for a photo that is not attached to a live check-in
+     */
+    @Transactional
+    boolean removePhotoAsModerator(UUID mediaId) {
+        UUID checkInId = repository.checkInOfPhoto(mediaId).orElseThrow(() -> new NotFoundException("No such photo"));
+        CheckInRow found = repository.find(checkInId).orElseThrow(() -> new NotFoundException("No such photo"));
+        if (!repository.lockUser(found.userId())) {
+            throw new NotFoundException("No such photo");
+        }
+        CheckInRow row = repository.findForUpdate(checkInId).filter(r -> !r.deleted())
+                .orElseThrow(() -> new NotFoundException("No such photo"));
+        List<UUID> current = repository.photoMediaIds(row.id());
+        if (!current.contains(mediaId)) {
+            return false;
+        }
+        repository.deletePhotos(row.id());
+        int position = 0;
+        for (UUID kept : current) {
+            if (!kept.equals(mediaId)) {
+                repository.insertPhoto(row.id(), position++, kept);
+            }
+        }
+        media.discard(mediaId);
+        return true;
     }
 
     private void applyDelete(UUID viewerId, CheckInRow row) {

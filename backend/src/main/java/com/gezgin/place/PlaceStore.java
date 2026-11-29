@@ -18,7 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
  * <ol>
  *   <li>a place the provider returned before (same provider and external id) is updated in place and stamped
  *       {@code last_synced_at}; a database constraint plus {@code ON CONFLICT} makes a duplicate reference impossible
- *       even under concurrent calls;</li>
+ *       even under concurrent calls; the fields an administrator
+ *       edited ({@code place.admin_fields}, P6-01) keep their value and every other field follows the provider (D-057);</li>
  *   <li>an unknown reference is first compared with the stored places: one within
  *       {@value #DEDUP_RADIUS_METERS} m that has the same folded name is reused and nothing is inserted (BR-18.6);</li>
  *   <li>otherwise the place is inserted.</li>
@@ -89,13 +90,20 @@ class PlaceStore {
                 VALUES (:id, :provider, :externalId, :name, :nameNormalized, :searchText, :category,
                         :latitude, :longitude, :address, :locality, :adminArea, :provinceCode, :country, :now, :now)
                 ON CONFLICT (provider, external_id) WHERE external_id IS NOT NULL DO UPDATE SET
-                    name = EXCLUDED.name, name_normalized = EXCLUDED.name_normalized,
-                    search_text = EXCLUDED.search_text, category_code = EXCLUDED.category_code,
-                    latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude, address = EXCLUDED.address,
-                    locality = EXCLUDED.locality, admin_area = EXCLUDED.admin_area,
-                    province_code = EXCLUDED.province_code, country_code = EXCLUDED.country_code,
+                    name = %1$s,
+                    name_normalized = %2$s,
+                    search_text = left(gezgin_fold(concat_ws(' ', %1$s, %3$s, %4$s, %5$s)), 1200),
+                    category_code = %6$s,
+                    latitude = %7$s,
+                    longitude = %8$s,
+                    address = %3$s,
+                    locality = %4$s,
+                    admin_area = %5$s,
+                    province_code = %9$s,
+                    country_code = EXCLUDED.country_code,
                     last_synced_at = EXCLUDED.last_synced_at
-                RETURNING id""")
+                RETURNING id""".formatted(keep("name"), keep("name", "name_normalized"), keep("address"), keep("locality"),
+                        keep("admin_area"), keep("category_code"), keep("latitude"), keep("longitude"), keep("province_code")))
                 .param("id", UUID.randomUUID())
                 .param("provider", place.provider())
                 .param("externalId", place.externalId())
@@ -113,6 +121,19 @@ class PlaceStore {
                 .param("now", PlaceRepository.utc(now))
                 .query(UUID.class)
                 .single();
+    }
+
+    /**
+     * The value of a column after a refresh: the stored one when an administrator edited the field (it is in
+     * {@code place.admin_fields}), otherwise the provider's. Only the edited fields are frozen; every other field keeps following
+     * the provider within the refresh window (D-057).
+     */
+    private static String keep(String field) {
+        return keep(field, field);
+    }
+
+    private static String keep(String field, String column) {
+        return "CASE WHEN '" + field + "' = ANY(place.admin_fields) THEN place." + column + " ELSE EXCLUDED." + column + " END";
     }
 
     private static String nonNull(String value) {

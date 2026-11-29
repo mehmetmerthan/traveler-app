@@ -63,7 +63,7 @@ public class PlaceDirectory {
 
     /** The place categories with names in the request language (for the condition of a category badge). */
     public List<PlaceViews.CategoryView> categories() {
-        return service.categories();
+        return service.allCategories();
     }
 
     /** The id of the seeded landmark place with this code (provider SEED, external id = landmark code), if it exists. */
@@ -76,11 +76,19 @@ public class PlaceDirectory {
         return code == null || code.isBlank() ? Optional.empty() : explore.findCity(code.strip());
     }
 
+    /** The place when it exists and is active: the place of a new check-in (callers answer PLACE_NOT_FOUND). */
+    public Optional<PlaceInfo> findActive(UUID id) {
+        return repository.findActive(id).map(this::info);
+    }
+
     /** The place, or empty when no place has this id (callers answer PLACE_NOT_FOUND). */
     public Optional<PlaceInfo> find(UUID id) {
-        return repository.find(id).map(row -> new PlaceInfo(row.id(), row.name(), row.category(), row.latitude(),
-                row.longitude(), row.countryCode(), row.adminArea(), row.provinceCode(), row.locality(),
-                EffectiveRadius.resolve(row.radiusOverrideMeters(), row.categoryRadiusMeters(),
-                        settings.get(Settings.CHECKIN_DEFAULT_RADIUS_METERS))));
+        return repository.find(id).map(this::info);
+    }
+
+    private PlaceInfo info(PlaceRow row) {
+        return new PlaceInfo(row.id(), row.name(), row.category(), row.latitude(), row.longitude(), row.countryCode(),
+                row.adminArea(), row.provinceCode(), row.locality(), EffectiveRadius.resolve(row.radiusOverrideMeters(),
+                        row.categoryRadiusMeters(), settings.get(Settings.CHECKIN_DEFAULT_RADIUS_METERS)));
     }
 }

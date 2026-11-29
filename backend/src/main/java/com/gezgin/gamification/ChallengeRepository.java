@@ -179,6 +179,138 @@ class ChallengeRepository {
         return result;
     }
 
+    // ---- the admin API (P6-01) -----------------------------------------------------------------
+
+    /** A template as the admin API shows it; the parameters are the stored JSON text. */
+    record AdminTemplate(UUID id, String code, String ruleType, int target, String ruleParams, int rewardPoints,
+            UUID rewardBadgeId, String recurrence, boolean active, String nameTr, String nameEn, Instant createdAt) {}
+
+    /** An instance as the admin API shows it, with the number of users who have progress and of those who completed it. */
+    record AdminInstance(UUID id, UUID templateId, String templateCode, String periodKey, String titleTr, String titleEn,
+            String ruleType, int target, String ruleParams, int rewardPoints, UUID rewardBadgeId, Instant startsAt,
+            Instant endsAt, Instant createdAt, long participants, long completions) {}
+
+    private static final String TEMPLATE_COLUMNS = """
+            t.id, t.code, t.rule_type, t.target, t.rule_params::text AS rule_params, t.reward_points, t.reward_badge_id,
+            t.recurrence, t.active, t.name_tr, t.name_en, t.created_at""";
+
+    private static AdminTemplate adminTemplate(ResultSet rs, int n) throws SQLException {
+        return new AdminTemplate(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("rule_type"),
+                rs.getInt("target"), rs.getString("rule_params"), rs.getInt("reward_points"),
+                rs.getObject("reward_badge_id", UUID.class), rs.getString("recurrence"), rs.getBoolean("active"),
+                rs.getString("name_tr"), rs.getString("name_en"), instant(rs, "created_at"));
+    }
+
+    List<AdminTemplate> adminTemplates() {
+        return jdbc.sql("SELECT " + TEMPLATE_COLUMNS + " FROM challenge_template t ORDER BY t.code")
+                .query(ChallengeRepository::adminTemplate).list();
+    }
+
+    Optional<AdminTemplate> adminTemplate(UUID id) {
+        return jdbc.sql("SELECT " + TEMPLATE_COLUMNS + " FROM challenge_template t WHERE t.id = :id").param("id", id)
+                .query(ChallengeRepository::adminTemplate).optional();
+    }
+
+    /** Locks the template row, so two edits of one template and the generation for it run one after the other. */
+    Optional<AdminTemplate> lockTemplate(UUID id) {
+        return jdbc.sql("SELECT " + TEMPLATE_COLUMNS + " FROM challenge_template t WHERE t.id = :id FOR UPDATE")
+                .param("id", id).query(ChallengeRepository::adminTemplate).optional();
+    }
+
+    boolean templateCodeExists(String code) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM challenge_template WHERE code = :code)").param("code", code)
+                .query(Boolean.class).single();
+    }
+
+    void insertTemplate(UUID id, String code, ChallengeRuleType type, int target, String ruleParams, int rewardPoints,
+            UUID rewardBadgeId, String recurrence, boolean active, String nameTr, String nameEn, Instant at) {
+        jdbc.sql("""
+                INSERT INTO challenge_template (id, code, rule_type, target, rule_params, reward_points, reward_badge_id,
+                                                recurrence, active, name_tr, name_en, created_at)
+                VALUES (:id, :code, :type, :target, CAST(:params AS jsonb), :reward, :badge, :recurrence, :active, :nameTr,
+                        :nameEn, :at)""")
+                .param("id", id).param("code", code).param("type", type.name()).param("target", target)
+                .param("params", ruleParams).param("reward", rewardPoints).param("badge", rewardBadgeId)
+                .param("recurrence", recurrence).param("active", active).param("nameTr", nameTr).param("nameEn", nameEn)
+                .param("at", utc(at)).update();
+    }
+
+    void updateTemplate(UUID id, ChallengeRuleType type, int target, String ruleParams, int rewardPoints,
+            UUID rewardBadgeId, String recurrence, boolean active, String nameTr, String nameEn) {
+        jdbc.sql("""
+                UPDATE challenge_template SET rule_type = :type, target = :target, rule_params = CAST(:params AS jsonb),
+                       reward_points = :reward, reward_badge_id = :badge, recurrence = :recurrence, active = :active,
+                       name_tr = :nameTr, name_en = :nameEn
+                 WHERE id = :id""")
+                .param("id", id).param("type", type.name()).param("target", target).param("params", ruleParams)
+                .param("reward", rewardPoints).param("badge", rewardBadgeId).param("recurrence", recurrence)
+                .param("active", active).param("nameTr", nameTr).param("nameEn", nameEn).update();
+    }
+
+    /** Whether the badge is an ordinary active badge, the only kind a challenge can reward (BadgeEngine.grantReward). */
+    boolean isGrantableBadge(UUID badgeId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM badge WHERE id = :id AND active AND badge_group <> 'MONTHLY')")
+                .param("id", badgeId).query(Boolean.class).single();
+    }
+
+    /**
+     * Inserts a one-off instance of a template: no period key, the window given, and the same snapshot of the rule and the
+     * reward that a monthly instance takes (BR-9.1). Nothing guards it by the unique key (a null period never conflicts).
+     */
+    boolean insertOneOff(UUID id, UUID templateId, String titleTr, String titleEn, Instant startsAt, Instant endsAt,
+            Instant createdAt) {
+        return jdbc.sql("""
+                INSERT INTO challenge (id, template_id, period_key, title_tr, title_en, rule_type, target, rule_params,
+                                       reward_points, reward_badge_id, starts_at, ends_at, created_at)
+                SELECT :id, t.id, NULL, :titleTr, :titleEn, t.rule_type, t.target, t.rule_params, t.reward_points,
+                       t.reward_badge_id, :starts, :ends, :created
+                  FROM challenge_template t WHERE t.id = :template""")
+                .param("id", id).param("template", templateId).param("titleTr", titleTr).param("titleEn", titleEn)
+                .param("starts", utc(startsAt)).param("ends", utc(endsAt)).param("created", utc(createdAt)).update() == 1;
+    }
+
+    private static final String INSTANCE_SELECT = """
+            SELECT c.id, c.template_id, t.code AS template_code, c.period_key, c.title_tr, c.title_en, c.rule_type, c.target,
+                   c.rule_params::text AS rule_params, c.reward_points, c.reward_badge_id, c.starts_at, c.ends_at,
+                   c.created_at,
+                   (SELECT count(*) FROM user_challenge u WHERE u.challenge_id = c.id) AS participants,
+                   (SELECT count(*) FROM user_challenge u WHERE u.challenge_id = c.id AND u.status = 'COMPLETED') AS completions
+              FROM challenge c JOIN challenge_template t ON t.id = c.template_id""";
+
+    private static AdminInstance adminInstance(ResultSet rs, int n) throws SQLException {
+        return new AdminInstance(rs.getObject("id", UUID.class), rs.getObject("template_id", UUID.class),
+                rs.getString("template_code"), rs.getString("period_key"), rs.getString("title_tr"),
+                rs.getString("title_en"), rs.getString("rule_type"), rs.getInt("target"), rs.getString("rule_params"),
+                rs.getInt("reward_points"), rs.getObject("reward_badge_id", UUID.class), instant(rs, "starts_at"),
+                instant(rs, "ends_at"), instant(rs, "created_at"), rs.getLong("participants"),
+                rs.getLong("completions"));
+    }
+
+    Optional<AdminInstance> adminInstance(UUID id) {
+        return jdbc.sql(INSTANCE_SELECT + " WHERE c.id = :id").param("id", id)
+                .query(ChallengeRepository::adminInstance).optional();
+    }
+
+    /** The instances, latest start first, of one template when given; keyset on (start, id). */
+    List<AdminInstance> adminInstances(UUID templateId, Instant afterTime, UUID afterId, int limit) {
+        StringBuilder sql = new StringBuilder(INSTANCE_SELECT).append(" WHERE TRUE");
+        if (templateId != null) {
+            sql.append(" AND c.template_id = :template");
+        }
+        if (afterTime != null) {
+            sql.append(" AND (c.starts_at, c.id) < (:afterTime, :afterId)");
+        }
+        sql.append(" ORDER BY c.starts_at DESC, c.id DESC LIMIT :limit");
+        JdbcClient.StatementSpec spec = jdbc.sql(sql.toString()).param("limit", limit);
+        if (templateId != null) {
+            spec = spec.param("template", templateId);
+        }
+        if (afterTime != null) {
+            spec = spec.param("afterTime", utc(afterTime)).param("afterId", afterId);
+        }
+        return spec.query(ChallengeRepository::adminInstance).list();
+    }
+
     // ---- the progress of a user ----------------------------------------------------------------
 
     /** The user's rows for these instances by instance id. */

@@ -61,6 +61,8 @@ class SchemaMappingTest {
     void realContractContainsNoTestOnlyFields() {
         assertThat(graphQlSource.schema().getQueryType().getFieldDefinitions())
                 .extracting(f -> f.getName())
+                // The non-admin roots are pinned here; the admin roots are pinned in the two exact lists below.
+                .filteredOn(name -> !name.startsWith("admin"))
                 .containsExactlyInAnyOrder(
                         "ping",
                         "appInfo",
@@ -102,8 +104,25 @@ class SchemaMappingTest {
                         "leaderboard",
                         "userStatistics",
                         "pointHistory");
+        // P6-01: the admin roots are pinned exactly, too (AdminAuthorizationIT proves the role of each).
+        assertThat(graphQlSource.schema().getQueryType().getFieldDefinitions())
+                .extracting(f -> f.getName())
+                .filteredOn(name -> name.startsWith("admin"))
+                .containsExactlyInAnyOrder("adminUsers", "adminBadges", "adminChallengeTemplates", "adminChallenges",
+                        "adminPointRules", "adminConfig", "adminPlaces", "adminPlaceCategories", "adminReports",
+                        "adminFlaggedCheckIns", "adminClosedMonths", "adminMonthlyLeaderboard", "adminUsageStats", "adminFeedback",
+                        "adminAuditLog");
         assertThat(graphQlSource.schema().getMutationType().getFieldDefinitions())
                 .extracting(f -> f.getName())
+                .filteredOn(name -> name.startsWith("admin"))
+                .containsExactlyInAnyOrder("adminSuspendUser", "adminUnsuspendUser", "adminCreateBadge", "adminUpdateBadge",
+                        "adminCreateChallengeTemplate", "adminUpdateChallengeTemplate", "adminCreateChallenge",
+                        "adminUpdatePointRule", "adminUpdateConfig", "adminUpdatePlace", "adminUpdatePlaceCategory",
+                        "adminResolveReport", "adminRemoveContent");
+        assertThat(graphQlSource.schema().getMutationType().getFieldDefinitions())
+                .extracting(f -> f.getName())
+                // The non-admin roots are pinned here; the admin roots are pinned in the two exact lists below.
+                .filteredOn(name -> !name.startsWith("admin"))
                 .containsExactlyInAnyOrder(
                         "register",
                         "verifyEmail",

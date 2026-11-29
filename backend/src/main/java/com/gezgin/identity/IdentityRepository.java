@@ -181,6 +181,17 @@ class IdentityRepository {
                 .param("id", userId).param("role", role.name()).param("now", timestamp(now)).update();
     }
 
+    /** Locks the account row {@code FOR NO KEY UPDATE} (step 3 of the lock order) for a change that is not a deletion. */
+    Optional<AccountRecord> lockAccountForChange(UUID id) {
+        return jdbc.sql(ACCOUNT_SELECT + " WHERE a.id = :id FOR NO KEY UPDATE OF a").param("id", id)
+                .query(ACCOUNT).optional();
+    }
+
+    void setSuspended(UUID userId, Instant suspendedAt, Instant now) {
+        jdbc.sql("UPDATE user_account SET suspended_at = :at, updated_at = :now WHERE id = :id")
+                .param("id", userId).param("at", timestamp(suspendedAt)).param("now", timestamp(now)).update();
+    }
+
     void deleteAccount(UUID userId) {
         jdbc.sql("DELETE FROM user_account WHERE id = :id").param("id", userId).update();
     }

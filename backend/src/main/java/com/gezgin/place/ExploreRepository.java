@@ -28,8 +28,9 @@ import org.springframework.stereotype.Repository;
  * <ul>
  *   <li>recent check-ins of a place (BR-19.4): scoring-eligible, not deleted, created in the last 30 days, of accounts that are
  *       not suspended; private accounts count too, because only the number leaves the server (BR-13.5);
- *   <li>the landmark zone rule behind {@code Place.grantsBadge} (D-057): the place lies within the zone radius of a seeded
- *       landmark; this is the SQL twin of {@link LandmarkZones}, and a test keeps the two in agreement;
+ *   <li>the landmark zone rule behind {@code Place.grantsBadge} (D-057): the place lies within the zone of an active
+ *       {@code LANDMARK_ZONE} badge (D-080, P6-01: the badge row is the single source of a zone, so an admin edit moves the badge
+ *       and this rule together); this is the SQL twin of {@link LandmarkZones}, and a test keeps the two in agreement;
  *   <li>freshness (BR-18.3): the same rule as nearby and text search, so a stale provider row is served nowhere.
  * </ul>
  * Recent check-ins are counted for the whole table in one grouped subquery. That scans the check-ins of the last 30 days
@@ -50,14 +51,25 @@ class ExploreRepository {
                         GROUP BY c2.place_id) rc ON rc.place_id = p.id
             """;
 
-    /** SQL: the place lies within the zone of a seeded landmark (the SQL twin of {@link LandmarkZones#contains}). */
+    /**
+     * The zones of the landmarks: the active badges of rule {@code LANDMARK_ZONE} with the position and the radius of their
+     * parameters (P6-01: the badge is the single source of a zone, so an administrator edits it in one place).
+     */
+    static final String ZONE_SOURCE = "badge z WHERE z.active AND z.rule_type = 'LANDMARK_ZONE'";
+
+    /** The centre and the radius of a zone row of {@link #ZONE_SOURCE}. */
+    static final String ZONE_COLUMNS = "(z.rule_params->>'lat')::double precision AS zone_lat,"
+            + " (z.rule_params->>'lng')::double precision AS zone_lng, (z.rule_params->>'radiusMeters')::integer AS zone_radius";
+
+    /** SQL: the place lies within the zone of a landmark (the SQL twin of {@link LandmarkZones#contains}). */
     static final String GRANTS_BADGE = """
-            EXISTS (SELECT 1 FROM place lm
-                    WHERE lm.provider = 'SEED' AND lm.external_id LIKE 'LM\\_%%' AND lm.checkin_radius_m IS NOT NULL
+            EXISTS (SELECT 1 FROM badge lm
+                    WHERE lm.active AND lm.rule_type = 'LANDMARK_ZONE'
                       AND 2 * %s * asin(least(1.0, sqrt(
-                            power(sin(radians(p.latitude - lm.latitude) / 2), 2)
-                            + cos(radians(lm.latitude)) * cos(radians(p.latitude))
-                              * power(sin(radians(p.longitude - lm.longitude) / 2), 2)))) <= lm.checkin_radius_m)"""
+                            power(sin(radians(p.latitude - (lm.rule_params->>'lat')::double precision) / 2), 2)
+                            + cos(radians((lm.rule_params->>'lat')::double precision)) * cos(radians(p.latitude))
+                              * power(sin(radians(p.longitude - (lm.rule_params->>'lng')::double precision) / 2), 2))))
+                          <= (lm.rule_params->>'radiusMeters')::integer)"""
             .formatted(GeoDistance.EARTH_RADIUS_METERS);
 
     private static final String HISTORIC_CATEGORIES =

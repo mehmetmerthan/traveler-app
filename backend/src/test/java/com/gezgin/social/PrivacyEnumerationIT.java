@@ -50,7 +50,15 @@ class PrivacyEnumerationIT extends SocialTestBase {
 
     // ---- the decisions ------------------------------------------------------------------------
 
-    enum TypeKind { CONTENT, BASIC, VALUE }
+    /**
+     * ADMIN: a type of the admin API (P6-01). Every object type whose name starts with {@code Admin} is of this kind and is
+     * reachable only from root fields named {@code admin...}, which the central role check guards (AdminAuthorizationIT).
+     */
+    enum TypeKind { CONTENT, BASIC, VALUE, ADMIN }
+
+    private static TypeKind kindOf(String typeName) {
+        return typeName.startsWith("Admin") ? TypeKind.ADMIN : TYPES.get(typeName);
+    }
 
     /** The types that carry data about a user, and why the others do not. Every object type must be listed. */
     private static final Map<String, TypeKind> TYPES = new LinkedHashMap<>();
@@ -115,6 +123,8 @@ class PrivacyEnumerationIT extends SocialTestBase {
         OWN,
         /** No user data in the answer. */
         NO_USER_DATA,
+        /** A root field named {@code admin...} (P6-01): role ADMIN, proved by AdminAuthorizationIT; it reaches only admin types. */
+        ADMIN,
         /** Mapped, answers NOT_IMPLEMENTED until its task; the task must classify it and add its probe. */
         NOT_IMPLEMENTED
     }
@@ -190,6 +200,9 @@ class PrivacyEnumerationIT extends SocialTestBase {
                 inSchema.add(name);
             }
         }
+        Set<String> adminTypes = new TreeSet<>(inSchema.stream().filter(name -> kindOf(name) == TypeKind.ADMIN).toList());
+        inSchema.removeAll(adminTypes);
+        assertThat(adminTypes).as("the admin API has object types, all of kind ADMIN").isNotEmpty();
 
         assertThat(inSchema).as("object types without a privacy decision are listed in TYPES; stale entries are removed")
                 .containsExactlyInAnyOrderElementsOf(TYPES.keySet());
@@ -207,12 +220,20 @@ class PrivacyEnumerationIT extends SocialTestBase {
     @Test
     void everyRootFieldHasADecisionAndTheDecisionIsConsistentWithWhatItCanReach_PRV5() {
         Map<String, GraphQLFieldDefinition> roots = new LinkedHashMap<>();
+        Map<String, GraphQLFieldDefinition> adminRoots = new LinkedHashMap<>();
         for (String root : List.of("Query", "Mutation")) {
             for (GraphQLFieldDefinition field : schema().getObjectType(root).getFieldDefinitions()) {
-                if (!isProbeRoot(field)) {
-                    roots.put(root + "." + field.getName(), field);
+                if (isProbeRoot(field)) {
+                    continue;
                 }
+                // P6-01: the name decides, exactly as the central role check does; the kind is RootKind.ADMIN.
+                (field.getName().startsWith("admin") ? adminRoots : roots).put(root + "." + field.getName(), field);
             }
+        }
+        assertThat(adminRoots).as("the admin API has root fields").isNotEmpty();
+        for (Map.Entry<String, GraphQLFieldDefinition> admin : adminRoots.entrySet()) {
+            assertThat(reachableTypes(admin.getValue())).as("%s (RootKind.ADMIN) reaches only admin types and PageInfo", admin.getKey())
+                    .allMatch(name -> kindOf(name) == TypeKind.ADMIN || name.equals("PageInfo"));
         }
 
         assertThat(roots.keySet()).as("every Query and Mutation field is classified in ROOTS")
@@ -220,6 +241,8 @@ class PrivacyEnumerationIT extends SocialTestBase {
 
         for (Map.Entry<String, GraphQLFieldDefinition> root : roots.entrySet()) {
             Set<String> reachable = reachableTypes(root.getValue());
+            assertThat(reachable).as("%s is not an admin root and must not reach an admin type", root.getKey())
+                    .noneMatch(name -> kindOf(name) == TypeKind.ADMIN);
             boolean reachesUserData = reachable.stream().anyMatch(name -> TYPES.get(name) != TypeKind.VALUE
                     && TYPES.get(name) != null);
             RootKind kind = ROOTS.get(root.getKey());

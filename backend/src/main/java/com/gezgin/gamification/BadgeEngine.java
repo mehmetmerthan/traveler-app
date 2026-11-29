@@ -179,7 +179,19 @@ public class BadgeEngine {
         if (!repository.insertEarned(earnedId, userId, badge.id(), month, when, checkInId)) {
             return Optional.empty();
         }
-        if (badge.inCollection()) {
+        boolean counted = badge.inCollection();
+        if (!badge.isMonthly()) {
+            // Re-read the badge under a share lock: an administrator may have switched it off or out of the collection since this
+            // evaluation read it. The update of the holders' counters (BadgeAdmin) takes the badge row first, so it either has
+            // committed (seen here) or waits for this transaction and then counts this row as a holder (DATA_MODEL, "Lock order").
+            boolean[] live = repository.lockLiveState(badge.id()).orElse(new boolean[] {false, false});
+            if (!live[0]) {
+                repository.deleteEarned(earnedId);
+                return Optional.empty();
+            }
+            counted = live[1];
+        }
+        if (counted) {
             repository.incrementBadgeCount(userId);
         }
         int recorded = ledger.award(userId, badge.pointReason(), PointSourceType.EARNED_BADGE, earnedId.toString(),

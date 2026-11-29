@@ -483,3 +483,7 @@ CLAUDE.md     Entry point for every agent
 - Challenge celebrations are recorded per device: a completion that happened on another device
   before this device first opened the app is never celebrated (D-079).
 - Badge artwork is the in-house SVG set until final art is supplied (D-075, H-011).
+- The admin API has no web panel (OVR-5), no rate limit of its own and no separate two-step confirmation; it is guarded by the role and the audit log (P6-01).
+- Two admin read models join tables of other modules instead of calling them: the report list (the summary of a target) and the active-user statistic (`user_session` and `checkin`). Both are read-only aggregates.
+- The fields of a provider place that an administrator edited stay frozen over a provider refresh (D-057); the other fields keep following the provider, so only content the administrator owns outlives the 30-day window. A field is never un-edited through the API (P6-01).
+- The audit log is append-only for the application and by a trigger, but not against the database owner (`TRUNCATE` and dropping the trigger are possible); protect the database role (P6-01).

@@ -26,7 +26,7 @@ import org.springframework.stereotype.Repository;
 class PlaceRepository {
 
     /** A row of {@code place_category}. */
-    record CategoryRow(PlaceCategoryCode code, String nameTr, String nameEn) {}
+    record CategoryRow(PlaceCategoryCode code, String nameTr, String nameEn, String iconKey, boolean active) {}
 
     /** A row of {@code user_place_visit}. */
     record VisitRow(UUID placeId, int visitCount, Instant firstVisitAt, Instant lastVisitAt) {}
@@ -39,14 +39,14 @@ class PlaceRepository {
     record TextCriteria(String foldedText, Double latitude, Double longitude, int limit, Instant freshAfter) {}
 
     static final String SELECT = """
-            p.id, p.provider, p.external_id, p.name, p.category_code, c.name_tr, c.name_en,
+            p.id, p.provider, p.external_id, p.name, p.category_code, c.name_tr, c.name_en, c.icon_key,
             c.checkin_radius_m AS category_radius_m, p.latitude, p.longitude, p.address, p.locality, p.admin_area,
-            p.province_code, p.country_code, p.photo_url, p.photo_attribution, p.checkin_radius_m, p.last_synced_at""";
+            p.province_code, p.country_code, p.photo_url, p.photo_attribution, p.checkin_radius_m, p.last_synced_at, p.active""";
 
     static final String FROM = " FROM place p JOIN place_category c ON c.code = p.category_code ";
 
-    /** Seeded places are always served; a provider row only while its last sync is inside the refresh window (BR-18.3). */
-    static final String FRESH = " (p.provider = 'SEED' OR p.last_synced_at >= :freshAfter) ";
+    /** An active place only; seeded places are always served, a provider row only while its last sync is inside the refresh window (BR-18.3). */
+    static final String FRESH = " (p.active AND (p.provider = 'SEED' OR p.last_synced_at >= :freshAfter)) ";
 
     private static final RowMapper<PlaceRow> ROW = (rs, n) -> map(rs);
 
@@ -71,6 +71,7 @@ class PlaceRepository {
                 PlaceCategoryCode.valueOf(rs.getString("category_code")),
                 rs.getString("name_tr"),
                 rs.getString("name_en"),
+                rs.getString("icon_key"),
                 (Integer) rs.getObject("category_radius_m"),
                 rs.getDouble("latitude"),
                 rs.getDouble("longitude"),
@@ -83,6 +84,7 @@ class PlaceRepository {
                 rs.getString("photo_attribution"),
                 (Integer) rs.getObject("checkin_radius_m"),
                 synced == null ? null : synced.toInstant(),
+                rs.getBoolean("active"),
                 distance);
     }
 
@@ -100,15 +102,23 @@ class PlaceRepository {
         return OffsetDateTime.ofInstant(instant, ZoneOffset.UTC);
     }
 
-    List<CategoryRow> categories() {
-        return jdbc.sql("SELECT code, name_tr, name_en FROM place_category ORDER BY sort_order")
+    /** Every category in catalog order; an inactive one is left out of the pickers only when {@code activeOnly} (P6-01). */
+    List<CategoryRow> categories(boolean activeOnly) {
+        return jdbc.sql("SELECT code, name_tr, name_en, icon_key, active FROM place_category"
+                + (activeOnly ? " WHERE active" : "") + " ORDER BY sort_order")
                 .query((rs, n) -> new CategoryRow(PlaceCategoryCode.valueOf(rs.getString("code")),
-                        rs.getString("name_tr"), rs.getString("name_en")))
+                        rs.getString("name_tr"), rs.getString("name_en"), rs.getString("icon_key"),
+                        rs.getBoolean("active")))
                 .list();
     }
 
     Optional<PlaceRow> find(UUID id) {
         return jdbc.sql("SELECT " + SELECT + FROM + "WHERE p.id = :id").param("id", id).query(ROW).optional();
+    }
+
+    /** The place when it is active: what a new check-in may use (an inactive place stays in history only, P6-01). */
+    Optional<PlaceRow> findActive(UUID id) {
+        return jdbc.sql("SELECT " + SELECT + FROM + "WHERE p.id = :id AND p.active").param("id", id).query(ROW).optional();
     }
 
     /** The stored places with these ids, in no particular order. */
@@ -189,13 +199,13 @@ class PlaceRepository {
                 .param("minLng", box.minLongitude()).param("maxLng", box.maxLongitude());
     }
 
-    /** The zones of the seeded landmarks (provider SEED, external id {@code LM_*}) that have a radius. */
+    /**
+     * The landmark zones: the {@code LANDMARK_ZONE} rule of every active badge (D-080, P6-01). The badge row is the single
+     * source of a zone, so an administrator's zone edit moves the badge and {@code Place.grantsBadge} together.
+     */
     List<Zone> landmarkZones() {
-        return jdbc.sql("""
-                SELECT latitude, longitude, checkin_radius_m FROM place
-                WHERE provider = 'SEED' AND external_id LIKE 'LM\\_%' AND checkin_radius_m IS NOT NULL""")
-                .query((rs, n) -> new Zone(rs.getDouble("latitude"), rs.getDouble("longitude"),
-                        rs.getInt("checkin_radius_m")))
+        return jdbc.sql("SELECT " + ExploreRepository.ZONE_COLUMNS + " FROM " + ExploreRepository.ZONE_SOURCE)
+                .query((rs, n) -> new Zone(rs.getDouble("zone_lat"), rs.getDouble("zone_lng"), rs.getInt("zone_radius")))
                 .list();
     }
 

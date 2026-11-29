@@ -3,12 +3,12 @@ package com.gezgin.moderation;
 import java.util.UUID;
 
 /** The GraphQL types of {@code reportContent} (API_CONTRACT section 10, "Reports"). */
-final class ReportTypes {
+public final class ReportTypes {
 
     private ReportTypes() {}
 
     /** {@code ReportTargetType} (BR-20.1). */
-    enum ReportTargetType {
+    public enum ReportTargetType {
         USER,
         CHECKIN,
         COMMENT,
@@ -16,7 +16,7 @@ final class ReportTypes {
     }
 
     /** {@code ReportReason} (BR-20.1). */
-    enum ReportReason {
+    public enum ReportReason {
         SPAM,
         INAPPROPRIATE,
         HARASSMENT,
@@ -25,7 +25,7 @@ final class ReportTypes {
     }
 
     /** {@code ReportStatus} (BR-20.2). */
-    enum ReportStatus {
+    public enum ReportStatus {
         OPEN,
         ACTIONED,
         DISMISSED

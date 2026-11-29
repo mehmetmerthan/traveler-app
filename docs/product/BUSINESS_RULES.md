@@ -33,31 +33,35 @@ All values below are runtime configuration stored in the database or application
 properties, editable through the admin API without a mobile release (PTS-3, ADM-4, ADM-9).
 The mobile app never contains these numbers.
 
-| Key | Default | Meaning |
-|---|---:|---|
-| `checkin.defaultRadiusMeters` | 200 | Max distance user↔place when the category has no override |
-| `checkin.wideAreaRadiusMeters` | 1000 | Radius for wide-area categories (SEED_CATALOG §1) |
-| `checkin.maxAccuracyMeters` | 150 | Reject if the device-reported accuracy is worse than this |
-| `checkin.samePlaceCooldownHours` | 12 | Same user + same place inside this window is not scoring-eligible |
-| `checkin.maxPerHour` | 10 | Hard rate limit per user |
-| `checkin.maxPerDay` | 50 | Hard rate limit per user |
-| `checkin.maxSpeedKmh` | 900 | Implied speed above this between consecutive check-ins is implausible |
-| `checkin.minDistanceForSpeedCheckKm` | 50 | Speed check applies only beyond this distance |
-| `checkin.maxPhotos` | 5 | Photos per check-in |
-| `checkin.captionMaxLength` | 500 | Characters |
-| `comment.maxLength` | 500 | Characters |
-| `comment.maxPerMinute` | 10 | Per user |
-| `media.maxUploadBytes` | 5242880 | Per image after client-side optimization |
-| `auth.accessTokenMinutes` | 15 | Access token lifetime |
-| `auth.refreshTokenDays` | 30 | Refresh token lifetime (sliding) |
-| `auth.codeTtlMinutes` | 15 | Email verification and password reset codes |
-| `auth.codeMaxAttempts` | 5 | Wrong attempts before the code is invalidated |
-| `auth.codeResendCooldownSeconds` | 60 | Minimum gap between code emails |
-| `leaderboard.pageSize` | 50 | Default page size |
-| `places.nearbyRadiusMeters` | 1000 | Nearby search radius for the check-in screen |
-| `places.cacheRefreshDays` | 30 | Provider-sourced place data older than this is refreshed |
-| `explore.previewSize` | 10 | Items in each explore section preview (the server clamps it to 1 to 10); added in P4-05 (D-073) |
-| `report.maxPerHour` | 10 | Reports one user may file in a sliding hour; added in P4-05 (D-073) |
+| Key | Default | Min | Max | Meaning |
+|---|---:|---:|---:|---|
+| `checkin.defaultRadiusMeters` | 200 | 10 | 10000 | Max distance user↔place when the category has no override |
+| `checkin.wideAreaRadiusMeters` | 1000 | 10 | 50000 | Radius for wide-area categories (SEED_CATALOG §1) |
+| `checkin.maxAccuracyMeters` | 150 | 5 | 1000 | Reject if the device-reported accuracy is worse than this |
+| `checkin.samePlaceCooldownHours` | 12 | 0 | 720 | Same user + same place inside this window is not scoring-eligible |
+| `checkin.maxPerHour` | 10 | 0 | 1000 | Hard rate limit per user |
+| `checkin.maxPerDay` | 50 | 0 | 10000 | Hard rate limit per user |
+| `checkin.maxSpeedKmh` | 900 | 50 | 5000 | Implied speed above this between consecutive check-ins is implausible |
+| `checkin.minDistanceForSpeedCheckKm` | 50 | 0 | 1000 | Speed check applies only beyond this distance |
+| `checkin.maxPhotos` | 5 | 0 | 10 | Photos per check-in |
+| `checkin.captionMaxLength` | 500 | 1 | 2000 | Characters |
+| `comment.maxLength` | 500 | 1 | 2000 | Characters |
+| `comment.maxPerMinute` | 10 | 0 | 600 | Per user |
+| `media.maxUploadBytes` | 5242880 | 10000 | 5242880 | Per image after client-side optimization |
+| `auth.accessTokenMinutes` | 15 | 1 | 1440 | Access token lifetime |
+| `auth.refreshTokenDays` | 30 | 1 | 365 | Refresh token lifetime (sliding) |
+| `auth.codeTtlMinutes` | 15 | 1 | 1440 | Email verification and password reset codes |
+| `auth.codeMaxAttempts` | 5 | 1 | 20 | Wrong attempts before the code is invalidated |
+| `auth.codeResendCooldownSeconds` | 60 | 0 | 3600 | Minimum gap between code emails |
+| `leaderboard.pageSize` | 50 | 1 | 50 | Default page size |
+| `places.nearbyRadiusMeters` | 1000 | 50 | 50000 | Nearby search radius for the check-in screen |
+| `places.cacheRefreshDays` | 30 | 1 | 30 | Provider-sourced place data older than this is refreshed |
+| `explore.previewSize` | 10 | 1 | 10 | Items in each explore section preview (the server clamps it to 1 to 10); added in P4-05 (D-073) |
+| `report.maxPerHour` | 10 | 0 | 1000 | Reports one user may file in a sliding hour; added in P4-05 (D-073) |
+
+Min and Max are the inclusive bounds the admin API enforces: a value outside them is refused
+(`VALIDATION_FAILED`, rule `Range`). They were added in P6-01 (D-086). `places.cacheRefreshDays`
+stops at 30 because provider place data may be kept at most 30 days (D-057).
 
 Per-category radius overrides and per-place radius overrides exist (SEED_CATALOG §1, §3).
 Effective radius = place override, else category override, else `checkin.defaultRadiusMeters`.

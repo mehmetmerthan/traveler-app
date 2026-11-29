@@ -79,13 +79,20 @@ class PlaceService {
 
     // ---- categories ------------------------------------------------------------------------------
 
+    /** The categories of the pickers: the active ones (an administrator can switch one off, P6-01). */
     List<CategoryView> categories() {
         Language language = language();
-        return repository.categories().stream().map(row -> category(row, language)).toList();
+        return repository.categories(true).stream().map(row -> category(row, language)).toList();
+    }
+
+    /** Every category, active or not: what names a category in the condition of a badge. */
+    List<CategoryView> allCategories() {
+        Language language = language();
+        return repository.categories(false).stream().map(row -> category(row, language)).toList();
     }
 
     private static CategoryView category(CategoryRow row, Language language) {
-        return new CategoryView(row.code(), language == Language.EN ? row.nameEn() : row.nameTr(), row.code().iconKey());
+        return new CategoryView(row.code(), language == Language.EN ? row.nameEn() : row.nameTr(), row.iconKey());
     }
 
     private Language language() {
@@ -218,7 +225,8 @@ class PlaceService {
     /** Asks the remote provider and stores its places; a failure is logged and the stored places answer alone. */
     private List<PlaceRow> ingest(java.util.function.Supplier<List<ProviderPlace>> call) {
         try {
-            return store.store(call.get());
+            // An inactive (hidden) place is never returned, however it came back from the store (P6-01).
+            return store.store(call.get()).stream().filter(PlaceRow::active).toList();
         } catch (PlaceProviderException e) {
             LOG.warn("Place provider call failed ({}): {}", e.kind(), e.getMessage());
             return List.of();
@@ -267,7 +275,7 @@ class PlaceService {
                     row.id(), row.name(),
                     new CategoryView(row.category(),
                             language == Language.EN ? row.categoryNameEn() : row.categoryNameTr(),
-                            row.category().iconKey()),
+                            row.categoryIconKey()),
                     row.address(), row.locality(), row.adminArea(), row.provinceCode(), row.countryCode(),
                     row.latitude(), row.longitude(),
                     row.photoUrl() == null ? null : new PlacePhotoView(row.photoUrl(), row.photoAttribution()),
