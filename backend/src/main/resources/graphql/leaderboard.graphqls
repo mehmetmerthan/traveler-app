@@ -71,7 +71,7 @@ extend type Query {
     reached, then the lower user id; ranks are dense and count the users the viewer can see (BR-10.4, BR-10.5). Users with
     0 points in the period are not ranked, so the list can be empty (a month without check-ins, FRIENDS with nobody
     scoring). Suspended and deleted users never appear and users in a block relationship with the viewer are omitted
-    (BR-10.7); private accounts appear with basic identity (BR-10.8). Page size `first` 1 to 50, default 20.
+    (BR-10.7); private accounts appear with basic identity (BR-10.8). Page size `first` 1 to 50; when `first` is not sent the page is the BR-2 setting `leaderboard.pageSize` (50 by default, clamped to 1 to 50), whatever the declared default.
     Errors: UNAUTHENTICATED, VALIDATION_FAILED (`first` out of range, bad cursor).
     """
     leaderboard(audience: LeaderboardAudience!, period: LeaderboardPeriod!, first: Int = 20, after: String): LeaderboardConnection!

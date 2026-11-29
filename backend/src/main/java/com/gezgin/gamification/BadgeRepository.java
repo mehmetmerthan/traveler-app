@@ -157,6 +157,25 @@ class BadgeRepository {
                  ORDER BY e.month DESC, b.sort_order""").param("user", userId).query(BadgeRepository::earned).list();
     }
 
+    /**
+     * The most recent monthly winner badge of each of these users (BR-10.9): the latest month, and within a month the best rank
+     * (catalog order). A user without one is absent. One statement for the page of a leaderboard.
+     */
+    Map<UUID, EarnedRow> latestMonthlyOf(Collection<UUID> userIds) {
+        Map<UUID, EarnedRow> result = new LinkedHashMap<>();
+        if (userIds.isEmpty()) {
+            return result;
+        }
+        jdbc.sql("""
+                SELECT DISTINCT ON (e.user_id) e.user_id, e.id, e.badge_id, e.month, e.earned_at
+                  FROM earned_badge e JOIN badge b ON b.id = e.badge_id
+                 WHERE e.user_id IN (:ids) AND e.month IS NOT NULL AND b.active
+                 ORDER BY e.user_id, e.month DESC, b.sort_order""").param("ids", new ArrayList<>(userIds))
+                .query((rs, n) -> Map.entry(rs.getObject("user_id", UUID.class), earned(rs, n))).list()
+                .forEach(e -> result.put(e.getKey(), e.getValue()));
+        return result;
+    }
+
     /** The earned-badge records of the user with these ids (the sources of the ledger rows of badge awards). */
     Map<UUID, EarnedRow> earnedByIds(UUID userId, Collection<UUID> earnedIds) {
         Map<UUID, EarnedRow> result = new LinkedHashMap<>();

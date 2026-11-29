@@ -74,7 +74,7 @@ desc), and a feed-friendly index on created_at.
 | `challenge` (instance) | Challenge | id, template_id, period_key (null for a one-off), title_tr/en, rule_type, target, rule_params, reward_points, reward_badge_id (snapshots), starts_at, ends_at, created_at | `UNIQUE (template_id, period_key)` |
 | `user_challenge` | UserChallenge | user_id, challenge_id, progress, target, status (ACTIVE or COMPLETED), completed_at, created_at, updated_at | PK (user, challenge); completed at most once; `0 <= progress <= target` |
 | `monthly_close` | MonthlyLeaderboard | month (PK), finalized_at | at most one row per month (BR-11.3) |
-| `monthly_leaderboard_entry` | MonthlyLeaderboard | month, rank, user_id (nullable after account deletion), points | PK (month, rank) |
+| `monthly_leaderboard_entry` | MonthlyLeaderboard | month (FK to `monthly_close`, cascade), rank, user_id (nullable, **no foreign key**: cleared on account deletion), points, last_changed_at (the tie-break time at the freeze) | PK (month, rank); written only by the monthly close; deviations in section 10 "Leaderboards and the monthly close (V16, P5-05)" |
 
 ## 7. Moderation and administration
 
@@ -129,6 +129,8 @@ Migrations are Flyway SQL files in `backend/src/main/resources/db/migration`; Hi
 | V12 | `V12__search_reports.sql` | the SQL function `gezgin_fold`, the index `ix_checkin_popular`, and `report` with its indexes |
 | V13 | `V13__points.sql` | `point_rule` (7 seeded rows), `point_transaction`, `user_monthly_points`, `monthly_close`, and a non-negative check on `user_stats.total_points` |
 | V14 | `V14__badges.sql` | `badge` (53 seeded rows: the 50 of the collection and the 3 monthly winner badges), `earned_badge`, the foreign key `notification.badge_id` to `badge`, and `checkin.photo_count` |
+| V15 | `V15__challenges.sql` | `challenge_template` (12 seeded rows), `challenge`, `user_challenge`, `ix_notification_challenge` |
+| V16 | `V16__leaderboard.sql` | `monthly_leaderboard_entry`, `ix_monthly_leaderboard_entry_user`, `ix_user_stats_rank` |
 
 - `app_config` holds only overrides. A missing row means the default declared in code
   (`com.gezgin.common.settings.Settings`, one entry per BR-2 key) applies. Reads go through
@@ -434,13 +436,7 @@ A module that stores files removes them after commit, not inside `erase`.
   Reversal first: the close waits for that reversal and reads the reduced value. Lock order: statistics rows come before monthly rows (the check-in path
   holds statistics first and then takes a monthly row), so the close must not hold a month lock while it needs a `user_stats` row. It does not need
   one: winner badges award 0 points and do not count in `badge_count` (D-074); if that ever changes, lock the statistics rows first.
-  **Awards are not guarded against a closed month.** An award stamped just before midnight (a check-in at 23:59:59.9 whose transaction commits after
-  the close began) creates or raises a monthly row that did not exist when the close locked its rows, and an award to a user without a row for the
-  month inserts a new one. P5-05 must therefore, after step (1), read the month's rows again after the locks of step (2) and again include rows
-  that appeared in between (insert the marker first, then lock and read in a second statement that sees everything committed so far), and treat a
-  row inserted after its read as out of its snapshot: the close either refuses awards for a month that has a `monthly_close` row (a check for it in
-  `PointLedger.insertAward`, which P5-05 may add together with its test) or accepts that such a late row is not in the frozen ranking. P5-05
-  records which of the two it chose.
+  **Implemented by P5-05** (see "Leaderboards and the monthly close (V16, P5-05)"): the procedure above was refined (a month gate, the winners' statistics rows first) and a late award for a closed month is recorded in the ledger and the total but changes no monthly row.
 - **Award path and locks.** Every ledger write first locks the account row `FOR NO KEY UPDATE` and then the `user_stats` row `FOR UPDATE` (what the
   check-in already holds; a job takes them itself, `PointRepository.lockStats`), then inserts the row, then updates the total and the monthly row.
   This is the order of "Lock order" above, so an account deletion (account row, then statistics row) never meets a job in the opposite order. If the
@@ -533,3 +529,63 @@ A module that stores files removes them after commit, not inside `erase`.
   is only the safety net. Templates and instances are not user data. Notifications about challenges go with the notification eraser (30); a deleted instance would cascade its notifications (`fk_notification_challenge`).
 - **Tests** isolate on `cleanDatabase`: it deletes every instance (the startup run would otherwise leave instances of the real month behind that other tests would advance), the `TEST_*` templates, and reactivates the seeded templates.
 - **Generation inside the check-in (fix round 1).** The job runs on a schedule, so `ChallengeEngine` first checks `hasTemplateWithoutRunningInstance(at)` and, when an active monthly template has no instance for the check-in's moment, calls `ChallengeInstanceService.ensureInstances(at)` in the check-in transaction (property `gezgin.challenges.ensure-on-check-in`, default `true`; `false` in `application-test.yml` so other suites meet no instances, `ChallengeLazyInstancesIT` turns it on). It cannot deadlock: it holds only `challenge` rows, inserted in template code order exactly as the job does, and neither side takes a user row after them (the job takes none), so a concurrent run only waits for the first insert of the same unique key.
+
+### Leaderboards and the monthly close (V16, P5-05)
+
+- **Live leaderboards read no new table.** `THIS_MONTH` ranks `user_monthly_points` of the current app-timezone month, `ALL_TIME` ranks `user_stats.total_points` (BR-10.3); both use the one order of BR-10.4 (points descending, the earlier
+  `last_changed_at` / `points_last_changed_at`, the lower user id; the id comparison is PostgreSQL's byte order of the `uuid`). A user with 0 points in the period is not ranked (the queries require `points > 0`, `total_points > 0`).
+  `FRIENDS` is the viewer plus the approved followees (`user_follow`; a pending request is not a follow). Every row must pass the SQL predicate of the single visibility policy (`VisibilityPolicy.foundSql`: verified, not suspended, no block in either direction),
+  so the exclusions of BR-10.7 are the policy's, not a second copy. `LeaderboardRepository.pageSql` and `countAheadSql` are the statements; `LeaderboardIndexIT` runs them under `EXPLAIN`.
+- **Ranks (confirms D-074, recorded in API_CONTRACT section 11).** A rank is the dense position in the list the *viewer* can see. A rank that counted a user hidden from the viewer, or a gap where they were, would reveal a block (or who blocked the viewer);
+  dense-over-visible reveals nothing, and the viewer's own `rank` (rows ahead of the viewer on the same predicate, plus one) always equals the position of their own row. The price: two viewers can see different ranks for one user. A page carries its rank in the cursor
+  (`RankCursor`: rank of the last row, `points:micros` of its position, its user id), so the next page needs no count and stays stable when rows change in between (ranks continue from the cursor; they are recomputed from the live data only for the viewer entry).
+  The frozen archive has no viewer and ranks every ranked user.
+- **Indexes.** `ix_user_monthly_points_rank (month, points DESC, last_changed_at, user_id)` (V13) serves the monthly ranking; `ix_user_stats_rank (total_points DESC, COALESCE(points_last_changed_at, to_timestamp(0)), user_id) WHERE total_points > 0` (V16, an expression
+  index because test data may have points without a time; the engine always sets it) serves the all-time one; the friends views drive from `user_follow_pkey (follower_id, followee_id)` and probe each friend by `user_monthly_points_pkey` / `user_stats_pkey`;
+  the policy probes `user_account_pkey` and the block indexes.
+- **Plans** (`LeaderboardIndexIT`, 10 000 accounts: 1 in 100 suspended, 90 % of them with total points spread over 1 to 5 000, 80 % with monthly points over 0 to 800, three follows each, the viewer following 300 and blocked both ways by 20 and 20; `ANALYZE`d; PostgreSQL 18, warm cache):
+
+  | Statement | Plan | Time |
+  |---|---|---|
+  | GLOBAL THIS_MONTH, first page | `Index Only Scan using ix_user_monthly_points_rank` (51 rows read) nested with `user_account_pkey`, no sort | 0.3 ms |
+  | GLOBAL THIS_MONTH, page after a cursor | the same, `Index Cond: month = '2026-01' AND points > 0 AND points <= :cp`, a few rows removed by the keyset filter | 0.3 ms |
+  | GLOBAL ALL_TIME, first page | `Index Scan using ix_user_stats_rank`, no sort | 0.3 ms |
+  | GLOBAL ALL_TIME, page deep in the ranking (about 700 rows after the cursor) | `Bitmap Index Scan on ix_user_stats_rank` and a top-N sort: the planner prefers it when little is left after the cursor; with many rows left it takes the ordered index scan | 3 ms |
+  | FRIENDS (both periods), first page | `user_follow_pkey` or the equivalent `ix_user_follow_follower` (the planner picks either) for the 301 friend ids, `user_monthly_points_pkey` / `user_stats_pkey` per friend (about 300 probes), top-N sort | 2 ms |
+  | viewer rank, GLOBAL (viewer near the top) | the ranking index counts the rows ahead | 0.2 to 1.2 ms |
+  | viewer rank, GLOBAL (mid-table viewer) | a range scan over the rows ahead of the viewer, proportional to the rank | 10 ms |
+  | viewer rank, FRIENDS | friends join as above | 1.4 ms |
+
+  Two things are not index lookups at this size and are expected to change with the table sizes: the friends plans read `user_account` sequentially (the planner finds 9 901 rows cheaper than 300 probes at 10 000 users; with more users it switches to probes), and
+  `user_block` is a sequential scan of 40 rows. The test asserts that the ranking indexes are used, that the follow lookup uses an index of `user_follow` (either one) and that `user_monthly_points` and `user_stats` are never scanned sequentially. Reproduce: `./gradlew test --tests '*LeaderboardIndexIT'` and read
+  the `=== PLAN` blocks of the test output (`backend/build/test-results/test/TEST-com.gezgin.gamification.LeaderboardIndexIT.xml`).
+- **`monthly_leaderboard_entry (month, rank, user_id, points, last_changed_at)`** (V16): the frozen ranking of a finalized month (BR-11.2). `month` references `monthly_close` with `ON DELETE CASCADE` (the entries exist exactly when the month is closed; a test that deletes the
+  marker removes them), `rank >= 1`, `points > 0`, primary key `(month, rank)`. **No identity snapshot** (the brief asked for "basic identity"; BR-16.11 and section 9 keep only rank and points when the account goes, so a stored name or username would be personal data
+  kept after deletion): `LeaderboardArchive` joins the live account for the admin and shows no identity once the reference is cleared. **`user_id` has no foreign key on purpose**: an entry insert would take a key-share lock on every ranked account while the close holds the
+  month's row locks, the opposite of an account deletion (account row first, then the monthly rows), a deadlock; instead `PointsAccountEraser` (order 12) deletes the monthly rows and then `UPDATE monthly_leaderboard_entry SET user_id = NULL WHERE user_id = ?` through the partial
+  index `ix_monthly_leaderboard_entry_user` (a close that holds the rows is waited for first, so its committed entries are cleared too; `LeaderboardErasureIT` races the two).
+- **The close procedure** (`MonthlyClose`, one transaction per month, `READ COMMITTED`), the refined D-076 contract:
+  1. `pg_advisory_xact_lock(CLOSE_RUNS, 0)` (one close at a time, so months are closed in order and two instances cannot interleave), then `monthly_close` is looked at: closed means done (BR-11.3).
+  2. The probable winners (the top three ranked users, read without locks) get their account rows `FOR NO KEY UPDATE` and their statistics rows `FOR UPDATE`, each in ascending id order within one statement (the "Lock order" tiers 3 and 4). The winner grant
+     (`BadgeEngine.grantMonthlyWinner`) takes exactly these rows, and a statistics row is never requested after a month lock is held.
+  3. The **month gate**, exclusively: `pg_advisory_xact_lock(MONTH_GATE, hashtext(month))`. Every ledger award takes the same key shared after its statistics lock (`PointRepository.lockMonthGate`), so the close waits for awards of that month in flight and an award waits for a
+     close in flight; an award for a month that is not being closed takes it without waiting. Then the marker: `INSERT INTO monthly_close ... ON CONFLICT DO NOTHING` (0 rows: closed meanwhile, done).
+  4. `FOR SHARE` on every `user_monthly_points` row of the month with points, ascending by user id (`ORDER BY user_id FOR SHARE`: the lock node sits above the sort). A reversal (`FOR UPDATE` on the row) waits and, once the close has committed, finds the marker (`PointLedger.reverse` looks
+     in a separate statement after the lock) and leaves the month alone; a reversal that ran first has already reduced the row the next statement reads.
+  5. One `INSERT ... SELECT row_number() OVER (ORDER BY points DESC, last_changed_at, user_id)` freezes the ranking: dense ranks 1..n over the rows with points whose account is verified and not suspended (BR-10.7: a suspended user is not ranked and cannot win; if unsuspended
+     later the frozen month does not change).
+  6. Ranks 1 to 3 (fewer when fewer are ranked, BR-11.6) get their winner badge and a `MONTHLY_CHAMPION` notification (`NotificationDirectory.createSafely`, with the month and the badge id). If a winner was not among the users locked in step 2 (the top changed between the read and the locks)
+     the transaction is rolled back and repeated (at most five times) instead of waiting for a statistics row while holding the month, so the close cannot deadlock with an award or a deletion.
+  Either the whole month is closed or nothing is (a trigger that fails the second badge leaves no marker, no entry, no badge and no notification: `MonthlyCloseIT`).
+- **Notifications and push (BR-11.4).** The notification rows are created inside the close transaction (so a rollback leaves none and they commit with the badges) and the push is handed to the notification module's after-commit dispatcher, so nothing is sent for a month that did not
+  commit. A winner whose badge already existed (the grant returned empty) gets no second notification.
+- **When it runs.** `MonthlyCloseJob`: once at `ApplicationReadyEvent` (catch-up) and then every `gezgin.leaderboard.close-interval` (default `PT10M`; `PT24H` in `application-test.yml`). A month is due when it has ended in Europe/Istanbul plus `gezgin.leaderboard.close-grace`
+  (default `PT5M`: a check-in stamped before midnight has long committed). `closeDueMonths` walks every month from the earliest month that has monthly rows to the last due one, oldest first, skips closed ones and stops at the first failure, so a month that nobody scored in (inside
+  that range) is closed with a marker and no entries and a month is never finalized before an earlier one. `closeMonth(month)` refuses (`IllegalArgumentException`) a month that is not due: a running month is never frozen.
+- **Late awards for a closed month (the D-076 decision).** `PointLedger.insertAward` takes the month gate shared, then looks at `monthly_close` in a fresh statement. If the month is closed the award is still recorded in the ledger and added to `user_stats.total_points` (BR-4.7: the total is
+  the sum of the ledger, and the user did earn it) but touches no monthly row: `affects_month` is NULL, exactly like the reversal of a finalized month (BR-6.4), so `user_monthly_points(user, m)` stays the sum of the ledger rows with `affects_month = m`. The frozen ranking and the
+  winner badges are never changed afterwards. The alternative (refusing the award) would fail a check-in for a clock edge. The gate also makes the opposite order exact: a close that has not started waits for the award in flight and ranks its result, including a user who had no
+  monthly row at all (`MonthlyCloseIT`, both cases; without the gate the row of such a user would be missed).
+- **Archive for the admin API.** `LeaderboardArchive` (public): `closedMonths()` (month, `finalizedAt`, number of ranked users, newest first) and `ranking(month, first, afterRank)` (page of the frozen ranking by rank, `first` 1 to 200, default 50; empty for a month that is not closed; the live
+  `username`, `firstName`, `lastName` of the account while it exists, null after its deletion). P6-01 adds `adminMonthlyLeaderboard(month)` over it and the admin check.
+- **Account deletion** is described above (the eraser clears the reference; lock order unchanged: account row, statistics row, then monthly rows and entries). A user's winner badges go with `BadgeAccountEraser` and their notifications with the notification eraser.

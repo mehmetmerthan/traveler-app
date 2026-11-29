@@ -24,6 +24,9 @@ gezgin:
     generation-interval: PT24H
     # Off in tests so that check-ins of other suites meet no instances; ChallengeLazyInstancesIT turns it on (the production default is on).
     ensure-on-check-in: false
+  leaderboard:
+    # The scheduled close never fires during a test; tests call MonthlyClose themselves with the controlled clock.
+    close-interval: PT24H
   media:
     cleanup:
       # The scheduled run never fires during a test; tests call the cleanup themselves with the controlled clock.

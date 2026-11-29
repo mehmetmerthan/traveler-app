@@ -38,6 +38,11 @@ import org.springframework.transaction.annotation.Transactional;
  * total. A reversal always reduces the total, and reduces the monthly total of the <em>original</em> award's month only
  * while that month is not finalized (a row in {@code monthly_close}, BR-6.4); {@code affects_month} records which monthly
  * row a ledger row changed (null for a reversal of a finalized month), so the totals can be re-derived from the ledger.
+ *
+ * <p><b>Late awards.</b> An award whose month already has a {@code monthly_close} row is recorded in the ledger and the total (the user earned
+ * it) but changes no monthly row, so it is not in the frozen ranking ('affects_month' stays null, like the reversal of a finalized month).
+ * Every award takes the shared month gate first, so a monthly close waits for it and ranks its result (DATA_MODEL section 10,
+ * "Leaderboards and the monthly close").
  */
 @Service
 public class PointLedger {
@@ -115,11 +120,20 @@ public class PointLedger {
     private int insertAward(UUID userId, PointReason reason, PointSourceType sourceType, String sourceId, int amount,
             Instant at) {
         String month = monthOf(at);
-        if (!repository.insert(UUID.randomUUID(), userId, amount, reason, sourceType, sourceId, month, month, null, at)) {
+        // The month gate (waits for a monthly close of this month in flight, which holds it exclusively) and then a fresh look at the
+        // marker: a month whose close has committed is frozen (BR-6.4), so a late award is still recorded and counted in the total (BR-4.7)
+        // but changes no monthly row (affects_month stays NULL, like the reversal of a finalized month) and is not in the frozen ranking.
+        // A close that has not started waits for this transaction and then reads the row this award writes (DATA_MODEL section 10).
+        repository.lockMonthGate(month);
+        boolean open = !repository.isClosed(month);
+        if (!repository.insert(UUID.randomUUID(), userId, amount, reason, sourceType, sourceId, month, open ? month : null, null,
+                at)) {
             return 0;
         }
         repository.addToTotal(userId, amount, at);
-        repository.addToMonth(userId, month, amount, at);
+        if (open) {
+            repository.addToMonth(userId, month, amount, at);
+        }
         return amount;
     }
 

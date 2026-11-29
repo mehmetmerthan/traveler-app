@@ -379,7 +379,7 @@ the type are null. `target` tells the client which screen to open.
 | `CHECKIN_COMMENTED` | `CHECKIN` | `actor`, `checkIn`, `comment` | the check-in, at the comment |
 | `BADGE_EARNED` | `BADGE` | `badge` | the badge (filled since P5-03) |
 | `CHALLENGE_COMPLETED` | `CHALLENGE` | `challenge` | the challenge (filled by Phase 5) |
-| `MONTHLY_CHAMPION` | `LEADERBOARD` | `month` (`YYYY-MM`), `badge` when it exists | that month's leaderboard (Phase 5) |
+| `MONTHLY_CHAMPION` | `LEADERBOARD` | `month` (`YYYY-MM`), `badge` (the winner badge of the rank, since P5-05) | that month's leaderboard (created by the monthly close, P5-05) |
 
 Push messages carry `data: { notificationId, type }`; tapping one reads `notification(id)` and routes by `target`.
 
@@ -394,7 +394,7 @@ The fields of `CheckInResult` exist since P3-01; P5-02 to P5-04 fill them (decis
 | `badgeCollection(userId)` *(implemented, P5-03)* | authenticated; any visible user | `userId` | `BadgeCollection!` | `VALIDATION_FAILED`, `NOT_FOUND` (unknown, blocked either way, suspended) |
 | `badge(id, userId?, month?)` *(implemented, P5-03)* | authenticated; `userId` defaults to the viewer | `id`, `userId?`, `month?` (`YYYY-MM`, monthly badges only) | `BadgeDetail!` | `VALIDATION_FAILED` (id, `month`), `NOT_FOUND` (unknown or inactive badge; unknown, blocked or suspended user) |
 | `challenges(section, first, after)` *(implemented, P5-04)* | authenticated; the viewer's own progress only | `section` (`ACTIVE`, `COMPLETED`, `PAST`), `first`, `after` | `ChallengeConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
-| `leaderboard(audience, period, first, after)` | authenticated | `audience` (`GLOBAL`, `FRIENDS`), `period` (`THIS_MONTH`, `ALL_TIME`), `first`, `after` | `LeaderboardConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
+| `leaderboard(audience, period, first, after)` *(implemented, P5-05)* | authenticated | `audience` (`GLOBAL`, `FRIENDS`), `period` (`THIS_MONTH`, `ALL_TIME`), `first`, `after` | `LeaderboardConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
 | `userStatistics(userId)` | authenticated; any visible user | `userId` | `UserStatistics` (null when hidden) | `VALIDATION_FAILED`, `NOT_FOUND` |
 | `pointHistory(first, after)` *(implemented, P5-02)* | authenticated; the viewer's own ledger only | `first`, `after` | `PointTransactionConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
 
@@ -1113,3 +1113,20 @@ No schema or error-code change. How the four place operations behave where the c
 - **`Notification.challenge`** resolves `CHALLENGE_COMPLETED` with the viewer's own row (the notification is the viewer's own); `PointTransaction.challengeTitle` is the title of the instance, in the request language, for `CHALLENGE_COMPLETED` rows.
 - **Behavior notes.** Only scoring-eligible check-ins advance a challenge (BR-1.5): a same-place cooldown, mocked-location or implausible-travel check-in changes nothing. A completed challenge and its reward stay when check-ins are
   deleted (BR-6.6); active ones are recounted. No error code was added.
+
+### Leaderboards and the monthly close (P5-05)
+
+- **`leaderboard(audience, period, first, after)` is real; the schema is unchanged** (no codegen). Page size: an explicit `first` is 1 to 50 (else `VALIDATION_FAILED` on `first`); **when `first` is not sent the default is the BR-2 setting `leaderboard.pageSize` (50 by default, read on every request, clamped to 1 to 50), unlike the other connections** (BUSINESS_RULES outranks this document; the schema still declares `first = 20`, which the resolver ignores unless the client sent the argument, in the document or by a supplied variable); the cursor is opaque (a malformed, forged or foreign one is `VALIDATION_FAILED` on `after`). It is
+  keyset-paged on the BR-10.4 order and carries the rank of its row, so a page needs no count. `endCursor` is set whenever the page has rows; `hasNextPage` is the truth.
+- **D-074 confirmed: ranks are dense over the rows the viewer can see.** Users hidden from the viewer (blocked either way, suspended, unverified) are not in the list and leave no gap, so `viewer.rank` equals the position of the viewer's own row, and nothing about a block can be read from
+  the numbers. Two viewers may therefore see different ranks for the same user when their blocks differ; this is intended. The viewer entry is computed in the same read-only `REPEATABLE READ` snapshot as the page. The frozen archive (below) has no viewer and ranks every ranked user.
+- **Specifics.** `FRIENDS` is the approved followees plus the viewer (a pending request does not count); the viewer is part of the list when they have points. A private account is a row with basic identity (`isContentHidden` true) and **no `specialBadge`** unless the viewer
+  may see its content: badges are content (BR-12.7), BR-10.8 allows only avatar, name, username and points for a stranger. The viewer's own row and `viewer.specialBadge` always show the viewer's badge. `specialBadge` is the most recent monthly winner badge by month, and within a
+  month the best rank, as a `UserBadge` (`isEarned` true, `month` the month won, `progress` 1 of 1, the badge name with the month, for example "Aralık 2025 Şampiyonu").
+- **Monthly close.** A backend job (no client operation), at startup and every ten minutes: every past month not yet closed, oldest first, is frozen, its top three get the winner badges and a `MONTHLY_CHAMPION` notification (`month` and `badge` set, target `LEADERBOARD`, push
+  after the commit), once. The details, the lock protocol and the decision on late awards are in DATA_MODEL section 10 "Leaderboards and the monthly close (V16, P5-05)".
+- **Archive for P6-01.** The public Java service `LeaderboardArchive` (`com.gezgin.gamification`) is what `adminMonthlyLeaderboard(month)` calls: `closedMonths()` and `ranking(month, first, afterRank)` (a page of rank, user id, username and names while the account exists,
+  points, tie-break time; empty for a month that is not closed; `first` 1 to 200). The admin check is the caller's. No GraphQL type was added here.
+- **Privacy.** `PrivacyEnumerationIT` classifies `Query.leaderboard` as a probed query: in every scenario (private owner, blocked either way, suspended) the owner's content is absent, the blocked, blocking and suspended owner is not a row of any of the four views and does not
+  appear by id or username, and a private owner is a row with `isContentHidden` and no badge.
+- **Use `viewer.rank` for "your rank".** The `rank` of a row is the cursor's rank plus its position, so it is stable while paging; `viewer.rank` is a live count taken in the same snapshot as the page. They agree within one response, but a page fetched later may show ranks that differ from a newer `viewer.rank` when points changed in between. A row the policy drops after the page was cut takes no rank and never appears in `endCursor`.

@@ -114,7 +114,20 @@ class PointRepository {
                 .param("user", userId).param("month", month).query(Integer.class).optional().isPresent();
     }
 
-    /** Whether the month is finalized. A separate statement after {@link #lockMonth}, so it sees what the close committed. */
+    /** The first key of the advisory lock that gates the awards of a month against its close (the second is the month's hash). */
+    static final int MONTH_GATE = 0x4C42_0001;
+
+    /**
+     * Takes the shared month gate: an award for {@code month} holds it until its transaction ends, and the monthly close takes it
+     * exclusively, so a close waits for the awards in flight and an award waits for a close in flight (D-076 contract, DATA_MODEL
+     * section 10 "Leaderboards and the monthly close"). Taken after the statistics row lock, so it sits in the monthly tier of the lock order.
+     */
+    void lockMonthGate(String month) {
+        jdbc.sql("SELECT pg_advisory_xact_lock_shared(:ns, hashtext(CAST(:month AS text)))").param("ns", MONTH_GATE)
+                .param("month", month).query().singleValue();
+    }
+
+    /** Whether the month is finalized. A separate statement after {@link #lockMonth} or {@link #lockMonthGate}, so it sees what the close committed. */
     boolean isClosed(String month) {
         return Boolean.TRUE.equals(jdbc.sql("SELECT EXISTS (SELECT 1 FROM monthly_close WHERE month = :month)")
                 .param("month", month).query(Boolean.class).single());

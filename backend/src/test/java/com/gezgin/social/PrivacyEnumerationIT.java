@@ -140,10 +140,9 @@ class PrivacyEnumerationIT extends SocialTestBase {
         for (String name : List.of("badgeCollection", "badge")) {
             ROOTS.put("Query." + name, RootKind.PROBED_QUERY);
         }
-        // P5-01 stubs: each task of P5-05 and P5-06 moves its roots to OWN or to a probed kind, with the probe.
-        for (String name : List.of("leaderboard", "userStatistics")) {
-            ROOTS.put("Query." + name, RootKind.NOT_IMPLEMENTED);
-        }
+        // P5-05: leaderboard rows show other users (basic identity only), probed below. P5-06 moves userStatistics out of the stubs.
+        ROOTS.put("Query.leaderboard", RootKind.PROBED_QUERY);
+        ROOTS.put("Query.userStatistics", RootKind.NOT_IMPLEMENTED);
         // P5-02: the viewer's own ledger; there is no argument that names another user (GamificationContractIT checks it).
         ROOTS.put("Query.pointHistory", RootKind.OWN);
         // P5-04: the viewer's own challenges and progress; no argument names another user (ChallengesIT and GamificationContractIT).
@@ -333,6 +332,14 @@ class PrivacyEnumerationIT extends SocialTestBase {
         jdbc.update("INSERT INTO earned_badge (id, user_id, badge_id, earned_at) VALUES (?, ?, ?, '2025-02-03T04:05:06.789Z')"
                 + " ON CONFLICT ON CONSTRAINT uq_earned_badge DO UPDATE SET earned_at = EXCLUDED.earned_at",
                 UUID.randomUUID(), owner.id(), badgeId);
+        // P5-05: the owner is ranked this month and overall and holds a monthly winner badge, so a leaderboard has something to leak.
+        jdbc.update("UPDATE user_stats SET total_points = 500, points_last_changed_at = ? WHERE user_id = ?",
+                java.sql.Timestamp.from(clock.instant()), owner.id());
+        jdbc.update("INSERT INTO user_monthly_points (user_id, month, points, last_changed_at) VALUES (?, ?, 500, ?)"
+                + " ON CONFLICT (user_id, month) DO UPDATE SET points = 500, last_changed_at = EXCLUDED.last_changed_at", owner.id(),
+                "2026-01", java.sql.Timestamp.from(clock.instant()));
+        jdbc.update("INSERT INTO earned_badge (id, user_id, badge_id, month, earned_at) SELECT ?, ?, id, '2025-12',"
+                + " '2025-02-03T04:05:06.789Z' FROM badge WHERE code = 'MONTHLY_CHAMPION'", UUID.randomUUID(), owner.id());
         UUID notificationId = UUID.randomUUID();
         jdbc.update("INSERT INTO notification (id, recipient_id, type, actor_id, created_at) VALUES (?, ?, 'NEW_FOLLOWER', ?, now())",
                 notificationId, viewer.id(), owner.id());
@@ -409,6 +416,14 @@ class PrivacyEnumerationIT extends SocialTestBase {
                 + " hometown { code } } }").formatted(w.owner().id()), true));
         PROBES.put("Query.badge", new Probe(w -> ("{ badge(id: \"%s\", userId: \"%s\") { badge { code } isEarned earnedAt"
                 + " progress { current target } isContentHidden } }").formatted(w.badgeId(), w.owner().id()), true));
+        // P5-05: the owner has points this month and in total and a monthly winner badge (see world()). A hidden or absent owner is not a row,
+        // and a private owner is a row with basic identity and no badge. Both periods and both audiences are asked.
+        String leaderboardView = "{ edges { node { rank points user { id username isContentHidden socialLinks { url } avatar { url } }"
+                + " specialBadge { isEarned month badge { code } } } } viewer { isRanked rank points } }";
+        PROBES.put("Query.leaderboard", new Probe(w -> "{ gm: leaderboard(audience: GLOBAL, period: THIS_MONTH) " + leaderboardView
+                + " ga: leaderboard(audience: GLOBAL, period: ALL_TIME) " + leaderboardView
+                + " fm: leaderboard(audience: FRIENDS, period: THIS_MONTH) " + leaderboardView
+                + " fa: leaderboard(audience: FRIENDS, period: ALL_TIME) " + leaderboardView + " }", false));
         PROBES.put("Mutation.deleteCheckIn", new Probe(w -> ("mutation { deleteCheckIn(input: { checkInId: \"%s\" })"
                 + " { success } }").formatted(w.post().checkInId()), true));
     }
@@ -457,6 +472,21 @@ class PrivacyEnumerationIT extends SocialTestBase {
             } else {
                 assertThat(response.errorCodeOrNull()).as(root + " as " + scenario + ": " + response.body())
                         .isEqualTo("NOT_FOUND");
+            }
+        }
+        if (root.equals("Query.leaderboard")) {
+            String ownerId = w.owner().id().toString();
+            String ownerName = jdbc.queryForObject("SELECT username FROM user_account WHERE id = ?", String.class, w.owner().id());
+            if (scenario.ownerAbsent()) {
+                // Blocked either way or suspended: not a row of any of the four views, and nothing of them in the answer.
+                assertThat(response.body()).as("%s as %s", root, scenario).doesNotContain(ownerId).doesNotContain(ownerName);
+            } else {
+                // A private stranger is a row with basic identity: listed, content hidden, no special badge, no social links.
+                assertThat(response.value("$.errors")).as(response.body()).isNull();
+                assertThat(response.body()).contains(ownerId).contains("\"isContentHidden\":true").doesNotContain("MONTHLY_CHAMPION");
+                assertThat((Integer) response.path("$.data.gm.edges[0].node.rank")).isEqualTo(1);
+                assertThat((Integer) response.path("$.data.ga.edges[0].node.points")).isEqualTo(500);
+                assertThat((List<?>) response.path("$.data.fm.edges")).as("the owner is not a friend").isEmpty();
             }
         }
         if (scenario == Scenario.STRANGER_OF_PRIVATE) {
@@ -546,10 +576,8 @@ class PrivacyEnumerationIT extends SocialTestBase {
         // not quietly return content. SocialContractIT holds the documents; here one minimal document per operation.
         TestUser viewer = createSignedInUser();
         String id = UUID.randomUUID().toString();
-        // The Phase 5 contract stubs (P5-01, P5-04 done); a task that implements one removes its document and classifies its root.
+        // The Phase 5 contract stubs (P5-01; P5-04 and P5-05 done); a task that implements one removes its document and classifies its root.
         Map<String, String> documents = new LinkedHashMap<>();
-        documents.put("Query.leaderboard",
-                "{ leaderboard(audience: GLOBAL, period: ALL_TIME) { viewer { isRanked } } }");
         documents.put("Query.userStatistics", "{ userStatistics(userId: \"" + id + "\") { totalCheckIns } }");
 
         assertThat(documents.keySet()).as("a document for every NOT_IMPLEMENTED root")

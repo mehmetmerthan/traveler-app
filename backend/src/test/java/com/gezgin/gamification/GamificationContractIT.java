@@ -66,12 +66,6 @@ class GamificationContractIT extends IntegrationTestBase {
     /** One document per operation, selecting every field of what it returns. */
     static Stream<Arguments> operations() {
         return Stream.of(
-                Arguments.of("leaderboard", """
-                        { leaderboard(audience: FRIENDS, period: THIS_MONTH, first: 10, after: "x") { audience period
-                          month edges { cursor node { rank user { %s } points specialBadge { %s } } } %s %s } }"""
-                        .formatted(USER, USER_BADGE, PAGE_INFO, VIEWER)),
-                Arguments.of("leaderboard with defaults",
-                        "{ leaderboard(audience: GLOBAL, period: ALL_TIME) { %s } }".formatted(VIEWER)),
                 Arguments.of("userStatistics", """
                         { userStatistics(userId: "%s") { totalCheckIns uniquePlaces citiesVisited countriesVisited
                           totalPoints monthlyPoints month badgesEarned challengesCompleted
@@ -84,6 +78,12 @@ class GamificationContractIT extends IntegrationTestBase {
     /** The operations that are real: the document is valid and they answer without error for a signed-in viewer. */
     static Stream<Arguments> implementedOperations() {
         return Stream.of(
+                Arguments.of("leaderboard", """
+                        { leaderboard(audience: FRIENDS, period: THIS_MONTH, first: 10) { audience period
+                          month edges { cursor node { rank user { %s } points specialBadge { %s } } } %s %s } }"""
+                        .formatted(USER, USER_BADGE, PAGE_INFO, VIEWER)),
+                Arguments.of("leaderboard with defaults",
+                        "{ leaderboard(audience: GLOBAL, period: ALL_TIME) { %s } }".formatted(VIEWER)),
                 Arguments.of("pointHistory", """
                         { pointHistory(first: 10) { edges { cursor node { id amount reason reversedReason
                           createdAt month placeName badge { %s } challengeTitle } } %s totalPoints monthlyPoints } }"""
