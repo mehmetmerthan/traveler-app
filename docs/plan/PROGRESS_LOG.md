@@ -406,3 +406,12 @@
 - Verification (Coordinator runs): `bash scripts/verify-backend.sh` → PASS before review (1293) and after the fix round (1303 run, 0 failed, 0 errors, 0 skipped). Committed alone with a path-limited add while P5-08 runs; the only schema change is a description, and the generated mobile code never references the type. Tests changed on purpose: two `CheckInCreateIT` assertions now expect 175 points instead of 0.
 - Decisions: D-076 · Human to-do: none
 - Follow-ups: STATE rows P5-03 and P5-04 (award API, listener orders, history labels), P5-05 (the close contract and the late-award choice), P5-GATE (the smoke now sees points).
+
+## 2026-11-29 18:20 — P5-08 — DONE
+- Owner: mobile-dev · Fix rounds: 0 · Review: none
+- Summary: The check-in result screen now shows the server's points breakdown with a counting total, a friendly per-reason card for non-eligible check-ins (never celebrated), one celebration per new badge and completed challenge in sequence (badges, then challenges) with "1 of n", "Next" and "Skip all", the reward and progress sections after the last celebration, onward actions to the badge and the challenges, quiet replays, once-per-result celebration, reduce-motion cross-fades without confetti, and ordered screen-reader announcements. The shared `Celebration` component gained a detail line, steps, skip-all and scrim skipping.
+- Key paths: `mobile/src/features/checkin/{result-screen,result-parts,use-result-celebration,use-count-up,result-settings,compose-store}.ts(x)`, `mobile/src/ui/components/celebration.tsx`, DESIGN_SYSTEM §7.4, §9.5, §9.6, §10.3, §10.3a, §11.4
+- Verification (Coordinator run): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (104 suites, 1460 tests; codegen OK; i18n 897 keys each; expo-doctor 20/20). Committed alone with a path-limited add while P5-03 runs; no schema file differs from HEAD. Tests changed on purpose: the old reason-copy assertions follow the reworded texts; the flow test runs with reduce motion so the total is final at once.
+- Decisions: D-077 · Human to-do: none
+- Device QA: 6 items added to HANDOFF §4 (overlay stacking, timing and haptics, skipping, screen readers, large badge art at large fonts, reduce motion and replays).
+- Follow-ups: STATE row P5-10 (reuse the celebration for completions outside the check-in flow).

@@ -478,9 +478,9 @@
       "eligible": "Puan ve rozetlere sayılır",
       "notEligible": "Bu check-in puan kazandırmadı",
       "reason": {
-        "SAME_PLACE_COOLDOWN": "Bir süre önce de burada check-in yaptın. Check-in'in kaydedildi; bu yerden daha sonra tekrar puan kazanabilirsin.",
-        "IMPLAUSIBLE_TRAVEL": "Önceki check-in'inle arandaki mesafe, geçen süre için fazla büyük. Check-in'in puansız olarak kaydedildi.",
-        "MOCKED_LOCATION": "Telefonun sahte bir konum bildirdi. Check-in'in puansız olarak kaydedildi.",
+        "SAME_PLACE_COOLDOWN": "Bir süre önce de burada check-in yapmıştın. Bu check-in kaydedildi ama puan kazandırmadı. Bu yerden daha sonra yeniden puan kazanabilirsin.",
+        "IMPLAUSIBLE_TRAVEL": "Son check-in'inden bu yana geçen süre ve mesafe birbirini tutmadı. Check-in'in kaydedildi ama puan kazandırmadı.",
+        "MOCKED_LOCATION": "Telefonun sahte bir konum bildirdi. Bu check-in kaydedildi ama puan kazandırmadı.",
         "fallback": "Check-in'in kaydedildi ama puan kazandırmadı."
       },
       "points": {
@@ -505,10 +505,12 @@
       },
       "badges": {
         "title": "Yeni rozetler",
-        "reward": "+{{points}}"
+        "reward": "+{{points}}",
+        "openHint": "Rozeti açar"
       },
       "completed": {
-        "title": "Tamamlanan meydan okumalar"
+        "title": "Tamamlanan meydan okumalar",
+        "openHint": "Meydan okumalarını açar"
       },
       "progress": {
         "title": "Meydan okuma ilerlemesi",
@@ -519,7 +521,15 @@
       "missing": {
         "title": "Bu sonuç artık gösterilemiyor",
         "body": "Check-in'in kaydedildi. Ayrıntıları görmek için aç."
-      }
+      },
+      "celebration": {
+        "badge": "Yeni rozet",
+        "challenge": "Meydan okuma tamamlandı",
+        "step": "{{current}} / {{total}}",
+        "skipAll": "Hepsini geç",
+        "next": "Sonraki"
+      },
+      "challenges": "Meydan okumaları aç"
     },
     "card": {
       "headerLabel": "{{name}}, {{when}}",

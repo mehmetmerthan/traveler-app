@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AccessibilityInfo, Modal, View } from 'react-native';
+import { AccessibilityInfo, Modal, Pressable, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -26,12 +26,19 @@ import { Button } from './button';
 import { Confetti } from './confetti';
 import { Text } from './text';
 import { OverlayToast } from './toast';
+import { Touchable } from './touchable';
 import { useReduceMotionState } from './use-reduce-motion';
 
 export type CelebrationOptions = {
   /** The headline, already localized ("Badge earned"). */
   title: string;
   subtitle?: string;
+  /** A short extra sentence under the subtitle (what a badge celebrates), already localized. */
+  detail?: string;
+  /** Where this one sits in a sequence ("1 of 3"), already localized. Shown above the art. */
+  step?: string;
+  /** When given, a "skip" control that closes this celebration and every one still waiting. */
+  skipAllLabel?: string;
   /** A hero number such as the points won, already formatted ("+120"). */
   value?: string;
   /** Slot for the badge emblem or other art, shown above the title. */
@@ -47,6 +54,8 @@ export type CelebrationApi = {
   show: (options: CelebrationOptions) => void;
   /** Dismisses the one on screen; the next one in the queue starts. */
   dismiss: () => void;
+  /** Dismisses the one on screen and every one waiting; each `onDismiss` runs in order. */
+  dismissAll: () => void;
 };
 
 const CelebrationContext = createContext<CelebrationApi | null>(null);
@@ -83,14 +92,29 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
     head.onDismiss?.();
   }, [update]);
 
-  const api = useMemo<CelebrationApi>(() => ({ show, dismiss }), [show, dismiss]);
+  const dismissAll = useCallback(() => {
+    const all = pending.current;
+    if (all.length === 0) return;
+    update([]);
+    all.forEach((entry) => entry.onDismiss?.());
+  }, [update]);
+
+  const api = useMemo<CelebrationApi>(
+    () => ({ show, dismiss, dismissAll }),
+    [show, dismiss, dismissAll],
+  );
   const current = queue[0];
 
   return (
     <CelebrationContext value={api}>
       {children}
       {current ? (
-        <CelebrationOverlay key={current.id} options={current} onDismiss={dismiss} />
+        <CelebrationOverlay
+          key={current.id}
+          options={current}
+          onDismiss={dismiss}
+          onDismissAll={dismissAll}
+        />
       ) : null}
     </CelebrationContext>
   );
@@ -106,9 +130,11 @@ export function useCelebration(): CelebrationApi {
 function CelebrationOverlay({
   options,
   onDismiss,
+  onDismissAll,
 }: {
   options: CelebrationOptions;
   onDismiss: () => void;
+  onDismissAll: () => void;
 }) {
   const { t } = useTranslation();
   const { colors, spacing, sizes, motion, radii } = useTheme();
@@ -127,10 +153,15 @@ function CelebrationOverlay({
   const title = useSharedValue(0);
   const settle = useSharedValue(0);
   const [settled, setSettled] = useState(false);
+  // A tap on the scrim skips the celebration once the title is there, so a stray tap right
+  // after it appears never throws the reward away.
+  const [titled, setTitled] = useState(false);
 
   useEffect(() => {
     if (!resolved) return;
-    AccessibilityInfo.announceForAccessibility(options.title);
+    AccessibilityInfo.announceForAccessibility(
+      [options.title, options.subtitle, options.detail, options.value].filter(Boolean).join('. '),
+    );
 
     if (still) {
       void successHaptic();
@@ -157,9 +188,11 @@ function CelebrationOverlay({
     // One success haptic at the emblem step; the dismiss action becomes tappable at settle.
     const haptic = setTimeout(() => void successHaptic(), emblemStep.delay);
     const timer = setTimeout(() => setSettled(true), settleStep.delay);
+    const titleTimer = setTimeout(() => setTitled(true), titleStep.delay);
     return () => {
       clearTimeout(haptic);
       clearTimeout(timer);
+      clearTimeout(titleTimer);
     };
     // The choreography runs once per celebration, when the reduce-motion setting is known.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -190,7 +223,16 @@ function CelebrationOverlay({
             { backgroundColor: colors.overlay },
             scrimStyle,
           ]}
-        />
+        >
+          <Pressable
+            testID="celebration-scrim"
+            accessible={false}
+            importantForAccessibility="no"
+            disabled={!(titled || still)}
+            onPress={onDismiss}
+            style={{ flex: 1 }}
+          />
+        </Animated.View>
 
         {resolved && !still ? (
           <Confetti
@@ -211,6 +253,11 @@ function CelebrationOverlay({
             paddingHorizontal: sizes.screenPadding * 2,
           }}
         >
+          {options.step ? (
+            <Text variant="label" color="textInverse" align="center" testID="celebration-step">
+              {options.step}
+            </Text>
+          ) : null}
           {options.art ? (
             <Animated.View testID="celebration-art" style={emblemStyle}>
               {options.art}
@@ -230,6 +277,11 @@ function CelebrationOverlay({
                 {options.subtitle}
               </Text>
             ) : null}
+            {options.detail ? (
+              <Text variant="body" color="textInverse" align="center">
+                {options.detail}
+              </Text>
+            ) : null}
           </Animated.View>
           <Animated.View
             style={[{ marginTop: spacing.md, borderRadius: radii.md }, settleStyle]}
@@ -241,6 +293,23 @@ function CelebrationOverlay({
               testID="celebration-dismiss"
             />
           </Animated.View>
+          {options.skipAllLabel ? (
+            <Touchable
+              testID="celebration-skip-all"
+              accessibilityRole="button"
+              accessibilityLabel={options.skipAllLabel}
+              onPress={onDismissAll}
+              style={{
+                minHeight: sizes.touchTarget,
+                justifyContent: 'center',
+                paddingHorizontal: spacing.lg,
+              }}
+            >
+              <Text variant="label" color="textInverse">
+                {options.skipAllLabel}
+              </Text>
+            </Touchable>
+          ) : null}
         </View>
         <OverlayToast />
       </View>

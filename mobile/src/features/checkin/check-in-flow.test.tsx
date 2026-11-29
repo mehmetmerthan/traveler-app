@@ -1,6 +1,7 @@
 import { ApolloClient } from '@apollo/client';
 import { MockLink } from '@apollo/client/testing';
 import path from 'node:path';
+import { AccessibilityInfo } from 'react-native';
 
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
@@ -105,11 +106,15 @@ async function openFlow() {
   await fireEvent.press(await screen.findByTestId('tab-check-in'));
 }
 
+let reduceMotionSpy: jest.SpyInstance | undefined;
 beforeEach(() => {
+  // Reduce motion on: the points total is final at once instead of counting up.
+  reduceMotionSpy = jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
   useSessionStore.setState({ status: 'signedIn', userId: 'user-1' });
   useComposeStore.getState().reset();
 });
 afterEach(() => {
+  reduceMotionSpy?.mockRestore();
   useSessionStore.setState({ status: 'loading', userId: null });
   mockClient = undefined;
 });
@@ -130,7 +135,8 @@ describe('check-in flow, end to end through the router', () => {
     expect(await screen.findByText('Check-in shared')).toBeTruthy();
     expect(screen).toHavePathname('/new-check-in/result');
     expect(createCheckIn).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('result-points-total')).toHaveTextContent('100');
+    // The total counts up to the server's number.
+    await waitFor(() => expect(screen.getByTestId('result-points-total')).toHaveTextContent('100'));
     // Compose was replaced by the result: nothing to go back to inside the flow.
     expect(screen.queryByTestId('compose-submit')).toBeNull();
   });

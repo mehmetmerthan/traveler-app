@@ -90,7 +90,7 @@ export { ThemedRefreshControl } from './refresh-control';
 export type { ThemedRefreshControlProps } from './refresh-control';
 
 // Hooks
-export { useReduceMotion } from './use-reduce-motion';
+export { useReduceMotion, useReduceMotionState } from './use-reduce-motion';
 export { useInsets } from './use-insets';
 export { CelebrationProvider, useCelebration } from './celebration';
 export type { CelebrationApi, CelebrationOptions } from './celebration';

@@ -215,6 +215,14 @@ the list above.)*
 - [ ] Screen readers read "Galata Tower, locked" and "45 percent complete", and decorative badges in labelled rows are not read twice.
 - [ ] Performance of a 50-badge grid in locked and in-progress states and at large font scales; outdoor contrast of the dashed locked outline.
 
+**P5-08 — Check-in result and celebration** (needs the backend from P5-02 to P5-04)
+- [ ] The celebration overlay presents correctly above the native-stack modal route on iOS and Android.
+- [ ] Timing: the first celebration starting about 1.1 s after the result, the 0.9 s count-up and the total's pop; haptic timing, the confetti burst and the emblem spring; confetti smoothness on low-end Android; one success haptic per celebration in a sequence.
+- [ ] The scrim tap after the title step is easy but not accidental; "Skip all" is readable over the dark scrim at large font scales.
+- [ ] VoiceOver and TalkBack speak each celebration once, in order; focus moves to the first reward section after the sequence.
+- [ ] The largest badge art fits a small phone with title, description and reward at 200 % font scale.
+- [ ] System reduce motion: no confetti, no count-up, no pop, and the overlay appears quickly; on a replay (retry after a lost answer) the reward rows read clearly as new without the overlay.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

@@ -478,9 +478,9 @@
       "eligible": "Counts toward points and badges",
       "notEligible": "No points for this check-in",
       "reason": {
-        "SAME_PLACE_COOLDOWN": "You checked in here a short while ago. Your check-in is saved, and you can earn points here again later.",
-        "IMPLAUSIBLE_TRAVEL": "The distance from your previous check-in is too large for the time that passed. Your check-in is saved without points.",
-        "MOCKED_LOCATION": "Your phone reported a simulated location. Your check-in is saved without points.",
+        "SAME_PLACE_COOLDOWN": "You already checked in here a little while ago. This check-in is saved, but it earns no points. You can earn points here again later.",
+        "IMPLAUSIBLE_TRAVEL": "We could not match this check-in with the time and distance since your last one. It is saved, but it earns no points.",
+        "MOCKED_LOCATION": "Your phone reported a simulated location. This check-in is saved, but it earns no points.",
         "fallback": "Your check-in is saved, but it does not earn points."
       },
       "points": {
@@ -505,10 +505,12 @@
       },
       "badges": {
         "title": "New badges",
-        "reward": "+{{points}}"
+        "reward": "+{{points}}",
+        "openHint": "Opens the badge"
       },
       "completed": {
-        "title": "Challenges completed"
+        "title": "Challenges completed",
+        "openHint": "Opens your challenges"
       },
       "progress": {
         "title": "Challenge progress",
@@ -519,7 +521,15 @@
       "missing": {
         "title": "This result is no longer available",
         "body": "Your check-in was saved. Open it to see the details."
-      }
+      },
+      "celebration": {
+        "badge": "New badge",
+        "challenge": "Challenge completed",
+        "step": "{{current}} of {{total}}",
+        "skipAll": "Skip all",
+        "next": "Next"
+      },
+      "challenges": "Open challenges"
     },
     "card": {
       "headerLabel": "{{name}}, {{when}}",

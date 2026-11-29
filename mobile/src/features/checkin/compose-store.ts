@@ -37,6 +37,8 @@ type ComposeState = {
   session: ComposeSession | null;
   /** The server's answer for the last saved check-in; read by the result screen. */
   result: CheckInResultData | null;
+  /** Id of the check-in whose celebration already played, so a remounted screen never plays it twice. */
+  celebratedId: string | null;
   /** Starts a session for the place; a session already open for the same place is kept (the draft survives going back). */
   begin: (placeId: string) => void;
   setCaption: (clientRequestId: string, caption: string) => void;
@@ -45,6 +47,7 @@ type ComposeState = {
   updatePhoto: (clientRequestId: string, key: string, patch: Partial<ComposePhoto>) => void;
   removePhoto: (clientRequestId: string, key: string) => void;
   setResult: (result: CheckInResultData) => void;
+  markCelebrated: (checkInId: string) => void;
   /** Drops the session and the result: the flow was closed. */
   reset: () => void;
 };
@@ -73,6 +76,7 @@ function inSession(
 export const useComposeStore = create<ComposeState>()((set) => ({
   session: null,
   result: null,
+  celebratedId: null,
   begin: (placeId) =>
     set((state) =>
       state.session?.placeId === placeId
@@ -104,5 +108,6 @@ export const useComposeStore = create<ComposeState>()((set) => ({
       inSession(state, id, (s) => ({ ...s, photos: s.photos.filter((p) => p.key !== key) })),
     ),
   setResult: (result) => set({ result }),
-  reset: () => set({ session: null, result: null }),
+  markCelebrated: (checkInId) => set({ celebratedId: checkInId }),
+  reset: () => set({ session: null, result: null, celebratedId: null }),
 }));

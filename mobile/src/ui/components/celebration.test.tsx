@@ -192,6 +192,53 @@ describe('Celebration', () => {
     expect(successHaptic).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the step, the detail line and a skip-all control, and skip-all closes the whole queue', async () => {
+    mockReduceMotion(true);
+    const order: string[] = [];
+    function Sequence() {
+      const { show } = useCelebration();
+      return (
+        <NativeText
+          testID="seq"
+          onPress={() => {
+            show({
+              title: 'One',
+              detail: 'What it is',
+              step: '1 of 2',
+              skipAllLabel: 'Skip all',
+              onDismiss: () => order.push('one'),
+            });
+            show({ title: 'Two', onDismiss: () => order.push('two') });
+          }}
+        >
+          seq
+        </NativeText>
+      );
+    }
+    await renderCelebration(<Sequence />);
+    await fireEvent.press(screen.getByTestId('seq'));
+    await act(async () => undefined);
+    expect(screen.getByText('What it is')).toBeTruthy();
+    expect(screen.getByTestId('celebration-step')).toHaveTextContent('1 of 2');
+    await fireEvent.press(screen.getByRole('button', { name: 'Skip all' }));
+    expect(screen.queryByTestId('celebration')).toBeNull();
+    expect(order).toEqual(['one', 'two']);
+  });
+
+  it('dismisses with a tap on the scrim only after the title has appeared', async () => {
+    mockReduceMotion(false);
+    jest.useFakeTimers();
+    await renderCelebration(<Trigger options={{ title: 'Tap me away' }} />);
+    await fireEvent.press(screen.getByTestId('go'));
+    await fireEvent.press(screen.getByTestId('celebration-scrim'));
+    expect(screen.getByTestId('celebration')).toBeTruthy();
+    await act(async () => {
+      jest.advanceTimersByTime(celebration.steps[3].delay + 10);
+    });
+    await fireEvent.press(screen.getByTestId('celebration-scrim'));
+    expect(screen.queryByTestId('celebration')).toBeNull();
+  });
+
   it('keeps the toast visible above the celebration', async () => {
     mockReduceMotion(false);
     function Both() {

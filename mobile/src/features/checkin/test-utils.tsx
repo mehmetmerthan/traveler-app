@@ -9,6 +9,7 @@ import {
   type LocationService,
 } from '@/lib/location';
 import type { PermissionState } from '@/lib/permissions';
+import { CelebrationProvider } from '@/ui';
 import { renderWithApi, type RenderApiOptions } from '@/features/profile/test-utils';
 
 import { CheckInRulesDocument, CreateCheckInDocument } from './checkin-operations';
@@ -72,7 +73,9 @@ export async function renderCheckIn(
 ) {
   const location = options.location ?? createFakeLocation();
   const view = await renderWithApi(
-    <LocationServiceProvider service={location}>{ui}</LocationServiceProvider>,
+    <LocationServiceProvider service={location}>
+      <CelebrationProvider>{ui}</CelebrationProvider>
+    </LocationServiceProvider>,
     options,
   );
   return { ...view, location };

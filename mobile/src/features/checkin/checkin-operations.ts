@@ -20,6 +20,7 @@ export const BadgeSummaryFieldsFragment = graphql(`
     tier
     artworkKey
     rewardPoints
+    description
   }
 `);
 
@@ -32,6 +33,7 @@ export const ChallengeSummaryFieldsFragment = graphql(`
     status
     rewardPoints
     endsAt
+    description
     rewardBadge {
       ...BadgeSummaryFields
     }
