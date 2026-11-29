@@ -1,1 +1,1 @@
-export { ReportScreen as default } from '@/features/social/social-screens';
+export { ReportScreen as default } from '@/features/safety/report-screen';

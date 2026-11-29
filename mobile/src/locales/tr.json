@@ -240,12 +240,10 @@
       "title": "Hesabı sil"
     },
     "report": {
-      "title": "Bildir",
-      "body": "Bir neden seçip bildirim gönderme burada olacak."
+      "title": "Bildir"
     },
     "block": {
-      "title": "Kullanıcıyı engelle",
-      "body": "Bu kişiyi engellemeyi onaylama burada olacak."
+      "title": "Kullanıcıyı engelle"
     }
   },
   "map": {
@@ -612,7 +610,8 @@
       "unlike": "Beğenmekten vazgeç"
     },
     "user": {
-      "openLabel": "{{name}}, @{{username}}. Profili aç"
+      "openLabel": "{{name}}, @{{username}}. Profili aç",
+      "rowLabel": "{{name}}, @{{username}}"
     },
     "likers": {
       "title": "Beğenenler",
@@ -1030,7 +1029,8 @@
         "requests": "Seni takip etmek isteyenler istek gönderir, sen onaylarsın ya da reddedersin.",
         "content": "Check-in'lerini, fotoğraflarını, rozetlerini, ziyaret haritanı, istatistiklerini ve sosyal bağlantılarını yalnızca takipçilerin görebilir.",
         "basics": "Adın, kullanıcı adın, fotoğrafın, hakkında metnin, memleketin, sayaçların ve puanın herkese görünmeye devam eder.",
-        "followers": "Seni zaten takip edenler takibe devam eder."
+        "followers": "Seni zaten takip edenler takibe devam eder.",
+        "goingPublic": "Hesabını herkese açık yaparsan bekleyen takip istekleri otomatik olarak kabul edilir."
       },
       "public": {
         "follow": "Herkes izin istemeden seni takip edebilir.",
@@ -1240,6 +1240,77 @@
       "title": "Şehir bulunamadı",
       "body": "Bu şehir Gezgin'de yok. Aradığını bulmak için arama yap.",
       "action": "Ara"
+    }
+  },
+  "safety": {
+    "report": {
+      "intro": {
+        "USER": "Bu profille ilgili neyin yanlış olduğunu bize anlat. Ekibimiz her bildirimi inceler.",
+        "CHECKIN": "Bu check-in ile ilgili neyin yanlış olduğunu bize anlat. Ekibimiz her bildirimi inceler.",
+        "COMMENT": "Bu yorumla ilgili neyin yanlış olduğunu bize anlat. Ekibimiz her bildirimi inceler.",
+        "PHOTO": "Bu fotoğraf ile ilgili neyin yanlış olduğunu bize anlat. Ekibimiz her bildirimi inceler."
+      },
+      "reasonLabel": "Bunu neden bildiriyorsun?",
+      "reasons": {
+        "SPAM": "Spam veya reklam",
+        "INAPPROPRIATE": "Uygunsuz içerik",
+        "HARASSMENT": "Taciz veya zorbalık",
+        "FAKE": "Sahte veya yanıltıcı",
+        "OTHER": "Başka bir neden"
+      },
+      "noteLabel": "Ayrıntılar (isteğe bağlı)",
+      "notePlaceholder": "İncelememize yardımcı olacak bir şey ekleyebilirsin",
+      "submit": "Bildirimi gönder",
+      "successTitle": "Bize haber verdiğin için teşekkürler",
+      "successBody": "Ekibimiz bildirimini inceleyecek. Gezgin’i her zamanki gibi kullanmaya devam edebilirsin.",
+      "alreadyTitle": "Bunu zaten bildirdin",
+      "alreadyBody": "Önceki bildirimin hâlâ açık ve ekibimiz onu inceleyecek. Yeniden göndermene gerek yok.",
+      "done": "Tamam",
+      "invalidTitle": "Bildirilecek bir şey yok",
+      "invalidBody": "Bu bağlantı bildirilebilecek bir şeye çıkmıyor.",
+      "goneTitle": "Artık ulaşılamıyor",
+      "goneBody": "Bu içeriğe artık ulaşılamıyor, bu yüzden bildirilemiyor.",
+      "failedTitle": "Bildirim gönderilemedi",
+      "ownContent": "Kendi profilini veya içeriğini bildiremezsin.",
+      "entryComment": "{{name}} tarafından yazılan yorumu bildir",
+      "entryPhoto": "Bu fotoğrafı bildir"
+    },
+    "block": {
+      "title": "{{name}} engellensin mi?",
+      "titleGeneric": "Bu kişi engellensin mi?",
+      "intro": "Birini engellediğinde şunlar değişir.",
+      "effects": {
+        "hidden": "Profilini, check-in’lerini ve yorumlarını bulamaz ve göremez.",
+        "follows": "Aranızdaki takipler ve takip istekleri kaldırılır.",
+        "content": "Birbirinizin check-in’lerini, beğenilerini ve yorumlarını görmezsiniz.",
+        "unblock": "Engeli istediğin zaman Ayarlar’dan kaldırabilirsin. Takipler geri gelmez."
+      },
+      "reportTitle": "Bildirmek de mi istiyorsun?",
+      "reportBody": "Önce bildir. Biri engellendikten sonra onu göremediğin için bildiremezsin.",
+      "reportAction": "Önce bildir",
+      "confirm": "Engelle",
+      "cancel": "Vazgeç",
+      "done": "{{name}} engellendi",
+      "doneGeneric": "Kişi engellendi",
+      "goneTitle": "Bu kişiye artık ulaşılamıyor",
+      "goneBody": "Engellenecek bir şey yok.",
+      "failedTitle": "Engellenemedi",
+      "close": "Kapat"
+    },
+    "blocked": {
+      "intro": "Engellediğin kişiler profilini göremez, sen de onların profilini göremezsin.",
+      "loading": "Engellenen kişiler yükleniyor",
+      "more": "Daha fazla göster",
+      "moreErrorTitle": "Daha fazla engellenen kişi yüklenemedi",
+      "unblock": "Engeli kaldır",
+      "unblockLabel": "{{name}} kişisinin engelini kaldır",
+      "dialogTitle": "{{name}} kişisinin engeli kaldırılsın mı?",
+      "dialogBody": "Profilini yeniden görebilir ve seni takip edebilir. Kaldırılan takipler geri gelmez.",
+      "dialogConfirm": "Engeli kaldır",
+      "dialogCancel": "Engelli kalsın",
+      "unblocked": "{{name}} kişisinin engeli kaldırıldı",
+      "gone": "Bu kişiye artık ulaşılamıyor",
+      "failedTitle": "Engel kaldırılamadı"
     }
   }
 }

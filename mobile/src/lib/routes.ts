@@ -1,5 +1,7 @@
 import type { Href } from 'expo-router';
 
+import type { ReportTargetType } from '@/graphql/graphql';
+
 const href = (path: string) => path as Href;
 const enc = encodeURIComponent;
 
@@ -72,7 +74,7 @@ export const routes = {
   settingsTerms: href('/settings/terms'),
   settingsDeleteAccount: href('/settings/delete-account'),
   // Safety (modal routes)
-  report: (targetType: string, targetId: string) =>
+  report: (targetType: ReportTargetType, targetId: string) =>
     href(`/report?targetType=${enc(targetType)}&targetId=${enc(targetId)}`),
   block: (userId: string) => href(`/block/${enc(userId)}`),
   // Development only

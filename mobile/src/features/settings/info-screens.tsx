@@ -28,24 +28,6 @@ import { SendFeedbackDocument, StaticPageDocument } from './settings-operations'
 import { feedbackMaxLength } from './settings-schemas';
 import { parseStaticPage } from './static-page';
 
-/**
- * Blocked users (BR-12.9). The list and unblocking arrive with the safety task (P4-10); until
- * then the screen says truthfully that nobody is blocked.
- */
-export function BlockedUsersScreen() {
-  const { t } = useTranslation();
-  return (
-    <SettingsScreenFrame id="settingsBlocked">
-      <EmptyState
-        testID="blocked-empty"
-        icon="account-cancel-outline"
-        title={t('settings.blocked.title')}
-        body={t('settings.blocked.body')}
-      />
-    </SettingsScreenFrame>
-  );
-}
-
 function PageSkeleton() {
   const { t } = useTranslation();
   const { spacing } = useTheme();

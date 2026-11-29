@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -5,6 +6,7 @@ import { View } from 'react-native';
 import { ApiErrorState } from '@/features/system/api-error-state';
 import { normalizeError, useErrorMessage } from '@/lib/api';
 import { useFormat } from '@/lib/format/use-format';
+import { routes } from '@/lib/routes';
 import { Card, Dialog, Notice, Text, useTheme, useToast } from '@/ui';
 
 import { CommentComposer } from './comment-composer';
@@ -84,6 +86,7 @@ export function CommentsSection({ checkInId, commentCount, onCheckInGone }: Comm
             key={comment.id}
             comment={comment}
             onOpenAuthor={() => openProfile(comment.author.id)}
+            onReport={() => router.push(routes.report('COMMENT', comment.id))}
             onDelete={() => {
               remover.clearError();
               setToDelete(comment);

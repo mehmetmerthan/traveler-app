@@ -29,6 +29,8 @@ export type PhotoViewerProps = {
   initialIndex?: number;
   /** Close button, swipe down and the system back gesture all end here. */
   onClose: () => void;
+  /** Report the photo on screen (by `Photo.id`). Without it the viewer has no report control. */
+  onReport?: (photoId: string) => void;
   testID?: string;
 };
 
@@ -42,7 +44,13 @@ const dismissVelocity = 900;
  * photo is zoomed, paging and the dismiss swipe are off so dragging moves the photo instead.
  * Photos are shown with `contain`, never cropped (DESIGN_SYSTEM 8.4).
  */
-export function PhotoViewer({ photos, initialIndex = 0, onClose, testID }: PhotoViewerProps) {
+export function PhotoViewer({
+  photos,
+  initialIndex = 0,
+  onClose,
+  onReport,
+  testID,
+}: PhotoViewerProps) {
   const { t } = useTranslation();
   const { colors, spacing, sizes } = useTheme();
   const insets = useInsets();
@@ -134,7 +142,20 @@ export function PhotoViewer({ photos, initialIndex = 0, onClose, testID }: Photo
             {`${index + 1} / ${total}`}
           </Text>
         ) : null}
-        <View style={{ width: sizes.touchTarget }} />
+        {onReport ? (
+          <IconButton
+            testID={testID ? `${testID}-report` : undefined}
+            icon="flag-outline"
+            label={t('safety.report.entryPhoto')}
+            onPress={() => {
+              const photo = photos[index];
+              if (photo) onReport(photo.id);
+            }}
+            variant="tonal"
+          />
+        ) : (
+          <View style={{ width: sizes.touchTarget }} />
+        )}
       </View>
 
       <GestureDetector gesture={dismiss}>

@@ -13,6 +13,7 @@ import {
   Dialog,
   Divider,
   Icon,
+  IconList,
   ListItem,
   Skeleton,
   SkeletonGroup,
@@ -21,7 +22,6 @@ import {
   ThemedRefreshControl,
   useTheme,
   useToast,
-  type IconName,
 } from '@/ui';
 
 import { SettingsScreenFrame } from './settings-frame';
@@ -40,31 +40,6 @@ function RowsSkeleton({ testID, rows }: { testID: string; rows: number }) {
         <Skeleton key={index} shape="block" height={sizes.buttonHeightLg} />
       ))}
     </SkeletonGroup>
-  );
-}
-
-/** Bullet list of plain-words consequences, each with its own icon. */
-function Consequences({
-  testID,
-  items,
-  icon,
-}: {
-  testID: string;
-  items: string[];
-  icon: IconName;
-}) {
-  const { spacing } = useTheme();
-  return (
-    <View testID={testID} style={{ gap: spacing.sm }}>
-      {items.map((item) => (
-        <View key={item} style={{ flexDirection: 'row', gap: spacing.md }}>
-          <Icon name={icon} size="md" color="primary" />
-          <Text variant="body" style={{ flex: 1 }}>
-            {item}
-          </Text>
-        </View>
-      ))}
-    </View>
   );
 }
 
@@ -150,7 +125,7 @@ export function PrivacySettingsScreen() {
                       ? t('settings.privacy.privateTitle')
                       : t('settings.privacy.publicTitle')}
                   </Text>
-                  <Consequences
+                  <IconList
                     testID="privacy-consequences"
                     icon={isPrivate ? 'lock-outline' : 'earth'}
                     items={
@@ -160,6 +135,7 @@ export function PrivacySettingsScreen() {
                             t('settings.privacy.private.content'),
                             t('settings.privacy.private.basics'),
                             t('settings.privacy.private.followers'),
+                            t('settings.privacy.private.goingPublic'),
                           ]
                         : [
                             t('settings.privacy.public.follow'),

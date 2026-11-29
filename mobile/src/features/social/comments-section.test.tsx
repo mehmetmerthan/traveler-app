@@ -431,3 +431,26 @@ describe('comments: deleting (CMT-5)', () => {
     await waitFor(() => expect(bodies()).toEqual(['Comment m2']));
   });
 });
+
+describe('comments: report entry', () => {
+  it('offers Report on comments by other people only and opens the report for that comment', async () => {
+    const view = await open(
+      [
+        commentsMock([
+          commentFixture('m1'),
+          commentFixture('m2', { author: personFixture('user-1', { viewerRelationship: 'SELF' }) }),
+        ]),
+        commentRulesMock(),
+      ],
+      2,
+    );
+    await view.release();
+    await screen.findByTestId('comments-list');
+    expect(screen.queryByTestId('comment-m2-report')).toBeNull();
+    await fireEvent.press(screen.getByTestId('comment-m1-report'));
+    expect(router.push).toHaveBeenLastCalledWith(routes.report('COMMENT', 'm1'));
+    expect(screen.getByTestId('comment-m1-report').props.accessibilityLabel).toMatch(
+      /^Report the comment by Grace/,
+    );
+  });
+});

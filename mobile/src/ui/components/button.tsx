@@ -22,6 +22,8 @@ export type ButtonProps = {
   icon?: IconName;
   /** Stretch to the full width of the parent. */
   fullWidth?: boolean;
+  /** Spoken name when the visible label is not enough on its own ("Unblock" in a list of people). It starts with the label. */
+  accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
@@ -52,6 +54,7 @@ export function Button({
   disabled = false,
   icon,
   fullWidth = false,
+  accessibilityLabel,
   accessibilityHint,
   testID,
   style,
@@ -69,7 +72,7 @@ export function Button({
     <Touchable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}

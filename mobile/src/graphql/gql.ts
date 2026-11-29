@@ -64,6 +64,12 @@ type Documents = {
     "\n  mutation SetHometown($input: SetHometownInput!) {\n    setHometown(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": typeof types.SetHometownDocument,
     "\n  mutation SetSocialLinks($input: SetSocialLinksInput!) {\n    setSocialLinks(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": typeof types.SetSocialLinksDocument,
     "\n  mutation SetLanguage($input: SetLanguageInput!) {\n    setLanguage(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": typeof types.SetLanguageDocument,
+    "\n  fragment BlockTestCounts on User {\n    id\n    followersCount\n    followingCount\n  }\n": typeof types.BlockTestCountsFragmentDoc,
+    "\n  fragment BlockPayloadFields on BlockPayload {\n    userId\n    isBlocked\n    viewer {\n      id\n      followersCount\n      followingCount\n    }\n  }\n": typeof types.BlockPayloadFieldsFragmentDoc,
+    "\n  mutation BlockUser($input: BlockUserInput!) {\n    blockUser(input: $input) {\n      ...BlockPayloadFields\n    }\n  }\n": typeof types.BlockUserDocument,
+    "\n  mutation UnblockUser($input: UnblockUserInput!) {\n    unblockUser(input: $input) {\n      ...BlockPayloadFields\n    }\n  }\n": typeof types.UnblockUserDocument,
+    "\n  query BlockedUsers($after: String) {\n    blockedUsers(after: $after) {\n      edges {\n        cursor\n        node {\n          id\n          username\n          firstName\n          lastName\n          avatar {\n            id\n            url\n            thumbnailUrl\n            width\n            height\n          }\n          blockedAt\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.BlockedUsersDocument,
+    "\n  mutation ReportContent($input: ReportContentInput!) {\n    reportContent(input: $input) {\n      reportId\n      status\n      alreadyReported\n    }\n  }\n": typeof types.ReportContentDocument,
     "\n  query SearchUsers($text: String!, $after: String) {\n    searchUsers(text: $text, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.SearchUsersDocument,
     "\n  fragment CityRowFields on City {\n    code\n    name\n    countryCode\n    placesCount\n  }\n": typeof types.CityRowFieldsFragmentDoc,
     "\n  query SearchCities($text: String!, $after: String) {\n    searchCities(text: $text, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CityRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.SearchCitiesDocument,
@@ -149,6 +155,12 @@ const documents: Documents = {
     "\n  mutation SetHometown($input: SetHometownInput!) {\n    setHometown(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": types.SetHometownDocument,
     "\n  mutation SetSocialLinks($input: SetSocialLinksInput!) {\n    setSocialLinks(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": types.SetSocialLinksDocument,
     "\n  mutation SetLanguage($input: SetLanguageInput!) {\n    setLanguage(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n": types.SetLanguageDocument,
+    "\n  fragment BlockTestCounts on User {\n    id\n    followersCount\n    followingCount\n  }\n": types.BlockTestCountsFragmentDoc,
+    "\n  fragment BlockPayloadFields on BlockPayload {\n    userId\n    isBlocked\n    viewer {\n      id\n      followersCount\n      followingCount\n    }\n  }\n": types.BlockPayloadFieldsFragmentDoc,
+    "\n  mutation BlockUser($input: BlockUserInput!) {\n    blockUser(input: $input) {\n      ...BlockPayloadFields\n    }\n  }\n": types.BlockUserDocument,
+    "\n  mutation UnblockUser($input: UnblockUserInput!) {\n    unblockUser(input: $input) {\n      ...BlockPayloadFields\n    }\n  }\n": types.UnblockUserDocument,
+    "\n  query BlockedUsers($after: String) {\n    blockedUsers(after: $after) {\n      edges {\n        cursor\n        node {\n          id\n          username\n          firstName\n          lastName\n          avatar {\n            id\n            url\n            thumbnailUrl\n            width\n            height\n          }\n          blockedAt\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.BlockedUsersDocument,
+    "\n  mutation ReportContent($input: ReportContentInput!) {\n    reportContent(input: $input) {\n      reportId\n      status\n      alreadyReported\n    }\n  }\n": types.ReportContentDocument,
     "\n  query SearchUsers($text: String!, $after: String) {\n    searchUsers(text: $text, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.SearchUsersDocument,
     "\n  fragment CityRowFields on City {\n    code\n    name\n    countryCode\n    placesCount\n  }\n": types.CityRowFieldsFragmentDoc,
     "\n  query SearchCities($text: String!, $after: String) {\n    searchCities(text: $text, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CityRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.SearchCitiesDocument,
@@ -398,6 +410,30 @@ export function graphql(source: "\n  mutation SetSocialLinks($input: SetSocialLi
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SetLanguage($input: SetLanguageInput!) {\n    setLanguage(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation SetLanguage($input: SetLanguageInput!) {\n    setLanguage(input: $input) {\n      user {\n        ...ProfileFields\n      }\n      account {\n        ...AccountFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment BlockTestCounts on User {\n    id\n    followersCount\n    followingCount\n  }\n"): (typeof documents)["\n  fragment BlockTestCounts on User {\n    id\n    followersCount\n    followingCount\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment BlockPayloadFields on BlockPayload {\n    userId\n    isBlocked\n    viewer {\n      id\n      followersCount\n      followingCount\n    }\n  }\n"): (typeof documents)["\n  fragment BlockPayloadFields on BlockPayload {\n    userId\n    isBlocked\n    viewer {\n      id\n      followersCount\n      followingCount\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation BlockUser($input: BlockUserInput!) {\n    blockUser(input: $input) {\n      ...BlockPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation BlockUser($input: BlockUserInput!) {\n    blockUser(input: $input) {\n      ...BlockPayloadFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UnblockUser($input: UnblockUserInput!) {\n    unblockUser(input: $input) {\n      ...BlockPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation UnblockUser($input: UnblockUserInput!) {\n    unblockUser(input: $input) {\n      ...BlockPayloadFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query BlockedUsers($after: String) {\n    blockedUsers(after: $after) {\n      edges {\n        cursor\n        node {\n          id\n          username\n          firstName\n          lastName\n          avatar {\n            id\n            url\n            thumbnailUrl\n            width\n            height\n          }\n          blockedAt\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"): (typeof documents)["\n  query BlockedUsers($after: String) {\n    blockedUsers(after: $after) {\n      edges {\n        cursor\n        node {\n          id\n          username\n          firstName\n          lastName\n          avatar {\n            id\n            url\n            thumbnailUrl\n            width\n            height\n          }\n          blockedAt\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ReportContent($input: ReportContentInput!) {\n    reportContent(input: $input) {\n      reportId\n      status\n      alreadyReported\n    }\n  }\n"): (typeof documents)["\n  mutation ReportContent($input: ReportContentInput!) {\n    reportContent(input: $input) {\n      reportId\n      status\n      alreadyReported\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

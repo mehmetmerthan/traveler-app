@@ -235,7 +235,7 @@ export function CheckInDetailScreen({ checkInId }: { checkInId: string }) {
             key: 'report',
             label: t('shell.report'),
             icon: 'flag-outline',
-            onPress: () => router.push(routes.report('CHECK_IN', checkInId)),
+            onPress: () => router.push(routes.report('CHECKIN', checkInId)),
           },
         ]}
       />

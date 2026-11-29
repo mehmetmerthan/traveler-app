@@ -211,6 +211,11 @@ describe('privacy', () => {
 
     await fireEvent(screen.getByTestId('privacy-switch'), 'valueChange', false);
     expect(await screen.findByText('Make your account public?')).toBeTruthy();
+    // The confirmation says what happens to waiting requests (BR-12.6), and so does the screen.
+    expect(screen.getByText(/Follow requests that are waiting will be accepted/)).toBeTruthy();
+    expect(screen.getByTestId('privacy-consequences')).toHaveTextContent(
+      /follow requests that are waiting are accepted automatically/,
+    );
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByTestId('privacy-switch').props.value).toBe(true);
 

@@ -135,7 +135,7 @@ describe('check-in detail: controls follow the server', () => {
 
     await fireEvent.press(screen.getByTestId('check-in-more'));
     await fireEvent.press(await screen.findByRole('button', { name: 'Report' }));
-    expect(router.push).toHaveBeenLastCalledWith(routes.report('CHECK_IN', 'c1'));
+    expect(router.push).toHaveBeenLastCalledWith(routes.report('CHECKIN', 'c1'));
   });
 
   it('follows each flag on its own, never inferring one from the other', async () => {

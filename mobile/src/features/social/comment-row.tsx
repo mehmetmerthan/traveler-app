@@ -13,6 +13,8 @@ export type CommentRowProps = {
   onOpenAuthor: () => void;
   /** Asks to delete. Only drawn when the server says the viewer may (`viewerCanDelete`). */
   onDelete: () => void;
+  /** Opens the report dialog. Drawn for comments by other people only (`author.viewerRelationship`). */
+  onReport?: () => void;
   testID?: string;
 };
 
@@ -20,7 +22,7 @@ export type CommentRowProps = {
  * One comment (CMT-2): avatar, author (opens the profile), relative time, the text, and a delete
  * control that exists only when the server granted it. The row never works out ownership itself.
  */
-export function CommentRow({ comment, onOpenAuthor, onDelete, testID }: CommentRowProps) {
+export function CommentRow({ comment, onOpenAuthor, onDelete, onReport, testID }: CommentRowProps) {
   const { t } = useTranslation();
   const format = useFormat();
   const { spacing } = useTheme();
@@ -56,6 +58,14 @@ export function CommentRow({ comment, onOpenAuthor, onDelete, testID }: CommentR
           {comment.body}
         </Text>
       </View>
+      {onReport && comment.author.viewerRelationship !== 'SELF' ? (
+        <IconButton
+          testID={`${id}-report`}
+          icon="flag-outline"
+          label={t('safety.report.entryComment', { name })}
+          onPress={onReport}
+        />
+      ) : null}
       {comment.viewerCanDelete ? (
         <IconButton
           testID={`${id}-delete`}

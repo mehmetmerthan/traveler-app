@@ -1,7 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { PlaceholderScreen } from '@/features/shell/placeholder-screen';
-
 import { PeopleListScreen } from './people-list-screen';
 
 export { FollowRequestsScreen } from './follow-requests-screen';
@@ -16,14 +14,4 @@ export function FollowersScreen() {
 export function FollowingScreen() {
   const { userId } = useLocalSearchParams<{ userId: string }>();
   return <PeopleListScreen kind="following" userId={userId} />;
-}
-
-/** Report dialog, presented as a modal route (reachable from profiles and check-ins). */
-export function ReportScreen() {
-  return <PlaceholderScreen id="report" icon="flag-outline" closable />;
-}
-
-/** Block confirmation, presented as a modal route. */
-export function BlockScreen() {
-  return <PlaceholderScreen id="block" icon="cancel" closable />;
 }

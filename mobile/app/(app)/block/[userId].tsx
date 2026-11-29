@@ -1,1 +1,1 @@
-export { BlockScreen as default } from '@/features/social/social-screens';
+export { BlockScreen as default } from '@/features/safety/block-screen';

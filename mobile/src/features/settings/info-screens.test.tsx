@@ -7,7 +7,6 @@ import { routes } from '@/lib/routes';
 
 import {
   appVersion,
-  BlockedUsersScreen,
   FeedbackScreen,
   HelpScreen,
   PrivacyPolicyScreen,
@@ -42,14 +41,6 @@ const page = (slug: 'HELP' | 'PRIVACY_POLICY' | 'TERMS_OF_USE', title: string, b
       },
     },
   },
-});
-
-describe('blocked users', () => {
-  it('says truthfully that nobody is blocked yet', async () => {
-    await renderWithApi(<BlockedUsersScreen />, { mocks: [] });
-    expect(screen.getByTestId('screen-settingsBlocked')).toBeTruthy();
-    expect(screen.getByText('No blocked users')).toBeTruthy();
-  });
 });
 
 describe('static pages', () => {

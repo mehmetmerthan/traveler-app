@@ -1,10 +1,11 @@
 import { useQuery } from '@apollo/client/react';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { DataState } from '@/features/system/data-state';
 import { normalizeError } from '@/lib/api';
+import { routes } from '@/lib/routes';
 import { IconButton, Screen, Skeleton, useTheme } from '@/ui';
 
 import { CheckInGone, leaveScreen } from './check-in-detail-screen';
@@ -40,6 +41,12 @@ export function PhotoViewerScreen() {
         photos={checkIn.photos}
         initialIndex={startIndex(index)}
         onClose={leaveScreen}
+        // Reporting is for photos of other people's check-ins; the server says whose (`viewerCanEdit`).
+        onReport={
+          checkIn.viewerCanEdit
+            ? undefined
+            : (photoId) => router.push(routes.report('PHOTO', photoId))
+        }
       />
     );
   }

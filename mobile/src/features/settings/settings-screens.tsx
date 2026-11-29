@@ -5,10 +5,4 @@ export {
   NotificationPreferencesScreen,
   PrivacySettingsScreen,
 } from './preference-screens';
-export {
-  BlockedUsersScreen,
-  FeedbackScreen,
-  HelpScreen,
-  PrivacyPolicyScreen,
-  TermsScreen,
-} from './info-screens';
+export { FeedbackScreen, HelpScreen, PrivacyPolicyScreen, TermsScreen } from './info-screens';

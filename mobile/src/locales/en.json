@@ -240,12 +240,10 @@
       "title": "Delete account"
     },
     "report": {
-      "title": "Report",
-      "body": "Choosing a reason and sending a report will be here."
+      "title": "Report"
     },
     "block": {
-      "title": "Block user",
-      "body": "Confirming that you want to block this person will be here."
+      "title": "Block user"
     }
   },
   "map": {
@@ -612,7 +610,8 @@
       "unlike": "Unlike"
     },
     "user": {
-      "openLabel": "{{name}}, @{{username}}. Open profile"
+      "openLabel": "{{name}}, @{{username}}. Open profile",
+      "rowLabel": "{{name}}, @{{username}}"
     },
     "likers": {
       "title": "Likes",
@@ -1030,7 +1029,8 @@
         "requests": "People who want to follow you send a request, and you approve or reject it.",
         "content": "Only your followers can see your check-ins, photos, badges, visit map, statistics and social links.",
         "basics": "Everyone can still see your name, username, photo, bio, hometown, counts and points.",
-        "followers": "People who already follow you keep following you."
+        "followers": "People who already follow you keep following you.",
+        "goingPublic": "If you make your account public, follow requests that are waiting are accepted automatically."
       },
       "public": {
         "follow": "Anyone can follow you without asking.",
@@ -1240,6 +1240,77 @@
       "title": "City not found",
       "body": "This city is not on Gezgin. Search to find the one you are looking for.",
       "action": "Search"
+    }
+  },
+  "safety": {
+    "report": {
+      "intro": {
+        "USER": "Tell us what is wrong with this profile. Our team reviews every report.",
+        "CHECKIN": "Tell us what is wrong with this check-in. Our team reviews every report.",
+        "COMMENT": "Tell us what is wrong with this comment. Our team reviews every report.",
+        "PHOTO": "Tell us what is wrong with this photo. Our team reviews every report."
+      },
+      "reasonLabel": "Why are you reporting this?",
+      "reasons": {
+        "SPAM": "Spam or advertising",
+        "INAPPROPRIATE": "Inappropriate content",
+        "HARASSMENT": "Harassment or bullying",
+        "FAKE": "Fake or misleading",
+        "OTHER": "Something else"
+      },
+      "noteLabel": "Details (optional)",
+      "notePlaceholder": "Add anything that helps us review this",
+      "submit": "Send report",
+      "successTitle": "Thanks for letting us know",
+      "successBody": "Our team will review your report. You can keep using Gezgin as usual.",
+      "alreadyTitle": "You already reported this",
+      "alreadyBody": "Your earlier report is still open and our team will review it. You do not need to send it again.",
+      "done": "Done",
+      "invalidTitle": "Nothing to report",
+      "invalidBody": "This link does not point to anything that can be reported.",
+      "goneTitle": "No longer available",
+      "goneBody": "This is not available any more, so it cannot be reported.",
+      "failedTitle": "The report was not sent",
+      "ownContent": "You cannot report your own profile or content.",
+      "entryComment": "Report the comment by {{name}}",
+      "entryPhoto": "Report this photo"
+    },
+    "block": {
+      "title": "Block {{name}}?",
+      "titleGeneric": "Block this person?",
+      "intro": "Here is what changes when you block someone.",
+      "effects": {
+        "hidden": "They cannot find or see your profile, check-ins or comments.",
+        "follows": "Follows and follow requests between you are removed.",
+        "content": "You will not see each other’s check-ins, likes or comments.",
+        "unblock": "You can unblock them any time in Settings. Follows are not brought back."
+      },
+      "reportTitle": "Want to report them too?",
+      "reportBody": "Report first. Once someone is blocked, you can no longer see them to report them.",
+      "reportAction": "Report instead",
+      "confirm": "Block",
+      "cancel": "Cancel",
+      "done": "{{name}} is blocked",
+      "doneGeneric": "Person blocked",
+      "goneTitle": "This person is no longer available",
+      "goneBody": "There is nothing to block.",
+      "failedTitle": "Could not block",
+      "close": "Close"
+    },
+    "blocked": {
+      "intro": "People you block cannot see your profile and you cannot see theirs.",
+      "loading": "Loading blocked people",
+      "more": "Show more",
+      "moreErrorTitle": "More blocked people could not be loaded",
+      "unblock": "Unblock",
+      "unblockLabel": "Unblock {{name}}",
+      "dialogTitle": "Unblock {{name}}?",
+      "dialogBody": "They will be able to see your profile again and follow you. Follows that were removed are not brought back.",
+      "dialogConfirm": "Unblock",
+      "dialogCancel": "Keep blocked",
+      "unblocked": "{{name}} is unblocked",
+      "gone": "This person is no longer available",
+      "failedTitle": "Could not unblock"
     }
   }
 }

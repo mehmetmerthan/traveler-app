@@ -21,8 +21,6 @@ export const placeholderIds = [
   'challengesPast',
   'leaderboardFilters',
   'notifications',
-  'report',
-  'block',
 ] as const;
 
 export type PlaceholderId = (typeof placeholderIds)[number];

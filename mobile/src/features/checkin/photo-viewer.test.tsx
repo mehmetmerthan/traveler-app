@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Dimensions } from 'react-native';
 
+import { routes } from '@/lib/routes';
 import { photo, renderWithApi } from '@/features/profile/test-utils';
 import { CheckInDocument } from './checkin-operations';
 
@@ -72,6 +73,31 @@ describe('PhotoViewer (FEED-6)', () => {
   });
 });
 
+describe('PhotoViewer: report entry', () => {
+  it('reports the photo on screen by its id, following the page the user swiped to', async () => {
+    const onReport = jest.fn();
+    await renderWithApi(
+      <PhotoViewer photos={photos} onClose={jest.fn()} onReport={onReport} testID="v" />,
+      { mocks: [] },
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Report this photo' }));
+    expect(onReport).toHaveBeenLastCalledWith('p1');
+    const { width } = Dimensions.get('window');
+    await fireEvent(screen.getByTestId('v-pager'), 'momentumScrollEnd', {
+      nativeEvent: { contentOffset: { x: width, y: 0 } },
+    });
+    await fireEvent.press(screen.getByTestId('v-report'));
+    expect(onReport).toHaveBeenLastCalledWith('p2');
+  });
+
+  it('has no report control without a handler', async () => {
+    await renderWithApi(<PhotoViewer photos={photos} onClose={jest.fn()} testID="v" />, {
+      mocks: [],
+    });
+    expect(screen.queryByTestId('v-report')).toBeNull();
+  });
+});
+
 describe('PhotoViewerScreen', () => {
   const mock = (photosOf: object[]) => ({
     request: { query: CheckInDocument, variables: { id: 'c1' } },
@@ -90,6 +116,25 @@ describe('PhotoViewerScreen', () => {
     expect(screen.getByTestId('screen-photoViewer-pager').props.initialScrollIndex).toBe(2);
     await fireEvent.press(screen.getByTestId('screen-photoViewer-close'));
     expect(router.back).toHaveBeenCalled();
+  });
+
+  it("offers Report for photos of other people's check-ins", async () => {
+    mockParams = { checkInId: 'c1', index: '1' };
+    const others = {
+      request: { query: CheckInDocument, variables: { id: 'c1' } },
+      result: { data: { checkIn: checkInFixture('c1', { photos, viewerCanEdit: false }) } },
+    };
+    const view = await renderWithApi(<PhotoViewerScreen />, { mocks: [others] as never });
+    await view.release();
+    await fireEvent.press(await screen.findByTestId('screen-photoViewer-report'));
+    expect(router.push).toHaveBeenLastCalledWith(routes.report('PHOTO', 'p2'));
+  });
+
+  it("has no Report control on the viewer's own check-in", async () => {
+    const view = await renderWithApi(<PhotoViewerScreen />, { mocks: [mock(photos)] as never });
+    await view.release();
+    await screen.findByTestId('screen-photoViewer-pager');
+    expect(screen.queryByTestId('screen-photoViewer-report')).toBeNull();
   });
 
   it('falls back to the first photo for a bad index', async () => {

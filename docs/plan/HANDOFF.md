@@ -200,6 +200,13 @@ the list above.)*
 - [ ] Visuals: unread rows against read rows, the actor avatar with its corner glyph, rows without an actor, the bell badge; Turkish wrapping at large font scales; 44 pt targets; the screen-reader label ("sentence. time. Unread"); reduce motion.
 - [ ] Pull to refresh, "Show more" and the offline state in airplane mode.
 
+**P4-10 — Blocking, reporting and privacy controls** (needs the backend from P4-02 and P4-05)
+- [ ] The report modal from the profile menu, the check-in menu, a comment flag and the photo viewer flag: radio rows, the keyboard never hiding the note, the 500-character counter; the "Thanks" state and the "already reported" state (send the same report twice); Done closes the modal.
+- [ ] Block from a profile reached from search, the feed and a notification: the modal and the profile close, the person disappears from the feed, comments, likers, followers, requests, search and notifications, and the bell badge and follower and following counts update; from a deep-linked profile with nothing behind it, the app lands on Home.
+- [ ] "Report instead" on the block screen; the blocked list shows the new person at the top; unblock from Settings with its confirmation, large font scales, the screen reader reading "Unblock {name}", 44 pt buttons.
+- [ ] The photo viewer flag is visible on the dark background, not under the status bar, and absent on the own check-in.
+- [ ] The privacy screen and the going-public dialog in Turkish and English; reduce motion and the Android back button on the modals.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

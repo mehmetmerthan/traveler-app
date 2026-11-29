@@ -48,6 +48,8 @@ export { ListItem } from './list-item';
 export type { ListItemProps } from './list-item';
 export { StatTile } from './stat-tile';
 export type { StatTileProps } from './stat-tile';
+export { IconList } from './icon-list';
+export type { IconListProps } from './icon-list';
 export { Tag } from './tag';
 export type { TagProps, TagTone } from './tag';
 export { ProgressBar } from './progress-bar';

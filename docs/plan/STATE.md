@@ -11,9 +11,9 @@
 
 - **Current phase:** P4 — Social
 - **Next task:** P4-05 (backend) while P4-10 runs
-- **In flight:** P4-10 (mobile-dev)
+- **In flight:** P4-05 (backend-dev)
 - **Notes:** P4-01 to P4-03 and P4-06 to P4-08 committed. Next: P4-04 (notifications and push) with P4-09 (mobile notification center); then P4-05 with P4-10.
-- **Last updated:** 2026-11-29 16:36 by the Coordinator
+- **Last updated:** 2026-11-29 16:53 by the Coordinator
 
 ## Tasks
 
@@ -73,12 +73,12 @@
 | P4-02 | Backend: follow, privacy and blocking | backend-dev | DONE | 2026-11-29 15:31 | Social graph, privacy switch, blocking, the policy in Java and SQL used by every read; BR-12.7 matrix and schema enumeration suites; 1020 backend tests; review CHANGES_REQUIRED (unblock oracle MAJOR) → 2 fix rounds → APPROVE; D-066 |
 | P4-03 | Backend: feed, likes and comments | backend-dev | DONE | 2026-11-29 16:07 | Home feed, likes, likers, comments gated by the policy, events for P4-04, control-character check for all text; 1098 backend tests; review APPROVE (3 MINOR fixed in 1 round); D-069 |
 | P4-04 | Backend: notifications and push | backend-dev | DONE | 2026-11-29 16:36 | Social notifications from events (savepoints), BR-14.2 memory, consistent hiding, unread and read, tokens per device, push after commit via port with logging and Expo adapters; 1158 backend tests; D-071 |
-| P4-05 | Backend: search, explore, reports and feedback | backend-dev | TODO | — | From P3-02: `place.checkin_count_30d` exists but nothing maintains it; popular places (BR-19.4) need it maintained or computed from `checkin`. From P3-03: popular places can compute from `checkin` (`ix_checkin_place_created`, `scoring_eligible`); flagged check-ins for moderation are `checkin.moderation_flag` (`ix_checkin_flagged`). From P4-01 (D-064): add runtime settings for the explore preview size (at most 10) and a report rate limit (BR-2 has neither, record them); replace this task's cases in `SocialContractIT`. From P4-02 (D-066): `searchUsers` is still a stub; exclude blocked and suspended users with the policy SQL predicates |
+| P4-05 | Backend: search, explore, reports and feedback | backend-dev | IN_PROGRESS | 2026-11-29 16:36 | From P3-02: `place.checkin_count_30d` exists but nothing maintains it; popular places (BR-19.4) need it maintained or computed from `checkin`. From P3-03: popular places can compute from `checkin` (`ix_checkin_place_created`, `scoring_eligible`); flagged check-ins for moderation are `checkin.moderation_flag` (`ix_checkin_flagged`). From P4-01 (D-064): add runtime settings for the explore preview size (at most 10) and a report rate limit (BR-2 has neither, record them); replace this task's cases in `SocialContractIT`. From P4-02 (D-066): `searchUsers` is still a stub; exclude blocked and suspended users with the policy SQL predicates |
 | P4-06 | Mobile: home feed, likes and comments | mobile-dev | DONE | 2026-11-29 15:03 | Home feed with merge refresh, race-safe optimistic likes, likers list, comments with pending rows; 1082 mobile tests; D-065 |
 | P4-07 | Mobile: user profiles and follow flows | mobile-dev | DONE | 2026-11-29 15:27 | Other user's profile with server-driven follow states and private notice, followers, following, requests; 1157 mobile tests; D-067 |
 | P4-08 | Mobile: explore and search | mobile-dev | DONE | 2026-11-29 16:03 | Explore without a forced prompt, unified search with recent searches, city page; 1210 mobile tests; D-068 |
 | P4-09 | Mobile: notification center and push registration | mobile-dev | DONE | 2026-11-29 16:33 | Notification center for all eight types, bell count, push behind a port with opt-in card, sign-out unregister, tap handling; 1293 mobile tests; D-070 |
-| P4-10 | Mobile: blocking, reporting and privacy controls | mobile-dev | IN_PROGRESS | 2026-11-29 16:33 | From P3-06 (D-061): the check-in detail offers a Report action when `viewerCanEdit` is false; wire it to `reportContent`. From P4-07 (D-067): the other user's profile already has a more menu with Report and Block entries; implement their dialogs there |
+| P4-10 | Mobile: blocking, reporting and privacy controls | mobile-dev | DONE | 2026-11-29 16:53 | Block modal with generic cache cleanup, blocked users with unblock, one report modal for four targets, privacy copy; fixed the check-in report enum; 1340 mobile tests; D-072 |
 | P4-GATE | Phase 4 gate | coordinator | TODO | — | |
 
 ### Phase 5 — Gamification
