@@ -247,6 +247,60 @@
       "body": "Confirming that you want to block this person will be here."
     }
   },
+  "map": {
+    "title": "Visit map",
+    "loading": "Loading your map",
+    "label": "Map of visited places. {{counts}}.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "counts": {
+      "places": { "one": "{{count}} place", "other": "{{count}} places" },
+      "cities": { "one": "{{count}} city", "other": "{{count}} cities" },
+      "countries": { "one": "{{count}} country", "other": "{{count}} countries" },
+      "line": "{{places}}, {{cities}}, {{countries}}"
+    },
+    "preview": {
+      "errorTitle": "Your map could not be loaded",
+      "open": "Open the visit map. {{counts}}",
+      "label": "Map of visited places. {{counts}}"
+    },
+    "summary": {
+      "label": "Visited: {{counts}}",
+      "hint": "Opens the list of places, cities and countries"
+    },
+    "hidden": {
+      "title": "This map is private",
+      "body": "Places visited are shown only to people this account has approved."
+    },
+    "gone": {
+      "title": "This map is not available",
+      "body": "The person may no longer be available to you.",
+      "action": "Go back"
+    },
+    "empty": {
+      "ownTitle": "Your map starts with a check-in",
+      "ownBody": "Every place you check in at is added here, and the map grows with you.",
+      "otherTitle": "No visited places to show yet",
+      "otherBody": "Places will appear here after their first check-in.",
+      "action": "Check in"
+    },
+    "sheet": {
+      "visits": { "one": "{{count}} visit", "other": "{{count}} visits" },
+      "openPlace": "Open place",
+      "visitsTitle": "Visits"
+    },
+    "regions": {
+      "title": "Visited",
+      "places": "Places",
+      "cities": "Cities",
+      "countries": "Countries",
+      "placeSubtitle": "{{visits}}, last on {{date}}",
+      "citySubtitle": "{{places}} in {{country}}",
+      "emptyTitle": "Nothing here yet",
+      "emptyBody": "Check in at places to fill this list.",
+      "more": "Show more"
+    }
+  },
   "places": {
     "detail": {
       "title": "Place",

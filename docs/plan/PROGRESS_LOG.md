@@ -263,3 +263,12 @@
 - Verification (Coordinator runs): `bash scripts/verify-backend.sh` → `VERIFY-BACKEND: PASS` (656 run, 0 failed); then the full gate once with P3-06 → `VERIFY-ALL: PASS`. Tests cover collapsing visits, deleted check-ins, city and country sets equal to the `user_stats` counters, privacy, and a constant statement count for 2 000 places. Committed separately from P3-06 with a path-limited add.
 - Decisions: D-062 · Human to-do: none
 - Follow-ups: none.
+
+## 2026-11-29 13:56 — P3-08 — DONE
+- Owner: mobile-dev · Fix rounds: 0 · Review: none
+- Summary: The visit map screen (`/user/[userId]/map`): one marker per visited place, in-house grid clustering in the Mercator plane for the region in view, cluster taps that zoom to their members, designed `MapMarker` and `ClusterMarker`, zoom controls with limits, a marker sheet with the place facts and that user's paginated visits there, a regions sheet with places, cities and countries (also the accessible route to every place), antimeridian-safe fitting, refetch on focus without moving the view, loading, empty (own and other), hidden, not-found, error and offline states. The profile Overview now shows a static clustered preview with the counts. `MapSurface` gained markers, region callbacks and a programmatic zoom handle; it is still the only importer of `react-native-maps`. A source guard keeps the map free of location requests (MAP-8).
+- Key paths: `mobile/src/features/map/`, `mobile/src/features/profile/profile-overview.tsx`, `mobile/jest.setup.js`, DESIGN_SYSTEM §9.6, §10.2, §10.6
+- Verification (Coordinator run): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (77 suites, 994 tests; codegen OK; i18n 641 keys each; expo-doctor 20/20). Clustering has 19 unit tests (zoom levels, single point, 4 000 dense points, far apart, antimeridian, poles).
+- Decisions: D-063 · Human to-do: none
+- Device QA: 8 items added to HANDOFF §4 (rendering with and without keys, marker bitmaps, cluster behavior and performance, zoom controls, sheets and screen readers, lite-mode preview, reduce motion and font scale, growth after a check-in).
+- Follow-ups: none.

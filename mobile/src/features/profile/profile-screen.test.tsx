@@ -11,6 +11,8 @@ import {
   photo as checkInPhoto,
 } from '@/features/checkin/test-utils';
 
+import { visitMapMock } from '@/features/map/test-utils';
+
 import { OwnProfileDocument } from './profile-operations';
 import { ProfileScreen } from './profile-screen';
 import { ownProfileData, photo, province, renderWithApi } from './test-utils';
@@ -143,9 +145,13 @@ describe('own profile', () => {
 
 describe('own profile tabs', () => {
   it('shows designed empty states for the sections that arrive later', async () => {
-    const { release } = await renderWithApi(<ProfileScreen />, { mocks: [success()] });
+    const { release } = await renderWithApi(<ProfileScreen />, {
+      mocks: [success(), visitMapMock('user-1')],
+    });
     await release();
     await screen.findByTestId('profile-name');
+    await release();
+    await screen.findByTestId('profile-map-empty');
 
     expect(screen.getByTestId('profile-badges-empty')).toBeTruthy();
     expect(screen.getByTestId('profile-progress-empty')).toBeTruthy();
@@ -304,10 +310,13 @@ describe('own profile: the check-ins journal (PRF-4)', () => {
 
   it('does not ask for the journal while the Overview tab is open', async () => {
     const { release, gate } = await renderWithApi(<ProfileScreen />, {
-      mocks: [success()] as never,
+      mocks: [success(), visitMapMock('user-1')] as never,
     });
     await release();
     await screen.findByTestId('profile-name');
+    // The Overview's map preview is the only other request.
+    await release();
+    await screen.findByTestId('profile-map-empty');
     expect(gate.held()).toBe(false);
     expect(screen.queryByTestId('journal-skeleton')).toBeNull();
   });

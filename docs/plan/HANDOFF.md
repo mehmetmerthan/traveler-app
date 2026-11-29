@@ -158,6 +158,16 @@ the list above.)*
 - [ ] Edit: keyboard with caption and photo strip, camera permission sheet, replace keeps the position, the leave guard on header back, swipe-back and hardware back, Save disabled while photos upload.
 - [ ] Place screen: the new cards without the place line.
 
+**P3-08 — Personal visit map** (map keys: H-002; no new native module beyond P3-05's `react-native-maps`)
+- [ ] Map rendering with keys (Android Google tiles; iOS system map, or Google with the iOS key); without keys the tiles are blank but markers and controls still show.
+- [ ] Custom marker bitmaps: pin glyph and cluster count on first draw on Android (re-capture stops after 600 ms) and iOS, readable on light and satellite tiles, the selected pin in the accent color.
+- [ ] Clusters: the opening view fits every place, a tapped cluster animates closer and splits, pinch, drag and the zoom buttons do not fight; panning and zooming stay smooth with a few thousand places.
+- [ ] Zoom controls: 44 pt, readable over tiles, disabled at their limits.
+- [ ] Marker sheet: Android back and the scrim close it, visits scroll inside it, opening a visit, the place or a photo closes the sheet first; VoiceOver and TalkBack reach the regions sheet's Places list.
+- [ ] Profile Overview preview in Android lite mode with clustered custom markers; tapping it opens the map.
+- [ ] Reduce motion: cluster and zoom changes jump instead of animating; 200 % font scale on the counts card and sheet lists in both languages.
+- [ ] After a new check-in, the map screen and the profile preview show the new marker without the view jumping.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

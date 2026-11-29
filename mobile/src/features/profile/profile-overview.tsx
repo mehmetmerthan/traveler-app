@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { VisitMapPreview } from '@/features/map/visit-map-preview';
 import { routes } from '@/lib/routes';
 import {
   Button,
@@ -78,8 +79,8 @@ function SectionEmpty({ testID, text }: { testID: string; text: string }) {
 
 /**
  * Overview tab (PRF-3). Counts that the server already sends are real; the badge collection,
- * progress, visit map and achievements arrive in Phases 3 and 5 and show designed empty states
- * until then.
+ * progress and achievements arrive in Phase 5 and show designed empty states until then. The
+ * visit map (P3-08) is real: a static preview of the visited places that opens the map screen.
  */
 export function ProfileOverview({ user, userId }: { user: OwnProfile; userId: string }) {
   const { t } = useTranslation();
@@ -145,7 +146,10 @@ export function ProfileOverview({ user, userId }: { user: OwnProfile; userId: st
         actionLabel={t('profile.overview.open')}
         onAction={() => router.push(routes.visitMap(userId))}
       >
-        <SectionEmpty testID="profile-map-empty" text={t('profile.overview.mapEmpty')} />
+        <VisitMapPreview
+          userId={userId}
+          empty={<SectionEmpty testID="profile-map-empty" text={t('profile.overview.mapEmpty')} />}
+        />
       </Section>
 
       <Section

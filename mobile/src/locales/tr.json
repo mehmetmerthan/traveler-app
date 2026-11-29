@@ -247,6 +247,60 @@
       "body": "Bu kişiyi engellemeyi onaylama burada olacak."
     }
   },
+  "map": {
+    "title": "Ziyaret haritası",
+    "loading": "Haritan yükleniyor",
+    "label": "Ziyaret edilen yerlerin haritası. {{counts}}.",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır",
+    "counts": {
+      "places": { "one": "{{count}} yer", "other": "{{count}} yer" },
+      "cities": { "one": "{{count}} şehir", "other": "{{count}} şehir" },
+      "countries": { "one": "{{count}} ülke", "other": "{{count}} ülke" },
+      "line": "{{places}}, {{cities}}, {{countries}}"
+    },
+    "preview": {
+      "errorTitle": "Haritan yüklenemedi",
+      "open": "Ziyaret haritasını aç. {{counts}}",
+      "label": "Ziyaret edilen yerlerin haritası. {{counts}}"
+    },
+    "summary": {
+      "label": "Ziyaret edilen: {{counts}}",
+      "hint": "Yerlerin, şehirlerin ve ülkelerin listesini açar"
+    },
+    "hidden": {
+      "title": "Bu harita gizli",
+      "body": "Ziyaret edilen yerleri yalnızca bu hesabın onayladığı kişiler görebilir."
+    },
+    "gone": {
+      "title": "Bu harita kullanılamıyor",
+      "body": "Bu kişiye artık ulaşamıyor olabilirsin.",
+      "action": "Geri dön"
+    },
+    "empty": {
+      "ownTitle": "Haritan ilk check-in ile başlar",
+      "ownBody": "Check-in yaptığın her yer buraya eklenir, harita seninle birlikte büyür.",
+      "otherTitle": "Gösterilecek ziyaret yok",
+      "otherBody": "İlk check-in yapıldığında yerler burada görünecek.",
+      "action": "Check-in yap"
+    },
+    "sheet": {
+      "visits": { "one": "{{count}} ziyaret", "other": "{{count}} ziyaret" },
+      "openPlace": "Mekanı aç",
+      "visitsTitle": "Ziyaretler"
+    },
+    "regions": {
+      "title": "Ziyaret edilenler",
+      "places": "Yerler",
+      "cities": "Şehirler",
+      "countries": "Ülkeler",
+      "placeSubtitle": "{{visits}}, son: {{date}}",
+      "citySubtitle": "{{country}} ülkesinde {{places}}",
+      "emptyTitle": "Burada henüz bir şey yok",
+      "emptyBody": "Listeyi doldurmak için yerlerde check-in yap.",
+      "more": "Daha fazla göster"
+    }
+  },
   "places": {
     "detail": {
       "title": "Mekan",
