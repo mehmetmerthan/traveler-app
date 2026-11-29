@@ -308,6 +308,22 @@ CLAUDE.md     Entry point for every agent
 - Infrastructure: injected-refresher auth link, `AppError` with localized messages for every code, NetInfo connectivity, permission helpers, image service, Reanimated confetti, Hermes-safe formatting (D-045).
 - DESIGN_SYSTEM section ownership by task (D-039).
 
+**Conventions settled in Phase 2 (identity, profile, media)**
+
+- Identity contract and behavior: public operations, sign-in after verification and reset,
+  email-keyed limits without enumeration (D-046); `EMAIL_NOT_VERIFIED` carries the email
+  (D-048); access tokens carry the session id and every authenticated request re-checks the
+  account and the session (D-047); refresh-token families, HMAC code hashes, Argon2id, mail
+  after commit, admin bootstrap, `AccountDataEraser` hooks for deletion (D-049).
+- Abuse limits partitioned by key family with per-address-first counting, IPv6 /64 keys,
+  10 root fields per operation, 64 KiB `/graphql` bodies (HTTP 413) (D-050).
+- Profile, settings and media contract (D-052) and implementation (D-054): `VisibilityPolicy`
+  in `social` is the single visibility decision point; media downloads need a token and a
+  per-request visibility check; route-specific filters match the decoded routed path
+  (`RequestPaths`); `GEZGIN_MEDIA_PUBLIC_BASE_URL` is required in production.
+- Mobile: real session with an `unreachable` state (D-051); profile and settings conventions,
+  language persisted on the device and sent as `Accept-Language` (D-053).
+
 **Compatibility checked**
 
 - Expo SDK 58 (`expo` 58.1.0) ↔ React Native 0.88.1 ↔ React 19.3.0 ↔ Node.js 24.14.0: the
@@ -352,4 +368,7 @@ CLAUDE.md     Entry point for every agent
 - Android 7–8 (API 24–27) draws no `boxShadow`; hierarchy relies on tone, borders and the check-in button's ring there (D-042).
 - Bottom sheets close by scrim tap, Android back and the VoiceOver escape gesture, not by swiping (D-043).
 - Hermes guarantees only `Intl.NumberFormat` and `Intl.DateTimeFormat`; relative times, plural categories and number separators use explicit tables and i18next strings (D-045).
-- The in-memory rate limiter is per backend instance (D-022).
+- The in-memory rate limiter is per backend instance (D-022); a determined attacker with many
+  addresses can fill one limiter family for one window (D-050).
+- Media files whose deletion fails after commit stay on disk, unreachable (no file sweeper, D-054).
+- Media are stored on local disk until the production storage adapter exists (P6-05, H-007).

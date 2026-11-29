@@ -180,6 +180,19 @@ While iterating, run targeted checks instead of the full gate:
 `expo-doctor` needs network access on first use. A full run takes about a minute and a
 half on this machine.
 
+## API smoke
+
+`bash scripts/api-smoke.sh [--reset]` runs the scripted user journey through the public API
+(docs/architecture/TESTING.md §1.4). It starts the Compose stack, builds the `bootJar`, runs the jar with
+profile `dev` (port 58080, or a free port when Windows reserves it, D-054), waits for health, runs the steps in
+`scripts/smoke/`, and always stops the backend and the stack, also on failure and Ctrl-C. `--reset` deletes the
+database volume first. Each run uses a fresh identity, so it works on a database that already holds earlier runs.
+The last line is `API-SMOKE: PASS` or `API-SMOKE: FAIL`, and the runner names the failing step. Logs go to
+`.tmp/api-smoke/` (`backend.log`, `build.log`, `stack.log`), which is git-ignored and recreated each run.
+`SMOKE_SABOTAGE=1` makes one assertion wrong on purpose, to prove the failure path.
+To extend it for a new phase, add `scripts/smoke/phaseN-<topic>.mjs` exporting `steps` (`{ name, run(ctx) }`,
+helpers in `lib.mjs`) and register it in `scripts/smoke/run.mjs`; keep earlier phases' steps passing.
+
 ## Identity in development (P2-02)
 
 - **Reading codes.** Registration, resend and password reset email a six-digit code. In the `dev` profile the

@@ -71,7 +71,7 @@
 - Needed for: storing media in production.
 - What works without it: photos are stored on local disk.
 - What the owner must do: create a Google Cloud Storage or Firebase Storage bucket and a service account with access to it.
-- Where it plugs in: to be filled by P2-05 and P6-05.
+- Where it plugs in: the `MediaStorage` port (`backend/src/main/java/com/gezgin/media/MediaStorage.java`; today the local-disk adapter `LocalDiskMediaStorage`, selected in `MediaStorageConfig`, from P2-05). The production adapter (Google Cloud Storage or Firebase Storage) with its environment variables is added by P6-05 and documented in `docs/ops/DEPLOYMENT.md`.
 - Added by: planning session
 
 ## H-008 — Device QA

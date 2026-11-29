@@ -9,11 +9,11 @@
 
 ## Now
 
-- **Current phase:** P2 — Identity and profile
-- **Next task:** P2-GATE
+- **Current phase:** P3 — Places, check-ins and the personal map
+- **Next task:** P3-01
 - **In flight:** none
-- **Notes:** All Phase 2 implementation tasks are done (P2-01 to P2-06). Next: P2-GATE with the first API smoke (script delegated to backend-dev).
-- **Last updated:** 2026-11-29 01:56 by the Coordinator
+- **Notes:** Phase 2 closed (P2-GATE: VERIFY-ALL and API-SMOKE pass). P3-01 is a contract task and runs alone; then P3-02 with P3-04 in parallel.
+- **Last updated:** 2026-11-29 11:47 by the Coordinator
 
 ## Tasks
 
@@ -49,7 +49,7 @@
 | P2-04 | Contract: profile, media and settings | backend-dev | DONE | 2026-11-29 00:50 | profile, settings and media schemas with stubs; REST media definition; 231 backend tests |
 | P2-05 | Backend: profile, media and settings | backend-dev | DONE | 2026-11-29 01:56 | 366 backend tests; review CHANGES_REQUIRED (encoded-path MAJOR) fixed in 1 round, verified by regression tests |
 | P2-06 | Mobile: profile, edit profile and settings | mobile-dev | DONE | 2026-11-29 01:35 | Own profile, edit profile, hometown, all SET-1 screens; 699 mobile tests; 1 fix round |
-| P2-GATE | Phase 2 gate and first API smoke | coordinator | TODO | — | |
+| P2-GATE | Phase 2 gate and first API smoke | coordinator | DONE | 2026-11-29 11:47 | VERIFY-ALL: PASS; API-SMOKE: PASS (10 steps, D-055); smoke script by backend-dev, 1 continuation round |
 
 ### Phase 3 — Places, check-ins and the personal map
 
