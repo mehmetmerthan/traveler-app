@@ -1,13 +1,16 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { ChallengesEntry } from '@/features/challenges/challenges-entry';
+import { CheckInCard } from '@/features/checkin/check-in-card';
+import { JournalEmpty, JournalFooter } from '@/features/checkin/journal-parts';
+import { useUserCheckIns } from '@/features/checkin/use-user-check-ins';
 import { DataState, useRefresh } from '@/features/system/data-state';
+import { useRefetchOnRefocus } from '@/features/places/use-refetch-on-refocus';
 import { routes } from '@/lib/routes';
 import {
-  EmptyState,
   IconButton,
   Screen,
   ScreenHeader,
@@ -20,7 +23,7 @@ import {
 
 import { ProfileHeader } from './profile-header';
 import { ProfileOverview } from './profile-overview';
-import { useOwnProfile, type OwnProfile } from './use-own-profile';
+import { useOwnProfile } from './use-own-profile';
 
 type ProfileTab = 'overview' | 'checkIns';
 
@@ -47,99 +50,104 @@ function ProfileSkeleton() {
 }
 
 /**
- * Check-ins tab (PRF-4). The journal list arrives with the check-in feature (Phase 3); until
- * then the tab says what will be here, using the check-in count the server already provides.
+ * Own profile tab: header, Overview and Check-ins panels, settings and the entry lists. One list
+ * holds everything: the header and the Overview are its header, and on the Check-ins tab the
+ * journal (PRF-4) is its rows, so the cards are virtualized and paged by cursor.
  */
-function CheckInsPanel({ user }: { user: OwnProfile }) {
-  const { t } = useTranslation();
-  return (
-    <View testID="profile-checkins" style={{ paddingTop: 0 }}>
-      {user.checkInsCount > 0 ? (
-        <EmptyState
-          icon="map-marker-check-outline"
-          title={t('profile.checkIns.countTitle', { count: user.checkInsCount })}
-          body={t('profile.checkIns.countBody')}
-        />
-      ) : (
-        <EmptyState
-          icon="map-marker-check-outline"
-          title={t('profile.checkIns.emptyTitle')}
-          body={t('profile.checkIns.emptyBody')}
-          action={{
-            label: t('shell.discoverPlaces'),
-            icon: 'compass-outline',
-            onPress: () => router.push(routes.explore),
-          }}
-        />
-      )}
-    </View>
-  );
-}
-
-/** Own profile tab: header, Overview and Check-ins panels, settings and the entry lists. */
 export function ProfileScreen() {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const { account, loading, error, refetch } = useOwnProfile();
-  const { refreshing, onRefresh } = useRefresh(refetch);
   const [tab, setTab] = useState<ProfileTab>('overview');
+  const journal = useUserCheckIns(account?.id, tab !== 'checkIns');
+  const { refetch: refetchJournal } = journal;
+
+  const refetchAll = useCallback(
+    () => Promise.all([refetch(), tab === 'checkIns' ? refetchJournal() : undefined]),
+    [refetch, refetchJournal, tab],
+  );
+  const { refreshing, onRefresh } = useRefresh(refetchAll);
+  // A check-in made, edited or deleted on another screen shows up when the tab is seen again.
+  useRefetchOnRefocus(() => {
+    if (tab === 'checkIns') void refetchJournal().catch(() => undefined);
+  });
+
+  const journalRows = tab === 'checkIns' ? journal.items : [];
 
   return (
-    <Screen
-      edges={['top']}
-      testID="screen-profile"
-      refreshControl={<ThemedRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-    >
-      <ScreenHeader
-        title={t('nav.profile')}
-        trailing={
-          <IconButton
-            testID="profile-settings"
-            icon="cog-outline"
-            label={t('shell.settings')}
-            onPress={() => router.push(routes.settings)}
-          />
+    <Screen edges={['top']} scroll={false} testID="screen-profile">
+      <FlatList
+        testID="profile-list"
+        data={journalRows}
+        keyExtractor={(item) => item.id}
+        refreshControl={<ThemedRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        onEndReached={() => void journal.loadMore()}
+        onEndReachedThreshold={0.5}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.xl }}
+        ListHeaderComponent={
+          <View>
+            <ScreenHeader
+              title={t('nav.profile')}
+              trailing={
+                <IconButton
+                  testID="profile-settings"
+                  icon="cog-outline"
+                  label={t('shell.settings')}
+                  onPress={() => router.push(routes.settings)}
+                />
+              }
+            />
+            <DataState
+              data={account}
+              loading={loading}
+              error={error}
+              onRetry={() => void refetch().catch(() => undefined)}
+              skeleton={<ProfileSkeleton />}
+              testID="profile-state"
+            >
+              {(me) => (
+                <View style={{ gap: spacing.lg }}>
+                  <ProfileHeader user={me.profile} onEdit={() => router.push(routes.editProfile)} />
+                </View>
+              )}
+            </DataState>
+            <Tabs
+              style={{ marginTop: spacing.lg }}
+              items={[
+                { key: 'overview', label: t('shell.tabOverview') },
+                { key: 'checkIns', label: t('shell.tabCheckIns') },
+              ]}
+              value={tab}
+              onChange={setTab}
+            />
+            {tab === 'overview' ? (
+              <View style={{ gap: spacing.lg }}>
+                {account ? <ProfileOverview user={account.profile} userId={account.id} /> : null}
+                <View style={{ paddingTop: account ? 0 : spacing.lg }}>
+                  <ChallengesEntry />
+                </View>
+              </View>
+            ) : (
+              <View testID="profile-checkins" style={{ height: spacing.md }} />
+            )}
+          </View>
         }
-      />
-      <DataState
-        data={account}
-        loading={loading}
-        error={error}
-        onRetry={() => void refetch().catch(() => undefined)}
-        skeleton={<ProfileSkeleton />}
-        testID="profile-state"
-      >
-        {(me) => (
-          <View style={{ gap: spacing.lg }}>
-            <ProfileHeader user={me.profile} onEdit={() => router.push(routes.editProfile)} />
-          </View>
+        renderItem={({ item }) => (
+          <CheckInCard checkIn={item} testID={`journal-check-in-${item.id}`} />
         )}
-      </DataState>
-      <Tabs
-        style={{ marginTop: spacing.lg }}
-        items={[
-          { key: 'overview', label: t('shell.tabOverview') },
-          { key: 'checkIns', label: t('shell.tabCheckIns') },
-        ]}
-        value={tab}
-        onChange={setTab}
+        ListEmptyComponent={
+          tab === 'checkIns' ? (
+            <JournalEmpty
+              // Without a profile there is no journal to ask for: the profile's own error and retry apply.
+              journal={account ? journal : { ...journal, error: error ?? null }}
+              own
+              onRetry={() => void (account ? journal.refetch() : refetch()).catch(() => undefined)}
+            />
+          ) : undefined
+        }
+        ListFooterComponent={tab === 'checkIns' ? <JournalFooter journal={journal} /> : undefined}
       />
-      {tab === 'overview' ? (
-        <View style={{ gap: spacing.lg }}>
-          {account ? <ProfileOverview user={account.profile} userId={account.id} /> : null}
-          <View style={{ paddingTop: account ? 0 : spacing.lg }}>
-            <ChallengesEntry />
-          </View>
-        </View>
-      ) : account ? (
-        <CheckInsPanel user={account.profile} />
-      ) : (
-        <EmptyState
-          icon="map-marker-check-outline"
-          title={t('profile.checkIns.emptyTitle')}
-          body={t('profile.checkIns.emptyBody')}
-        />
-      )}
     </Screen>
   );
 }

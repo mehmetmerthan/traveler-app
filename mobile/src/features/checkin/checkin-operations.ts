@@ -85,3 +85,100 @@ export const CreateCheckInDocument = graphql(`
     }
   }
 `);
+
+/**
+ * Everything a check-in card shows (CHK-14 to CHK-17, FEED-2): author, place, caption, photos,
+ * the edited marker and the viewer-relative permissions. One selection for every list and the
+ * detail, so one cache entry per check-in is always complete. `viewerCanEdit` and
+ * `viewerCanDelete` come from the server; the app never decides ownership itself.
+ */
+export const CheckInFieldsFragment = graphql(`
+  fragment CheckInFields on CheckIn {
+    id
+    caption
+    createdAt
+    editedAt
+    viewerCanEdit
+    viewerCanDelete
+    author {
+      id
+      username
+      firstName
+      lastName
+      avatar {
+        id
+        url
+        thumbnailUrl
+        width
+        height
+      }
+    }
+    place {
+      ...PlaceCardFields
+    }
+    photos {
+      id
+      url
+      thumbnailUrl
+      width
+      height
+    }
+  }
+`);
+
+/** One check-in. `NOT_FOUND` means it was deleted or is hidden from the viewer. */
+export const CheckInDocument = graphql(`
+  query CheckIn($id: ID!) {
+    checkIn(id: $id) {
+      ...CheckInFields
+    }
+  }
+`);
+
+/**
+ * The journal of a user, newest first, one page at a time (PRF-4). Hidden content arrives as an
+ * empty connection; the profile's `isContentHidden` says why.
+ */
+export const UserCheckInsDocument = graphql(`
+  query UserCheckIns($userId: ID!, $after: String) {
+    userCheckIns(userId: $userId, after: $after) {
+      edges {
+        cursor
+        node {
+          ...CheckInFields
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+`);
+
+/**
+ * Changes the caption and the photos of the viewer's own check-in. `mediaIds` is the complete new
+ * ordered list (kept photos by their current id, new photos by their upload id); points never
+ * change by editing (BR-4.8).
+ */
+export const UpdateCheckInDocument = graphql(`
+  mutation UpdateCheckIn($input: UpdateCheckInInput!) {
+    updateCheckIn(input: $input) {
+      checkIn {
+        ...CheckInFields
+      }
+    }
+  }
+`);
+
+/** Deletes the viewer's own check-in; `user` carries the counters and points after the deletion. */
+export const DeleteCheckInDocument = graphql(`
+  mutation DeleteCheckIn($input: DeleteCheckInInput!) {
+    deleteCheckIn(input: $input) {
+      success
+      user {
+        ...ProfileFields
+      }
+    }
+  }
+`);

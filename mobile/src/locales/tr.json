@@ -123,21 +123,9 @@
       "title": "Liderlik",
       "body": "Gezginlerin puana göre sıralaması burada görünecek."
     },
-    "checkInDetail": {
-      "title": "Check-in",
-      "body": "Check-in, fotoğrafları ve yorumlar burada görünecek."
-    },
-    "checkInEdit": {
-      "title": "Check-in'i düzenle",
-      "body": "Notunu ve fotoğraflarını değiştirme burada olacak."
-    },
     "likers": {
       "title": "Beğenenler",
       "body": "Bu check-in'i beğenen kişiler burada görünecek."
-    },
-    "photoViewer": {
-      "title": "Fotoğraflar",
-      "body": "Check-in fotoğrafları burada tam ekran açılacak."
     },
     "place": {
       "title": "Mekan",
@@ -298,12 +286,7 @@
           "body": "Görmene izin verilen check-in'ler burada görünecek."
         },
         "more": "Daha fazla göster",
-        "moreErrorTitle": "Diğer check-in'ler yüklenemedi",
-        "itemLabel": "{{name}}, {{when}}",
-        "photos": {
-          "one": "{{count}} fotoğraf",
-          "other": "{{count}} fotoğraf"
-        }
+        "moreErrorTitle": "Diğer check-in'ler yüklenemedi"
       }
     }
   },
@@ -458,6 +441,86 @@
       "missing": {
         "title": "Bu sonuç artık gösterilemiyor",
         "body": "Check-in'in kaydedildi. Ayrıntıları görmek için aç."
+      }
+    },
+    "card": {
+      "headerLabel": "{{name}}, {{when}}",
+      "openLabel": "{{name}} kullanıcısının check-in'ini aç, {{when}}",
+      "authorLabel": "{{name}} profilini aç",
+      "edited": "Düzenlendi",
+      "editedLabel": "Bu check-in düzenlendi",
+      "placeLabel": "{{name}}, {{where}}. Mekanı aç",
+      "placeLabelPlain": "{{name}}. Mekanı aç",
+      "photosLabel": "Bu check-in'in fotoğrafları",
+      "photoPosition": "{{index}} / {{total}}. fotoğraf",
+      "photoOpen": "{{index}} / {{total}}. fotoğraf. Tam ekranda aç",
+      "photoOpenSingle": "Fotoğraf. Tam ekranda aç",
+      "photoNext": "Sonraki fotoğraf",
+      "photoPrevious": "Önceki fotoğraf",
+      "loading": "Check-in'ler yükleniyor"
+    },
+    "viewer": {
+      "title": "Fotoğraflar",
+      "close": "Fotoğraf görüntüleyiciyi kapat",
+      "position": "{{index}} / {{total}}. fotoğraf",
+      "label": "{{index}} / {{total}}. fotoğraf. Yakınlaştırmak için iki parmakla aç ya da çift dokun.",
+      "zoomed": "Yakınlaştırıldı. Uzaklaştırmak için çift dokun.",
+      "gone": {
+        "title": "Gösterilecek fotoğraf yok",
+        "body": "Bu check-in'de fotoğraf yok ya da artık kullanılamıyor.",
+        "action": "Geri dön"
+      }
+    },
+    "journal": {
+      "loading": "Check-in'lerin yükleniyor",
+      "errorTitle": "Check-in'lerin yüklenemedi",
+      "more": "Daha fazla göster",
+      "moreErrorTitle": "Diğer check-in'ler yüklenemedi",
+      "emptyTitle": "Henüz check-in yok",
+      "emptyBody": "Gezdiğin bir yerde check-in yap; en yeniden eskiye doğru burada görünür."
+    },
+    "detail": {
+      "title": "Check-in",
+      "loading": "Check-in yükleniyor",
+      "gone": {
+        "title": "Bu check-in kullanılamıyor",
+        "body": "Silinmiş olabilir ya da sahibi gizli hesaba geçmiş olabilir.",
+        "action": "Geri dön"
+      },
+      "edit": "Düzenle",
+      "delete": "Sil",
+      "ownerActions": "Senin check-in'in",
+      "deleteTitle": "Bu check-in silinsin mi?",
+      "deleteBody": "Kazandırdığı puanlar geri alınır ve sayaçların güncellenir. Bu işlem geri alınamaz.",
+      "deleteConfirm": "Sil",
+      "deleteCancel": "Vazgeç",
+      "deleted": "Check-in silindi",
+      "deleteFailed": "Check-in silinemedi"
+    },
+    "edit": {
+      "title": "Check-in'i düzenle",
+      "loading": "Check-in yükleniyor",
+      "save": "Değişiklikleri kaydet",
+      "saved": "Check-in güncellendi",
+      "noChanges": "Kaydetmek için açıklamayı ya da fotoğrafları değiştir.",
+      "discardTitle": "Değişiklikler silinsin mi?",
+      "discardBody": "Kaydedilmemiş değişikliklerin var. Şimdi çıkarsan kaybolacak.",
+      "discard": "Sil",
+      "keepEditing": "Düzenlemeye devam et",
+      "problem": {
+        "validationTitle": "Bazı değişiklikler kaydedilemiyor",
+        "validationBody": "Açıklamayı ve fotoğrafları kontrol edip tekrar dene.",
+        "forbiddenTitle": "Bu check-in'i düzenleyemezsin",
+        "forbiddenBody": "Yalnızca check-in'i yapan kişi değiştirebilir.",
+        "networkTitle": "Bağlantı yok",
+        "networkBody": "Değişikliklerin korundu. Bağlantını kontrol edip tekrar dene.",
+        "genericTitle": "Değişiklikler kaydedilemedi",
+        "retry": "Tekrar dene"
+      },
+      "gone": {
+        "title": "Bu check-in kullanılamıyor",
+        "body": "Silinmiş olabilir. Düzenlenecek bir şey yok.",
+        "action": "Geri dön"
       }
     }
   },
@@ -689,12 +752,6 @@
       "mapEmpty": "Gezdiğin yerler haritanda işaretlenecek.",
       "achievements": "Özel başarılar",
       "achievementsEmpty": "Açtığın nadir başarılar burada gösterilecek."
-    },
-    "checkIns": {
-      "emptyTitle": "Henüz check-in yok",
-      "emptyBody": "Gittiğin bir yerde check-in yaptığında burada, en yeniden eskiye doğru görünür.",
-      "countTitle": "{{count}} check-in",
-      "countBody": "Seyahat günlüğü listesi uygulamada henüz açılmadı. Check-in'lerin güvende."
     },
     "photos": {
       "library": "Kütüphaneden seç",

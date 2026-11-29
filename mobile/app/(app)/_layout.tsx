@@ -12,6 +12,10 @@ export default function AppLayout() {
       <Stack.Screen name="report" options={{ presentation: 'modal' }} />
       <Stack.Screen name="block/[userId]" options={{ presentation: 'modal' }} />
       <Stack.Screen name="leaderboard-filters" options={{ presentation: 'modal' }} />
+      <Stack.Screen
+        name="check-in/[checkInId]/photos"
+        options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }}
+      />
     </Stack>
   );
 }

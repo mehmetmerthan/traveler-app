@@ -53,7 +53,7 @@ describe('compose store', () => {
     store().putPhoto('req-1', a);
     store().putPhoto('req-1', b);
     store().putPhoto('req-1', c, a.key);
-    expect(store().session?.photos.map((p) => p.image.uri)).toEqual([
+    expect(store().session?.photos.map((p) => p.image?.uri)).toEqual([
       'file:///c.jpg',
       'file:///b.jpg',
     ]);

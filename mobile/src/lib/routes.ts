@@ -33,7 +33,9 @@ export const routes = {
   checkIn: (checkInId: string) => href(`/check-in/${enc(checkInId)}`),
   checkInEdit: (checkInId: string) => href(`/check-in/${enc(checkInId)}/edit`),
   checkInLikers: (checkInId: string) => href(`/check-in/${enc(checkInId)}/likers`),
-  checkInPhotos: (checkInId: string) => href(`/check-in/${enc(checkInId)}/photos`),
+  /** The full-screen photo viewer of a check-in, opened on the photo at `index` (0-based). */
+  checkInPhotos: (checkInId: string, index = 0) =>
+    href(`/check-in/${enc(checkInId)}/photos${index > 0 ? `?index=${index}` : ''}`),
   // Places
   place: (placeId: string) => href(`/place/${enc(placeId)}`),
   city: (cityCode: string) => href(`/city/${enc(cityCode)}`),

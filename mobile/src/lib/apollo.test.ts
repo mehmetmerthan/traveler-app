@@ -60,3 +60,57 @@ describe('app cache', () => {
     expect(createAppCache().readQuery({ query: placeQuery, variables: { id: 'p2' } })).toBeNull();
   });
 });
+
+describe('app cache: check-in lists', () => {
+  const checkInFields = parse(`fragment C on CheckIn { id caption }`);
+  const checkInQuery = parse(`query C($id: ID!) { checkIn(id: $id) { id caption } }`);
+  const journal = parse(`
+    query J($userId: ID!, $after: String) {
+      userCheckIns(userId: $userId, after: $after) {
+        edges { cursor node { id caption } }
+        pageInfo { hasNextPage endCursor }
+      }
+    }`);
+  const node = (id: string) => ({ __typename: 'CheckIn', id, caption: id });
+  const page = (ids: string[], next: string | null) => ({
+    userCheckIns: {
+      __typename: 'CheckInConnection',
+      edges: ids.map((id) => ({ __typename: 'CheckInEdge', cursor: id, node: node(id) })),
+      pageInfo: { __typename: 'PageInfo', hasNextPage: next !== null, endCursor: next },
+    },
+  });
+  const ids = (cache: ReturnType<typeof createAppCache>, userId: string) =>
+    (
+      cache.readQuery({ query: journal, variables: { userId } }) as ReturnType<typeof page> | null
+    )?.userCheckIns.edges.map((edge) => edge.node.id);
+
+  it('answers checkIn(id) from a check-in that a list already loaded', () => {
+    const cache = createAppCache();
+    cache.writeFragment({ fragment: checkInFields, data: node('c1') });
+    expect(cache.readQuery({ query: checkInQuery, variables: { id: 'c1' } })).toEqual({
+      checkIn: node('c1'),
+    });
+    expect(cache.readQuery({ query: checkInQuery, variables: { id: 'c2' } })).toBeNull();
+  });
+
+  it('keeps one journal per user, appends pages with a cursor and replaces on a first page', () => {
+    const cache = createAppCache();
+    cache.writeQuery({
+      query: journal,
+      variables: { userId: 'u1' },
+      data: page(['c3', 'c2'], 'c2'),
+    });
+    cache.writeQuery({ query: journal, variables: { userId: 'u2' }, data: page(['x1'], null) });
+    cache.writeQuery({
+      query: journal,
+      variables: { userId: 'u1', after: 'c2' },
+      data: page(['c1'], null),
+    });
+    expect(ids(cache, 'u1')).toEqual(['c3', 'c2', 'c1']);
+    expect(ids(cache, 'u2')).toEqual(['x1']);
+
+    // A refetch of the first page starts the list over.
+    cache.writeQuery({ query: journal, variables: { userId: 'u1' }, data: page(['c4'], null) });
+    expect(ids(cache, 'u1')).toEqual(['c4']);
+  });
+});

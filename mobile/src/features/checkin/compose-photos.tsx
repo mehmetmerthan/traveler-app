@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 
+import { useMediaSource } from '@/lib/api';
 import { openAppSettings } from '@/lib/permissions';
 import {
   ActionSheet,
@@ -65,6 +66,8 @@ function PhotoTile({
 }) {
   const { t } = useTranslation();
   const { colors, spacing, sizes, radii } = useTheme();
+  // A photo that is already saved (editing) is shown from the server, with the access token.
+  const saved = useMediaSource(photo.image ? null : photo.media?.thumbnailUrl);
   const position = { index: index + 1, total };
   const labelKey =
     photo.status === 'uploading'
@@ -83,7 +86,13 @@ function PhotoTile({
         onPress={onOpen}
         feedback="opacity"
       >
-        <CoverImage decorative ratio="photo" uri={photo.image.uri}>
+        <CoverImage
+          testID={`compose-photo-${photo.key}-preview`}
+          decorative
+          ratio="photo"
+          uri={photo.image?.uri ?? saved?.uri}
+          headers={saved?.headers}
+        >
           {photo.status === 'uploading' ? (
             <TileOverlay>
               <ActivityIndicator color={colors.textInverse} />

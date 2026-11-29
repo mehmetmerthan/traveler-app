@@ -55,6 +55,10 @@ function checkIn(id: string, overrides: Record<string, unknown> = {}) {
     id,
     caption: `Caption of ${id}`,
     createdAt: '2026-11-20T10:00:00Z',
+    editedAt: null,
+    viewerCanEdit: false,
+    viewerCanDelete: false,
+    place: placeFixture('place-1'),
     author: {
       __typename: 'User' as const,
       id: userFixture.id,
@@ -286,8 +290,13 @@ describe('place detail: check-ins', () => {
     const item = await screen.findByTestId('place-check-in-c1');
     expect(within(item).getByText('Ada Lovelace')).toBeTruthy();
     expect(within(item).getByText('Caption of c1')).toBeTruthy();
-    expect(screen.getByTestId('place-check-in-c1-photo')).toBeTruthy();
-    await fireEvent.press(item);
+    await fireEvent(screen.getByTestId('place-check-in-c1-photos'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 225 } },
+    });
+    // Two photos: a carousel of tappable photos; the place line is left out (this is the place).
+    expect(screen.getByTestId('place-check-in-c1-photos-photo-0')).toBeTruthy();
+    expect(screen.queryByTestId('place-check-in-c1-place')).toBeNull();
+    await fireEvent.press(screen.getByTestId('place-check-in-c1-open'));
     expect(router.push).toHaveBeenCalledWith(routes.checkIn('c1'));
   });
 

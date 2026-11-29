@@ -22,6 +22,23 @@ const languageLink = new ApolloLink((operation, forward) => {
   return forward(operation);
 });
 
+type Connection = { edges: readonly unknown[] } & Record<string, unknown>;
+
+/** Field policy of a cursor-paged connection: one list per `keyArgs`, pages appended in order. */
+function cursorList(keyArgs: string[]) {
+  return {
+    keyArgs,
+    merge(
+      existing: Connection | undefined,
+      incoming: Connection,
+      { args }: { args: Record<string, unknown> | null },
+    ) {
+      if (!existing || !args?.after) return incoming;
+      return { ...incoming, edges: [...existing.edges, ...incoming.edges] };
+    },
+  };
+}
+
 /** The app's cache: normalized by `id`, with the few type policies the contract needs. */
 export function createAppCache() {
   return new InMemoryCache({
@@ -33,17 +50,24 @@ export function createAppCache() {
       Query: {
         fields: {
           notificationPreferences: { merge: false },
-          // A place the app has already loaded (a nearby result, a check-in) answers `place(id)`
-          // from the cache; a place with missing fields is fetched as usual.
-          // The check-ins of a place are one growing list per place: a page that has a cursor is
-          // appended, a first page (also a refetch) replaces it. Newest first, as the server sends.
-          placeCheckIns: {
-            keyArgs: ['placeId'],
-            merge(existing, incoming, { args }) {
-              if (!existing || !args?.after) return incoming;
-              return { ...incoming, edges: [...existing.edges, ...incoming.edges] };
+          // Check-in lists are one growing list per owner (a place, a user's journal): a page that
+          // has a cursor is appended, a first page (also a refetch) replaces it. Newest first, as
+          // the server sends.
+          placeCheckIns: cursorList(['placeId']),
+          userCheckIns: cursorList(['userId', 'placeId']),
+          // A check-in already loaded by a list answers `checkIn(id)` the same way, so opening it is
+          // instant; fields the list did not select are fetched as usual.
+          checkIn: {
+            read(existing, { args, toReference }) {
+              if (existing) return existing;
+              const id = args?.id;
+              return typeof id === 'string'
+                ? toReference({ __typename: 'CheckIn', id })
+                : undefined;
             },
           },
+          // A place the app has already loaded (a nearby result, a check-in) answers `place(id)`
+          // from the cache; a place with missing fields is fetched as usual.
           place: {
             read(existing, { args, toReference }) {
               if (existing) return existing;

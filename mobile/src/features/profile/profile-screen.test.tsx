@@ -1,7 +1,15 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { routes } from '@/lib/routes';
+
+import { UserCheckInsDocument } from '@/features/checkin/checkin-operations';
+import {
+  checkInFixture,
+  connectionFixture,
+  graphqlError,
+  photo as checkInPhoto,
+} from '@/features/checkin/test-utils';
 
 import { OwnProfileDocument } from './profile-operations';
 import { ProfileScreen } from './profile-screen';
@@ -10,6 +18,7 @@ import { ownProfileData, photo, province, renderWithApi } from './test-utils';
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() },
   Stack: { Screen: () => null },
+  useFocusEffect: jest.fn(),
 }));
 
 beforeEach(() => {
@@ -160,26 +169,146 @@ describe('own profile tabs', () => {
     await fireEvent.press(screen.getByTestId('profile-entry-followers'));
     expect(router.push).toHaveBeenCalledWith(routes.followers('user-1'));
   });
+});
 
-  it('switches to Check-ins: an empty journal with a way forward', async () => {
-    const { release } = await renderWithApi(<ProfileScreen />, {
-      mocks: [success({ checkInsCount: 0 })],
-    });
+const journalMock = (
+  nodes: ReturnType<typeof checkInFixture>[],
+  next: string | null,
+  variables: Record<string, unknown> = {},
+) => ({
+  request: { query: UserCheckInsDocument, variables: { userId: 'user-1', ...variables } },
+  result: { data: { userCheckIns: connectionFixture(nodes, next) } },
+});
+
+async function openJournal(mocks: object[], profile = {}) {
+  const view = await renderWithApi(<ProfileScreen />, {
+    mocks: [success(profile), ...mocks] as never,
+  });
+  await view.release();
+  await screen.findByTestId('profile-name');
+  await fireEvent.press(screen.getByRole('tab', { name: 'Check-ins' }));
+  return view;
+}
+
+describe('own profile: the check-ins journal (PRF-4)', () => {
+  it('shows a skeleton, then the check-ins newest first', async () => {
+    const { release } = await openJournal([
+      journalMock([checkInFixture('c2', { caption: 'Newer' }), checkInFixture('c1')], null),
+    ]);
+    expect(screen.getByTestId('journal-skeleton')).toBeTruthy();
+    expect(screen.queryByTestId('profile-overview')).toBeNull();
+
     await release();
-    await screen.findByTestId('profile-name');
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Check-ins' }));
+    const cards = await screen.findAllByTestId(/^journal-check-in-c\d$/);
+    expect(cards.map((card) => card.props.testID)).toEqual([
+      'journal-check-in-c2',
+      'journal-check-in-c1',
+    ]);
+    expect(screen.queryByTestId('journal-skeleton')).toBeNull();
+    expect(screen.queryByTestId('journal-more')).toBeNull();
+  });
+
+  it('shows a designed empty state with a way forward when there are no check-ins', async () => {
+    const { release } = await openJournal([journalMock([], null)], { checkInsCount: 0 });
+    await release();
+
     expect(await screen.findByText('No check-ins yet')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Discover places' }));
     expect(router.push).toHaveBeenCalledWith(routes.explore);
   });
 
-  it('says honestly that the journal list is not available yet when check-ins exist', async () => {
-    const { release } = await renderWithApi(<ProfileScreen />, { mocks: [success()] });
+  it('loads the next page on demand and appends it, one request at a time', async () => {
+    const { release } = await openJournal([
+      journalMock([checkInFixture('c3'), checkInFixture('c2')], 'cursor-c2'),
+      journalMock([checkInFixture('c1')], null, { after: 'cursor-c2' }),
+    ]);
+    await release();
+    await screen.findByTestId('journal-check-in-c3');
+    expect(screen.queryByTestId('journal-check-in-c1')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('journal-more'));
+    expect(await screen.findByTestId('journal-more-loading')).toBeTruthy();
+    // Pressing again while the page is on its way does nothing (the button is gone).
+    expect(screen.queryByTestId('journal-more')).toBeNull();
+    await release();
+
+    expect(await screen.findByTestId('journal-check-in-c1')).toBeTruthy();
+    expect(screen.getByTestId('journal-check-in-c3')).toBeTruthy();
+    expect(screen.queryByTestId('journal-more')).toBeNull();
+  });
+
+  it('keeps the loaded check-ins and offers a retry when a later page fails', async () => {
+    const { release } = await openJournal([
+      journalMock([checkInFixture('c2')], 'cursor-c2'),
+      {
+        request: {
+          query: UserCheckInsDocument,
+          variables: { userId: 'user-1', after: 'cursor-c2' },
+        },
+        result: graphqlError('INTERNAL_ERROR'),
+      },
+      journalMock([checkInFixture('c1')], null, { after: 'cursor-c2' }),
+    ]);
+    await release();
+    await screen.findByTestId('journal-check-in-c2');
+
+    await fireEvent.press(screen.getByTestId('journal-more'));
+    await release();
+    const notice = await screen.findByTestId('journal-more-error');
+    expect(screen.getByTestId('journal-check-in-c2')).toBeTruthy();
+
+    await fireEvent.press(within(notice).getByRole('button', { name: 'Try again' }));
+    await release();
+    expect(await screen.findByTestId('journal-check-in-c1')).toBeTruthy();
+    expect(screen.queryByTestId('journal-more-error')).toBeNull();
+  });
+
+  it('shows an error with a retry when the first page fails', async () => {
+    const { release } = await openJournal([
+      {
+        request: { query: UserCheckInsDocument, variables: { userId: 'user-1' } },
+        result: graphqlError('INTERNAL_ERROR'),
+      },
+      journalMock([checkInFixture('c1')], null),
+    ]);
+    await release();
+    const notice = await screen.findByTestId('journal-error');
+
+    await fireEvent.press(within(notice).getByRole('button', { name: 'Try again' }));
+    await release();
+    expect(await screen.findByTestId('journal-check-in-c1')).toBeTruthy();
+    expect(screen.queryByTestId('journal-error')).toBeNull();
+  });
+
+  it('opens a check-in, its place and its photos from the journal', async () => {
+    const { release } = await openJournal([
+      journalMock(
+        [checkInFixture('c1', { photos: [checkInPhoto('p1'), checkInPhoto('p2')] })],
+        null,
+      ),
+    ]);
+    await release();
+    await screen.findByTestId('journal-check-in-c1');
+
+    await fireEvent.press(screen.getByTestId('journal-check-in-c1-open'));
+    expect(router.push).toHaveBeenCalledWith(routes.checkIn('c1'));
+    await fireEvent.press(screen.getByTestId('journal-check-in-c1-place'));
+    expect(router.push).toHaveBeenCalledWith(routes.place('place-1'));
+    await fireEvent(screen.getByTestId('journal-check-in-c1-photos'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 225 } },
+    });
+    await fireEvent.press(screen.getByTestId('journal-check-in-c1-photos-photo-1'));
+    expect(router.push).toHaveBeenCalledWith(routes.checkInPhotos('c1', 1));
+  });
+
+  it('does not ask for the journal while the Overview tab is open', async () => {
+    const { release, gate } = await renderWithApi(<ProfileScreen />, {
+      mocks: [success()] as never,
+    });
     await release();
     await screen.findByTestId('profile-name');
-
-    await fireEvent.press(screen.getByRole('tab', { name: 'Check-ins' }));
-    expect(await screen.findByText('58 check-ins')).toBeTruthy();
+    expect(gate.held()).toBe(false);
+    expect(screen.queryByTestId('journal-skeleton')).toBeNull();
   });
 });

@@ -1,11 +1,13 @@
 import { useQuery } from '@apollo/client/react';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, View } from 'react-native';
 
+import { CheckInCard, CheckInCardsSkeleton } from '@/features/checkin/check-in-card';
 import { MapSurface } from '@/features/map';
 import { DataState, useRefresh } from '@/features/system/data-state';
+import { useLoadMore } from '@/features/system/use-load-more';
 import { useErrorMessage } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import {
@@ -21,7 +23,6 @@ import {
 } from '@/ui';
 
 import { PlaceBadges } from './place-badges';
-import { PlaceCheckInItem, PlaceCheckInsSkeleton } from './place-check-in-item';
 import { PlaceHero } from './place-hero';
 import type { PlaceDetail } from './place-types';
 import { PlaceVisitCard } from './place-visit-card';
@@ -114,26 +115,13 @@ export function PlaceScreen() {
   const { refreshing, onRefresh } = useRefresh(refetchAll);
   useRefetchOnRefocus(() => void refetchAll().catch(() => undefined));
 
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [moreError, setMoreError] = useState<unknown>(null);
-  const inFlight = useRef(false);
   const endCursor = connection?.pageInfo.endCursor;
   const hasNextPage = connection?.pageInfo.hasNextPage ?? false;
-  const { fetchMore } = checkIns;
-  const loadMore = useCallback(async () => {
-    if (inFlight.current || !hasNextPage || !endCursor) return;
-    inFlight.current = true;
-    setLoadingMore(true);
-    setMoreError(null);
-    try {
-      await fetchMore({ variables: { after: endCursor } });
-    } catch (error) {
-      setMoreError(error ?? new Error('fetchMore failed'));
-    } finally {
-      inFlight.current = false;
-      setLoadingMore(false);
-    }
-  }, [fetchMore, hasNextPage, endCursor]);
+  const { loadMore, loadingMore, moreError } = useLoadMore(
+    checkIns.fetchMore,
+    hasNextPage,
+    endCursor,
+  );
 
   const listError = checkIns.error && !connection ? checkIns.error : null;
   const edges = place && connection ? connection.edges : [];
@@ -162,7 +150,13 @@ export function PlaceScreen() {
               {(data) => <PlaceContent place={data} />}
             </DataState>
           }
-          renderItem={({ item }) => <PlaceCheckInItem checkIn={item.node} />}
+          renderItem={({ item }) => (
+            <CheckInCard
+              checkIn={item.node}
+              showPlace={false}
+              testID={`place-check-in-${item.node.id}`}
+            />
+          )}
           ListEmptyComponent={
             !place ? undefined : listError ? (
               <Notice
@@ -180,7 +174,7 @@ export function PlaceScreen() {
                 ]}
               />
             ) : !connection ? (
-              <PlaceCheckInsSkeleton
+              <CheckInCardsSkeleton
                 testID="place-check-ins-skeleton"
                 label={t('places.detail.checkIns.loading')}
               />
@@ -205,7 +199,7 @@ export function PlaceScreen() {
                   actions={[{ label: t('ui.retry'), onPress: () => void loadMore() }]}
                 />
               ) : loadingMore ? (
-                <PlaceCheckInsSkeleton
+                <CheckInCardsSkeleton
                   testID="place-check-ins-more-loading"
                   label={t('places.detail.checkIns.loading')}
                 />

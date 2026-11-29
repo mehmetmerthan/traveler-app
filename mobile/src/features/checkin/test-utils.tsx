@@ -177,3 +177,40 @@ export const createMock = (
   input: Record<string, unknown>,
   response: { result: object } | { error: Error },
 ) => ({ request: createRequest(input), ...response });
+
+/** A check-in as every list and the detail select it (`CheckInFields`); override any field. */
+export function checkInFixture(id = 'c1', overrides: Record<string, unknown> = {}) {
+  return {
+    __typename: 'CheckIn' as const,
+    id,
+    caption: `Caption of ${id}`,
+    createdAt: '2026-11-20T10:00:00Z',
+    editedAt: null,
+    viewerCanEdit: true,
+    viewerCanDelete: true,
+    author: {
+      __typename: 'User' as const,
+      id: userFixture.id,
+      username: userFixture.username,
+      firstName: userFixture.firstName,
+      lastName: userFixture.lastName,
+      avatar: null,
+    },
+    place: placeFixture(),
+    photos: [] as ReturnType<typeof import('@/features/profile/test-utils').photo>[],
+    ...overrides,
+  };
+}
+
+/** A page of check-ins; `next` is the cursor of the following page, or null for the last one. */
+export function connectionFixture(nodes: ReturnType<typeof checkInFixture>[], next: string | null) {
+  return {
+    __typename: 'CheckInConnection' as const,
+    edges: nodes.map((node) => ({
+      __typename: 'CheckInEdge' as const,
+      cursor: `cursor-${node.id}`,
+      node,
+    })),
+    pageInfo: { __typename: 'PageInfo' as const, hasNextPage: next !== null, endCursor: next },
+  };
+}

@@ -73,35 +73,6 @@ export const PlaceDetailDocument = graphql(`
   }
 `);
 
-/** What a compact check-in item needs; P3-06's full card extends this selection. */
-export const PlaceCheckInFieldsFragment = graphql(`
-  fragment PlaceCheckInFields on CheckIn {
-    id
-    caption
-    createdAt
-    author {
-      id
-      username
-      firstName
-      lastName
-      avatar {
-        id
-        url
-        thumbnailUrl
-        width
-        height
-      }
-    }
-    photos {
-      id
-      url
-      thumbnailUrl
-      width
-      height
-    }
-  }
-`);
-
 /** The check-ins at a place that the viewer may see, newest first, one page at a time. */
 export const PlaceCheckInsDocument = graphql(`
   query PlaceCheckIns($placeId: ID!, $after: String) {
@@ -109,7 +80,7 @@ export const PlaceCheckInsDocument = graphql(`
       edges {
         cursor
         node {
-          ...PlaceCheckInFields
+          ...CheckInFields
         }
       }
       pageInfo {

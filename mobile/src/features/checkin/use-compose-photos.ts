@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { AppError, normalizeError, useErrorMessage, useRestAccess } from '@/lib/api';
 import { uploadMedia, useImageService, type PreparedImage } from '@/lib/media';
@@ -12,15 +12,26 @@ export type PhotoSource = 'library' | 'camera';
 export type PhotoLimits = { maxPhotos: number; maxUploadBytes: number };
 
 /**
- * Picks, optimizes and uploads the photos of the compose session. Every photo is uploaded as
- * soon as it is chosen and lives in the compose store, so a failed upload leaves the caption
- * and the other photos untouched and the failed one can be retried, replaced or removed.
+ * Where the photos of one session live. The compose flow keeps them in the compose store, the
+ * edit screen in a store of its own; the picker and the uploads work against this interface.
  */
-export function useComposePhotos(clientRequestId: string, limits: PhotoLimits) {
+export type PhotoListAccess = {
+  list: () => readonly ComposePhoto[];
+  /** Appends a photo, or replaces the one with `replaceKey` in the same position. */
+  put: (photo: ComposePhoto, replaceKey?: string) => void;
+  update: (key: string, patch: Partial<ComposePhoto>) => void;
+  remove: (key: string) => void;
+};
+
+/**
+ * Picks, optimizes and uploads photos into a `PhotoListAccess`. Every photo is uploaded as soon
+ * as it is chosen, so a failed upload leaves the caption and the other photos untouched and the
+ * failed one can be retried, replaced or removed.
+ */
+export function usePhotoPicker(access: PhotoListAccess, limits: PhotoLimits) {
   const imageService = useImageService();
   const { authFetch, restBaseUrl } = useRestAccess();
   const message = useErrorMessage();
-  const { putPhoto, updatePhoto, removePhoto } = useComposeStore.getState();
   const [picking, setPicking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [permission, setPermission] = useState<Exclude<PermissionState, 'granted'> | null>(null);
@@ -28,15 +39,15 @@ export function useComposePhotos(clientRequestId: string, limits: PhotoLimits) {
 
   const upload = useCallback(
     async (key: string, image: PreparedImage) => {
-      updatePhoto(clientRequestId, key, { status: 'uploading', error: undefined });
+      access.update(key, { status: 'uploading', error: undefined });
       try {
         const media = await uploadMedia(authFetch, restBaseUrl, image);
-        updatePhoto(clientRequestId, key, { status: 'uploaded', media, error: undefined });
+        access.update(key, { status: 'uploaded', media, error: undefined });
       } catch (error) {
-        updatePhoto(clientRequestId, key, { status: 'failed', error: normalizeError(error) });
+        access.update(key, { status: 'failed', error: normalizeError(error) });
       }
     },
-    [authFetch, restBaseUrl, clientRequestId, updatePhoto],
+    [authFetch, restBaseUrl, access],
   );
 
   /** Adds the images (or swaps the one at `replaceKey`), then uploads them one after another. */
@@ -47,12 +58,10 @@ export function useComposePhotos(clientRequestId: string, limits: PhotoLimits) {
         image,
         status: 'uploading',
       }));
-      added.forEach((photo, index) =>
-        putPhoto(clientRequestId, photo, index === 0 ? replaceKey : undefined),
-      );
-      for (const photo of added) await upload(photo.key, photo.image);
+      added.forEach((photo, index) => access.put(photo, index === 0 ? replaceKey : undefined));
+      for (const photo of added) if (photo.image) await upload(photo.key, photo.image);
     },
-    [clientRequestId, putPhoto, upload],
+    [access, upload],
   );
 
   const choose = useCallback(
@@ -63,8 +72,7 @@ export function useComposePhotos(clientRequestId: string, limits: PhotoLimits) {
       setNotice(null);
       setPermission(null);
       try {
-        const current = useComposeStore.getState().session?.photos.length ?? 0;
-        const room = replaceKey ? 1 : limits.maxPhotos - current;
+        const room = replaceKey ? 1 : limits.maxPhotos - access.list().length;
         if (room <= 0) return;
         const options = { maxBytes: limits.maxUploadBytes };
         const result =
@@ -85,24 +93,24 @@ export function useComposePhotos(clientRequestId: string, limits: PhotoLimits) {
         setPicking(false);
       }
     },
-    [imageService, limits.maxPhotos, limits.maxUploadBytes, addImages, message],
+    [imageService, limits.maxPhotos, limits.maxUploadBytes, access, addImages, message],
   );
 
   /** Uploads a failed photo again. */
   const retry = useCallback(
     (key: string) => {
-      const photo = useComposeStore.getState().session?.photos.find((p) => p.key === key);
-      if (photo && photo.status === 'failed') void upload(key, photo.image);
+      const photo = access.list().find((p) => p.key === key);
+      if (photo && photo.status === 'failed' && photo.image) void upload(key, photo.image);
     },
-    [upload],
+    [access, upload],
   );
 
   const remove = useCallback(
     (key: string) => {
       setNotice(null);
-      removePhoto(clientRequestId, key);
+      access.remove(key);
     },
-    [clientRequestId, removePhoto],
+    [access],
   );
 
   return {
@@ -115,4 +123,18 @@ export function useComposePhotos(clientRequestId: string, limits: PhotoLimits) {
     dismissNotice: () => setNotice(null),
     dismissPermission: () => setPermission(null),
   };
+}
+
+/** The photos of the compose session, kept in the compose store under the session's request id. */
+export function useComposePhotos(clientRequestId: string, limits: PhotoLimits) {
+  const access = useMemo<PhotoListAccess>(() => {
+    const { putPhoto, updatePhoto, removePhoto } = useComposeStore.getState();
+    return {
+      list: () => useComposeStore.getState().session?.photos ?? [],
+      put: (photo, replaceKey) => putPhoto(clientRequestId, photo, replaceKey),
+      update: (key, patch) => updatePhoto(clientRequestId, key, patch),
+      remove: (key) => removePhoto(clientRequestId, key),
+    };
+  }, [clientRequestId]);
+  return usePhotoPicker(access, limits);
 }

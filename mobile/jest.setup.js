@@ -20,3 +20,15 @@ jest.mock('react-native-maps', () => {
   const Marker = () => React.createElement(View, { testID: 'native-map-marker' });
   return { __esModule: true, default: MapView, Marker, PROVIDER_GOOGLE: 'google' };
 });
+
+// Gesture Handler has no native module under Jest: the library's own mock makes gestures inert.
+require('react-native-gesture-handler/jestSetup');
+
+// The real binding installer asks the worklets library for its UI runtime, which does not exist
+// under Jest (it reports "not supported on web") and throws from a microtask after the test ran.
+jest.mock(
+  'react-native-gesture-handler/lib/module/handlers/gestures/installUIRuntimeBindings',
+  () => ({
+    installUIRuntimeBindings: () => undefined,
+  }),
+);

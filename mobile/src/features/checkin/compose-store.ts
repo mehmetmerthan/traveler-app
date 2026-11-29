@@ -14,7 +14,8 @@ export type ComposePhotoStatus = 'uploading' | 'uploaded' | 'failed';
 export type ComposePhoto = {
   /** Local id (never sent to the server): keeps a tile stable while its upload runs. */
   key: string;
-  image: PreparedImage;
+  /** The optimized local image. Absent for a photo that is already saved on a check-in (editing). */
+  image?: PreparedImage;
   status: ComposePhotoStatus;
   media?: UploadedMedia;
   error?: AppError;

@@ -11,9 +11,9 @@
 
 - **Current phase:** P3 — Places, check-ins and the personal map
 - **Next task:** P3-07 (backend) beside P3-06
-- **In flight:** P3-06 (mobile-dev)
+- **In flight:** none
 - **Notes:** P3-01 to P3-05 committed. P3-06 is in flight; P3-07 (visited places and regions) can run beside it; then P3-08 and P3-GATE.
-- **Last updated:** 2026-11-29 13:22 by the Coordinator
+- **Last updated:** 2026-11-29 13:37 by the Coordinator
 
 ## Tasks
 
@@ -60,8 +60,8 @@
 | P3-03 | Backend: check-in lifecycle | backend-dev | DONE | 2026-11-29 13:22 | BR-3 pipeline, idempotency, counters, edit, soft delete, reads, in-transaction events; 648 backend tests; review APPROVE (4 MINOR fixed in 1 round); D-060 |
 | P3-04 | Mobile: check-in flow | mobile-dev | DONE | 2026-11-29 12:44 | Nearby, compose, result with every failure state; stable request id; 813 mobile tests; D-058 |
 | P3-05 | Mobile: place detail | mobile-dev | DONE | 2026-11-29 12:58 | Place screen with hero, visit card, static map preview, badge area, paginated check-ins; react-native-maps 1.29.11 behind `MapSurface`; 848 mobile tests; D-059 |
-| P3-06 | Mobile: check-in history, detail and editing | mobile-dev | IN_PROGRESS | 2026-11-29 12:59 | From P3-04 (D-058): the result screen's "View check-in" opens `/check-in/[checkInId]`, a placeholder until this task. From P3-05 (D-059): replace or extend `PlaceCheckInItem` (reads only the `PlaceCheckInFields` fragment) with `CheckInCard`; `userCheckIns` can use the `placeCheckIns` field-policy pattern |
-| P3-07 | Backend: visited places and regions | backend-dev | TODO | — | From P3-01 (D-056): `visitedPlaces` is a plain list of lean entries; `userCheckIns(userId, placeId)` serves the marker sheet; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT`. From P3-03 (D-060): read `user_place_visit` directly (a row always means at least one non-deleted visit) |
+| P3-06 | Mobile: check-in history, detail and editing | mobile-dev | DONE | 2026-11-29 13:37 | `CheckInCard`, carousel, zoomable viewer, profile journal, detail, edit, delete; 930 mobile tests; D-061 |
+| P3-07 | Backend: visited places and regions | backend-dev | IN_PROGRESS | 2026-11-29 13:22 | From P3-01 (D-056): `visitedPlaces` is a plain list of lean entries; `userCheckIns(userId, placeId)` serves the marker sheet; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT`. From P3-03 (D-060): read `user_place_visit` directly (a row always means at least one non-deleted visit) |
 | P3-08 | Mobile: personal visit map | mobile-dev | TODO | — | From P3-05 (D-059): reuse `MapSurface` (`src/features/map/`, props `interactive`, `points`, `onPointPress`; library mocked in `jest.setup.js`); the designed `MapMarker` and cluster marker of DESIGN_SYSTEM §9.6 are still to build |
 | P3-GATE | Phase 3 gate | coordinator | TODO | — | |
 
@@ -74,11 +74,11 @@
 | P4-03 | Backend: feed, likes and comments | backend-dev | TODO | — | From P3-03 review (NOTE-7): likes and comments referencing `checkin` need `ON DELETE CASCADE` or an eraser ordered before `CheckInAccountEraser` (order 15); maintain `checkin.like_count` / `comment_count` (exist, not maintained) and correct other users' counters on erasure |
 | P4-04 | Backend: notifications and push | backend-dev | TODO | — | From P2-05: `NotificationPreferenceService.isPushEnabled` is ready for the push sender |
 | P4-05 | Backend: search, explore, reports and feedback | backend-dev | TODO | — | From P3-02: `place.checkin_count_30d` exists but nothing maintains it; popular places (BR-19.4) need it maintained or computed from `checkin`. From P3-03: popular places can compute from `checkin` (`ix_checkin_place_created`, `scoring_eligible`); flagged check-ins for moderation are `checkin.moderation_flag` (`ix_checkin_flagged`) |
-| P4-06 | Mobile: home feed, likes and comments | mobile-dev | TODO | — | |
-| P4-07 | Mobile: user profiles and follow flows | mobile-dev | TODO | — | |
+| P4-06 | Mobile: home feed, likes and comments | mobile-dev | TODO | — | From P3-06 (D-061): fill `CheckInSocialSlot` and the `CheckInCard` footer; restore a detail → likers navigation test (the placeholder-based one was replaced) |
+| P4-07 | Mobile: user profiles and follow flows | mobile-dev | TODO | — | From P3-06 (D-061): reuse `useUserCheckIns(userId)`, `JournalEmpty` and `JournalFooter`; read `isContentHidden` from the profile query (`UserCheckIns` does not select it) |
 | P4-08 | Mobile: explore and search | mobile-dev | TODO | — | |
 | P4-09 | Mobile: notification center and push registration | mobile-dev | TODO | — | |
-| P4-10 | Mobile: blocking, reporting and privacy controls | mobile-dev | TODO | — | |
+| P4-10 | Mobile: blocking, reporting and privacy controls | mobile-dev | TODO | — | From P3-06 (D-061): the check-in detail offers a Report action when `viewerCanEdit` is false; wire it to `reportContent` |
 | P4-GATE | Phase 4 gate | coordinator | TODO | — | |
 
 ### Phase 5 — Gamification

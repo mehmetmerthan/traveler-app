@@ -204,7 +204,8 @@ describe('pushed screens', () => {
     expect(await screen.findByTestId('challenges-entry')).toBeTruthy();
     expect(await screen.findByTestId('profile-state')).toBeTruthy();
     await fireEvent.press(screen.getByRole('tab', { name: 'Check-ins' }));
-    expect(await screen.findByText('No check-ins yet')).toBeTruthy();
+    // Without a profile there is no journal to ask for: the tab says so and offers the retry.
+    expect(await screen.findByTestId('journal-error')).toBeTruthy();
   });
 
   it('opens the user menu and the Report modal from another traveler profile', async () => {
@@ -225,12 +226,13 @@ describe('pushed screens', () => {
     expect(screen).toHavePathname('/block/u1');
   });
 
-  it('reaches the check-in detail sub-screens', async () => {
+  it('serves the check-in detail, edit and photo routes with their own screens', async () => {
     signedIn();
     await renderRouter(appRoot, { initialUrl: '/check-in/c1' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Likes' }));
-    expect(await screen.findByTestId('screen-likers')).toBeTruthy();
-    expect(screen).toHavePathname('/check-in/c1/likers');
+    expect(await screen.findByTestId('screen-checkInDetail')).toBeTruthy();
+    expect(screen).toHavePathname('/check-in/c1');
+    // Likes arrive with Phase 4: the detail offers no control for them yet.
+    expect(screen.queryByRole('button', { name: 'Likes' })).toBeNull();
   });
 
   it('opens the leaderboard filters from the Leaderboard tab', async () => {

@@ -123,21 +123,9 @@
       "title": "Leaderboard",
       "body": "Rankings of travelers by points will appear here."
     },
-    "checkInDetail": {
-      "title": "Check-in",
-      "body": "The check-in, its photos and comments will appear here."
-    },
-    "checkInEdit": {
-      "title": "Edit check-in",
-      "body": "Changing your note and photos will be here."
-    },
     "likers": {
       "title": "Likes",
       "body": "People who liked this check-in will appear here."
-    },
-    "photoViewer": {
-      "title": "Photos",
-      "body": "Check-in photos will open full screen here."
     },
     "place": {
       "title": "Place",
@@ -298,12 +286,7 @@
           "body": "Check-ins you are allowed to see will appear here."
         },
         "more": "Show more",
-        "moreErrorTitle": "More check-ins could not be loaded",
-        "itemLabel": "{{name}}, {{when}}",
-        "photos": {
-          "one": "{{count}} photo",
-          "other": "{{count}} photos"
-        }
+        "moreErrorTitle": "More check-ins could not be loaded"
       }
     }
   },
@@ -458,6 +441,86 @@
       "missing": {
         "title": "This result is no longer available",
         "body": "Your check-in was saved. Open it to see the details."
+      }
+    },
+    "card": {
+      "headerLabel": "{{name}}, {{when}}",
+      "openLabel": "Open check-in by {{name}}, {{when}}",
+      "authorLabel": "Open the profile of {{name}}",
+      "edited": "Edited",
+      "editedLabel": "This check-in was edited",
+      "placeLabel": "{{name}}, {{where}}. Open place",
+      "placeLabelPlain": "{{name}}. Open place",
+      "photosLabel": "Photos of this check-in",
+      "photoPosition": "Photo {{index}} of {{total}}",
+      "photoOpen": "Photo {{index}} of {{total}}. Open full screen",
+      "photoOpenSingle": "Photo. Open full screen",
+      "photoNext": "Next photo",
+      "photoPrevious": "Previous photo",
+      "loading": "Loading check-ins"
+    },
+    "viewer": {
+      "title": "Photos",
+      "close": "Close photo viewer",
+      "position": "Photo {{index}} of {{total}}",
+      "label": "Photo {{index}} of {{total}}. Pinch or double tap to zoom.",
+      "zoomed": "Zoomed in. Double tap to zoom out.",
+      "gone": {
+        "title": "No photos to show",
+        "body": "This check-in has no photos, or it is no longer available.",
+        "action": "Go back"
+      }
+    },
+    "journal": {
+      "loading": "Loading your check-ins",
+      "errorTitle": "Your check-ins could not be loaded",
+      "more": "Show more",
+      "moreErrorTitle": "More check-ins could not be loaded",
+      "emptyTitle": "No check-ins yet",
+      "emptyBody": "Check in at a place you visit and it will appear here, newest first."
+    },
+    "detail": {
+      "title": "Check-in",
+      "loading": "Loading check-in",
+      "gone": {
+        "title": "This check-in is not available",
+        "body": "It may have been deleted, or its owner may have made it private.",
+        "action": "Go back"
+      },
+      "edit": "Edit",
+      "delete": "Delete",
+      "ownerActions": "Your check-in",
+      "deleteTitle": "Delete this check-in?",
+      "deleteBody": "The points it earned are taken back and your counts are updated. This cannot be undone.",
+      "deleteConfirm": "Delete",
+      "deleteCancel": "Keep it",
+      "deleted": "Check-in deleted",
+      "deleteFailed": "The check-in could not be deleted"
+    },
+    "edit": {
+      "title": "Edit check-in",
+      "loading": "Loading the check-in",
+      "save": "Save changes",
+      "saved": "Check-in updated",
+      "noChanges": "Change the caption or the photos to save.",
+      "discardTitle": "Discard your changes?",
+      "discardBody": "You have changes that are not saved. If you leave now, they will be lost.",
+      "discard": "Discard",
+      "keepEditing": "Keep editing",
+      "problem": {
+        "validationTitle": "Some changes cannot be saved",
+        "validationBody": "Check the caption and the photos, then try again.",
+        "forbiddenTitle": "You cannot edit this check-in",
+        "forbiddenBody": "Only the person who checked in can change it.",
+        "networkTitle": "No connection",
+        "networkBody": "Your changes are kept. Check your connection and try again.",
+        "genericTitle": "Your changes could not be saved",
+        "retry": "Try again"
+      },
+      "gone": {
+        "title": "This check-in is not available",
+        "body": "It may have been deleted. There is nothing to edit.",
+        "action": "Go back"
       }
     }
   },
@@ -689,12 +752,6 @@
       "mapEmpty": "The places you visit will be pinned on your map.",
       "achievements": "Special achievements",
       "achievementsEmpty": "Rare achievements you unlock will be shown here."
-    },
-    "checkIns": {
-      "emptyTitle": "No check-ins yet",
-      "emptyBody": "Check in at a place you visit and it will appear here, newest first.",
-      "countTitle": "{{count}} check-ins",
-      "countBody": "Your travel journal list is not available in the app yet. Your check-ins are safe."
     },
     "photos": {
       "library": "Choose from library",

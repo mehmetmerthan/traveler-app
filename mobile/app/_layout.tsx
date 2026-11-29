@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import { Platform } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { I18nextProvider } from 'react-i18next';
 
 import { createAppApiRuntime } from '@/features/auth/api-runtime';
@@ -125,27 +126,29 @@ export default function RootLayout() {
   if (!launched) return null;
 
   return (
-    <ThemeProvider>
-      <I18nextProvider i18n={i18n}>
-        <AppErrorBoundary>
-          <ConnectivityProvider>
-            <ApolloProvider client={runtime.client}>
-              <RestAccessProvider value={rest}>
-                <AuthProvider service={authService}>
-                  <ToastProvider>
-                    <CelebrationProvider>
-                      <RefetchOnReconnect />
-                      <ConnectivityBanner>
-                        <ThemedStack onRetryRestore={() => restoreSession(source)} />
-                      </ConnectivityBanner>
-                    </CelebrationProvider>
-                  </ToastProvider>
-                </AuthProvider>
-              </RestAccessProvider>
-            </ApolloProvider>
-          </ConnectivityProvider>
-        </AppErrorBoundary>
-      </I18nextProvider>
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider>
+        <I18nextProvider i18n={i18n}>
+          <AppErrorBoundary>
+            <ConnectivityProvider>
+              <ApolloProvider client={runtime.client}>
+                <RestAccessProvider value={rest}>
+                  <AuthProvider service={authService}>
+                    <ToastProvider>
+                      <CelebrationProvider>
+                        <RefetchOnReconnect />
+                        <ConnectivityBanner>
+                          <ThemedStack onRetryRestore={() => restoreSession(source)} />
+                        </ConnectivityBanner>
+                      </CelebrationProvider>
+                    </ToastProvider>
+                  </AuthProvider>
+                </RestAccessProvider>
+              </ApolloProvider>
+            </ConnectivityProvider>
+          </AppErrorBoundary>
+        </I18nextProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }

@@ -149,6 +149,15 @@ the list above.)*
 - [ ] Screen reader order and labels (hero, visit card, map label, badge area, check-in items); largest font scale; reduce motion with the skeletons.
 - [ ] The native header shows the place name and the back gesture works; real `placeCheckIns` data once P3-03 is in (only `MockLink` tests so far).
 
+**P3-06 — Check-in card, journal, detail and editing** (needs the backend from P3-03; rebuild the development build: gesture handler)
+- [ ] Photo viewer: pinch zooms about the fingers (up to 4×), double tap zooms and resets, panning stops at the photo edges, a pinch below fit springs back, paging is off while zoomed, swipe-down dismiss threshold and spring-back, diagonal swipes decided correctly, Android back and iOS swipe-back close it, reduce motion, gestures inside the full-screen modal on an Android release build.
+- [ ] Carousel: paging feel and page dots (3 to 5 photos), vertical list scroll not blocked, no flash of the single-photo layout, thumbnails in lists and display versions on the detail loaded with the token.
+- [ ] Card layout in Turkish and English with long names and captions, 200 % font scale, 44 pt targets on header, caption, place line and photos.
+- [ ] Journal: pagination near the end of a long list, pull-to-refresh on both profile tabs without a jump, refresh after returning from an edit or delete.
+- [ ] Detail: the more-menu only on other people's check-ins, the delete dialog and its error, the toast and back navigation after delete.
+- [ ] Edit: keyboard with caption and photo strip, camera permission sheet, replace keeps the position, the leave guard on header back, swipe-back and hardware back, Save disabled while photos upload.
+- [ ] Place screen: the new cards without the place line.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real
