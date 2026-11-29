@@ -371,6 +371,40 @@ CLAUDE.md     Entry point for every agent
   race-safe optimistic likes; feed refresh merges; Explore never forces a location prompt; push
   permission only from the notification center's invitation; a generic cache cleanup after a block.
 
+**Conventions settled in Phase 5 (gamification)**
+
+- Contract (D-074): five schema files; a user's whole badge page in one call; one definition per
+  monthly winner badge, earned once per month (`UserBadge.month`); artwork keys derived from the
+  badge code. Badges, badge progress and statistics are content of their user: hidden means empty
+  lists with `isContentHidden` (null for statistics), and a blocked or suspended user is `NOT_FOUND`.
+- Points (D-076): `PointLedger` is the only writer of the ledger, the point totals and the monthly
+  rows. Awards are idempotent by the BR-4.3 key. Reversals are `REVERSAL` rows, with generations
+  so that a reversed first-visit bonus can be earned again. A finalized month never changes. The
+  check-in listeners run in one transaction in a fixed order: points 100, badges 200, challenges
+  300. Their outcome is kept in `CheckInAwards` and replayed for a repeated request.
+- Badges (D-075, D-080): definitions are data, and rewards default to the tier's `point_rule`
+  amount. A badge is earned once and never revoked, and is evaluated after points in the check-in
+  transaction. A flagged check-in earns no landmark or city badge (BR-7.4 clarified). The engine's
+  public entry points are `grantReward`, `reevaluate` and `grantMonthlyWinner`.
+- Challenges (D-082): templates with monthly instances, created idempotently by a job, a startup
+  catch-up and inside a check-in. Enrollment is lazy. Progress is always recounted from the stored
+  check-ins. A challenge completes exactly once, and expiry is decided at read time.
+- Leaderboards and the monthly close (D-083): dense ranks over the rows the viewer can see, keyset
+  cursors that carry the rank, and the BR-2 page size. The close is one transaction per month,
+  behind a month gate that every ledger award shares. The frozen archive keeps no identity. A late
+  award for a closed month reaches only the ledger and the total.
+- Statistics (D-084): every non-deleted check-in counts, as in the profile counters. All figures
+  come from one read-only snapshot and use the visit map's single city key.
+- Mobile (D-075, D-077, D-078, D-079, D-081):
+  - One `BadgeArt` renderer draws every badge from its key, group and tier.
+  - The check-in result shows the server's point lines and total, then celebrates badges, then
+    challenges.
+  - A per-user device record ensures that no completion is celebrated twice and that history is
+    never replayed on a new device.
+  - Another user's Overview shows badges and statistics, with the visibility of badges.
+  - The leaderboard has in-screen audience and period controls, a podium of server ranks 1 to 3,
+    and the viewer's row in place or pinned.
+
 **Compatibility checked**
 
 - Expo SDK 58 (`expo` 58.1.0) ↔ React Native 0.88.1 ↔ React 19.3.0 ↔ Node.js 24.14.0: the
@@ -437,3 +471,15 @@ CLAUDE.md     Entry point for every agent
 - Expo push receipts are not polled; a device that vanishes after the send ticket keeps its
   token until the next send reports `DeviceNotRegistered` (P6-05, D-071). The live Expo push
   service and the Places API have never been called in this run.
+- The monthly close runs every 10 minutes after a 5-minute grace, so a month's winners are
+  announced up to about 15 minutes after midnight in the app timezone. A check-in that commits
+  after its month was closed still adds to the total, but not to the closed month (D-083).
+- Leaderboard ranks are dense over the rows the viewer can see, so two viewers with different
+  blocks can see different ranks for one user (by design). A mid-table viewer's own rank is a
+  count proportional to the rank (about 10 ms at 10 000 ranked users); revisit at much larger
+  user counts (D-083).
+- The statistics streak reads all of one user's non-deleted check-ins; a partial index is the
+  next step if one user's check-ins grow very large (D-084).
+- Challenge celebrations are recorded per device: a completion that happened on another device
+  before this device first opened the app is never celebrated (D-079).
+- Badge artwork is the in-house SVG set until final art is supplied (D-075, H-011).

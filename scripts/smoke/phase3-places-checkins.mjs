@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import {
   BASE, assert, assertEqual, gql, gqlOk, tinyPng, uploadMedia, download,
 } from './lib.mjs';
+import { Journey, RESULT_FIELDS, assertResult } from './gamification-model.mjs';
 
 const PLACE = `id name countryCode provinceCode latitude longitude grantsBadge viewerVisitCount
   category { code name iconKey }`;
@@ -12,7 +13,7 @@ const CHECKIN = `id caption createdAt editedAt viewerCanEdit viewerCanDelete pla
 const CREATE = `mutation($i: CreateCheckInInput!) { createCheckIn(input: $i) {
   isReplay scoringEligible nonScoringReason
   points { total lines { reason amount } }
-  newBadges { id } completedChallenges { id } challengeProgress { id }
+  ${RESULT_FIELDS}
   checkIn { ${CHECKIN} } } }`;
 const JOURNAL = 'query($u: ID!) { userCheckIns(userId: $u) { edges { node { id } } } }';
 
@@ -105,10 +106,14 @@ export const steps = [
       assertEqual(r.isReplay, false, 'isReplay');
       assertEqual(r.scoringEligible, true, 'scoringEligible');
       assertEqual(r.nonScoringReason, null, 'nonScoringReason');
-      assertEqual(r.points.lines.length, 0, 'points lines (Phase 5 fills them)');
-      assertEqual(r.points.total, 0, 'points total');
-      assert(r.newBadges.length === 0 && r.completedChallenges.length === 0 && r.challengeProgress.length === 0,
-        'gamification lists must be empty before Phase 5');
+      // Phase 5 (SEED_CATALOG sections 2, 3 and 5, via gamification-model.mjs): CHECKIN_BASE 10, CHECKIN_WITH_PHOTO 5,
+      // FIRST_VISIT_PLACE 15, FIRST_VISIT_CITY 50, FIRST_VISIT_COUNTRY 100; the badges LM_SULTANAHMET, CITY_ISTANBUL and
+      // ACH_FIRST_STEP, 50 each on one BADGE_STANDARD line (the badge points are part of points.total); the challenge
+      // BADGE_COMPLETION (3 badges, 150) completes; the other active challenges report their first progress.
+      ctx.p3.journey = new Journey();
+      const expected = ctx.p3.journey.record('SULTANAHMET', true, r.checkIn.createdAt);
+      assertEqual(expected.total, 480, 'model total of the first check-in (180 + 150 + 150)');
+      assertResult(r, expected, 'first check-in');
       assertEqual(r.checkIn.caption, 'Smoke visit', 'caption');
       assertEqual(r.checkIn.photos.length, 1, 'photo count');
       assertEqual(r.checkIn.photos[0].id, ctx.p3.media1, 'photo id');
@@ -124,6 +129,9 @@ export const steps = [
       const d = await gqlOk(CREATE, { i: ctx.p3.input1 }, t);
       assertEqual(d.createCheckIn.isReplay, true, 'isReplay on replay');
       assertEqual(d.createCheckIn.checkIn.id, ctx.p3.c1.id, 'replayed check-in id');
+      assertEqual(d.createCheckIn.points.total, 480, 'a replay shows the stored points total (BR-3.2)');
+      assertEqual(JSON.stringify(d.createCheckIn.newBadges.map((b) => b.code)), JSON.stringify(['LM_SULTANAHMET', 'CITY_ISTANBUL', 'ACH_FIRST_STEP']), 'a replay shows the stored badges');
+      assertEqual(d.createCheckIn.completedChallenges.length, 1, 'a replay shows the stored completed challenge');
       const j = await gqlOk(JOURNAL, { u: ctx.p3.userId }, t);
       assertEqual(j.userCheckIns.edges.length, 1, 'journal entries after replay');
     },
@@ -161,7 +169,12 @@ export const steps = [
       assertEqual(r.isReplay, false, 'isReplay');
       assertEqual(r.scoringEligible, false, 'scoringEligible within the cooldown (BR-3.8)');
       assertEqual(r.nonScoringReason, 'SAME_PLACE_COOLDOWN', 'nonScoringReason');
+      // BR-1.5: a check-in inside the cooldown earns nothing, no badge and moves no challenge.
+      assertResult(r, ctx.p3.journey.record('SULTANAHMET', false, r.checkIn.createdAt), 'second check-in (cooldown)');
       assertEqual(r.points.total, 0, 'points total');
+      assertEqual(r.points.lines.length, 0, 'points lines');
+      assert(r.newBadges.length === 0 && r.completedChallenges.length === 0 && r.challengeProgress.length === 0,
+        'a cooldown check-in earns no badge and changes no challenge (BR-1.5)');
       assert(r.checkIn.id !== ctx.p3.c1.id, 'the second check-in reuses the first id');
       ctx.p3.c2 = r.checkIn;
     },

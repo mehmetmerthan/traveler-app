@@ -492,3 +492,68 @@
   - `VisibilityMatrixIT` has the statistics row over all 14 relationships.
 - Decisions: D-084 · Human to-do: none
 - Follow-ups: none. DATA_MODEL records the streak index as the next step if one user's check-ins grow very large. `StatisticsIndexIT` reads the private city-group SQL by reflection, in test code only.
+
+## 2026-11-29 22:12 — P5-GATE — DONE
+- Owner: coordinator (API smoke extension and the check-in close race test by backend-dev) · Fix rounds: 0 · Review: none
+- Phase 5 summary — what exists:
+  - Backend:
+    - the gamification contract (P5-01, D-074);
+    - the points ledger: idempotent awards, reversals that allow re-earning, and finalized months that never change (P5-02, D-076, corrected by review);
+    - the badge engine: 50 collection badges and 3 monthly winner badges seeded, earned once and never revoked, and no place badge for a flagged check-in (P5-03, D-080, BR-7.4 clarified, reviewed);
+    - the challenge engine: 12 templates, monthly instances, eight rule types, completion exactly once, expiry at read time (P5-04, D-082, reviewed);
+    - four live leaderboards with dense ranks over the rows the viewer can see, and the monthly close with a month gate, a frozen archive and winner badges (P5-05, D-083, reviewed);
+    - statistics with every BR-21.1 figure (P5-06, D-084).
+  - Mobile:
+    - the badge artwork system (P5-07, D-075);
+    - the check-in result and its celebration (P5-08, D-077);
+    - badges, statistics and the profile Overview (P5-09, D-078);
+    - challenges, with celebrations outside the check-in flow (P5-10, D-079);
+    - the leaderboard (P5-11, D-081).
+- API smoke: 49 steps in total.
+  - The Phase 3 module now asserts the exact first check-in result: 480 points on seven lines; LM_SULTANAHMET, CITY_ISTANBUL and ACH_FIRST_STEP; the completed BADGE_COMPLETION challenge. Its replay and the cooldown check-in that earns nothing are asserted exactly too.
+  - The Phase 4 module expects the four award notifications of each first check-in as an exact set.
+  - The new `phase5-gamification.mjs` (12 steps, four fresh users) covers:
+    - point lines and totals agreeing across the ledger, the profile, statistics and both leaderboard periods;
+    - the badge collection and badge detail, hidden for a private stranger;
+    - active, completed and past challenges;
+    - exact `FRIENDS` rankings and a paged `GLOBAL` check;
+    - statistics;
+    - deletion reversal (three REVERSAL lines, the friends order flipping, badges and the completed challenge staying);
+    - cleanup.
+  - A shared model file holds the seeded amounts and rules (D-085).
+- Race test: `CheckInMonthlyCloseRaceIT` (4 cases) races a real check-in creation and deletion against `MonthlyClose`, in both orders, at the January edge. This resolves the P5-05 review's MINOR-3(b).
+- Verification (Coordinator runs):
+  - `bash scripts/verify-all.sh` → `VERIFY-ALL: PASS` (backend 1532 run / 0 failed; mobile 112 suites, 1561 tests).
+  - `bash scripts/api-smoke.sh` → `API-SMOKE: PASS` (49 steps, on a database kept from earlier runs).
+  - The worker passed the smoke with `--reset` and again without it, with nothing left running.
+  - The two `java.exe` processes still running belong to the editor's Java extension, not to this run.
+- Review findings: all fixed in their fix rounds:
+  - P5-02: the finalized-month race (MAJOR).
+  - P5-03: 1 MAJOR, 7 MINOR.
+  - P5-04: 4 MINOR.
+  - P5-05: 1 MAJOR, 3 MINOR. MINOR-3(b) is closed by this gate's race test.
+
+  Their NOTEs moved to rows P6-01 and P6-02. No open MINOR remains for Phase 5.
+- Living documents checked:
+  - ARCHITECTURE: §9 (Phase 5 conventions added) and §10 (close timing, dense ranks and the cost of the rank count, the statistics streak, the per-device celebration record, the in-house badge art).
+  - DATA_MODEL §10: V13–V16 and statistics, with plans, and the race test.
+  - API_CONTRACT §10–§11: every Phase 5 operation is implemented. The stub sentence and the `userStatistics` marker were corrected.
+  - DESIGN_SYSTEM: §9–§11 and §10.14 (from the mobile tasks).
+  - TESTING: §3 (leaderboard and statistics lines added), §1.4 and §7 (the Phase 5 smoke and the test infrastructure of this gate).
+  - BUSINESS_RULES: BR-2 unchanged; BR-7.4 clarified (D-080).
+  - CLAUDE.md commands unchanged.
+- Deferred, tracked on rows:
+  - P6-01: zone sync, badge deactivation counters, one-off challenge instances, `adminMonthlyLeaderboard` over `LeaderboardArchive`, plus the earlier admin items.
+  - P6-02: resolver batching for notifications and check-in rewards, plus the Phase 4 items.
+  - P6-03: viewer state for obtainable badges, Prettier drift in five files, router-test speed under load.
+  - P6-05 and P6-06: unchanged.
+- Process notes:
+  - Two idle `python` processes left by the P4-06 worker remain; their shells are gone. Ending them was refused by the permission classifier and is reported to the owner.
+  - Smoke totals follow the seed catalog. A seed change must be mirrored in `scripts/smoke/gamification-model.mjs` (D-085).
+- Risks for Phase 6:
+  - The admin API must use the single visibility policy and the public engine entry points (no direct writes to the ledger, badges or archive), and no client operation may change points (ABU-8).
+  - Query depth and complexity limits and the rate limits need proof.
+  - The security and privacy audit spans every phase.
+  - The end-to-end journey must stay deterministic.
+  - Packaging must not need credentials.
+  - Device behaviour remains unverified (HANDOFF §4).

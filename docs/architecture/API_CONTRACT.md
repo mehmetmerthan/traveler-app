@@ -385,7 +385,7 @@ Push messages carry `data: { notificationId, type }`; tapping one reads `notific
 
 **Gamification** (contract final since P5-01; implemented in P5-02 to P5-06). Schema: `gamification.graphqls` (P3-01 types, grown),
 `badge.graphqls`, `challenge.graphqls`, `leaderboard.graphqls`, `statistics.graphqls`, `points.graphqls`. Every operation is a query,
-authenticated, and answers `NOT_IMPLEMENTED` until its task makes it real (it is then marked *(implemented)*). There is no mutation:
+authenticated. Every operation of this section is implemented (P5-02 to P5-06); none answers `NOT_IMPLEMENTED` any more. There is no mutation:
 rewards are granted by the check-in, the challenge and monthly-close jobs, never by a client call (BR-4.9). No error code was added.
 The fields of `CheckInResult` exist since P3-01; P5-02 to P5-04 fill them (decision D-060: through `CheckInAwards`). `points` is filled since P5-02 (the five BR-4.4 lines, one per reason in the order of `PointReason`, and their total; replays show the stored lines); `newBadges` is filled since P5-03 (the badges the check-in earned, in catalog order, also in a replay); `completedChallenges` and `challengeProgress` are filled since P5-04 (the challenges the check-in completed, and the active challenges whose progress it changed with the progress they had then; also in a replay).
 
@@ -395,7 +395,7 @@ The fields of `CheckInResult` exist since P3-01; P5-02 to P5-04 fill them (decis
 | `badge(id, userId?, month?)` *(implemented, P5-03)* | authenticated; `userId` defaults to the viewer | `id`, `userId?`, `month?` (`YYYY-MM`, monthly badges only) | `BadgeDetail!` | `VALIDATION_FAILED` (id, `month`), `NOT_FOUND` (unknown or inactive badge; unknown, blocked or suspended user) |
 | `challenges(section, first, after)` *(implemented, P5-04)* | authenticated; the viewer's own progress only | `section` (`ACTIVE`, `COMPLETED`, `PAST`), `first`, `after` | `ChallengeConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
 | `leaderboard(audience, period, first, after)` *(implemented, P5-05)* | authenticated | `audience` (`GLOBAL`, `FRIENDS`), `period` (`THIS_MONTH`, `ALL_TIME`), `first`, `after` | `LeaderboardConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
-| `userStatistics(userId)` | authenticated; any visible user | `userId` | `UserStatistics` (null when hidden) | `VALIDATION_FAILED`, `NOT_FOUND` |
+| `userStatistics(userId)` *(implemented, P5-06)* | authenticated; any visible user | `userId` | `UserStatistics` (null when hidden) | `VALIDATION_FAILED`, `NOT_FOUND` |
 | `pointHistory(first, after)` *(implemented, P5-02)* | authenticated; the viewer's own ledger only | `first`, `after` | `PointTransactionConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
 
 Types: `BadgeCollection` (badges, earnedCount, totalCount, hometown, monthlyBadges, isContentHidden), `UserBadge` (badge, isEarned,

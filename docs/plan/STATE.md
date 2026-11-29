@@ -9,11 +9,11 @@
 
 ## Now
 
-- **Current phase:** P5 — Gamification
-- **Next task:** P5-GATE (coordinator)
+- **Current phase:** P6 — Administration, hardening and handoff
+- **Next task:** P6-01 (backend; review required) with P6-03 (mobile; review required) in parallel
 - **In flight:** none
-- **Notes:** P5-01 to P5-11 committed. Remaining in Phase 5: P5-GATE.
-- **Last updated:** 2026-11-29 21:42 by the Coordinator
+- **Notes:** Phase 5 closed by P5-GATE. Phase 6 order: P6-01 with P6-03, then P6-02, P6-04, P6-05 with P6-06, and P6-07.
+- **Last updated:** 2026-11-29 22:12 by the Coordinator
 
 ## Tasks
 
@@ -96,7 +96,7 @@
 | P5-09 | Mobile: badges, hometown, statistics and profile overview | mobile-dev | DONE | 2026-11-29 18:41 | Badge collection and detail, statistics with province grid, hometown plate, composed Overview for own and others; 1492 mobile tests; D-078 |
 | P5-10 | Mobile: challenges | mobile-dev | DONE | 2026-11-29 19:10 | Active, Completed and Past tabs with progress cards and a server-driven countdown, once-only celebrations outside the check-in flow; 1536 mobile tests; D-079 |
 | P5-11 | Mobile: leaderboard | mobile-dev | DONE | 2026-11-29 19:29 | In-screen filters, podium by server rank, special badges, pinned viewer row, paging, empty states; filters modal removed; 1561 mobile tests; D-081 |
-| P5-GATE | Phase 5 gate | coordinator | TODO | — | From P3-GATE: the Phase 3 smoke module asserts an empty points breakdown and empty badge and challenge lists (marked "Phase 5 fills them"); update those assertions when the smoke is extended. From P5-02: a first check-in now earns points (175 in the smoke's Phase 3 setup) |
+| P5-GATE | Phase 5 gate | coordinator | DONE | 2026-11-29 22:12 | VERIFY-ALL PASS (1532 backend, 1561 mobile); API smoke 49 steps with the Phase 5 journey; real check-in versus monthly close race test (closes P5-05 MINOR-3(b)); living documents checked; phase summary logged; D-085 |
 
 ### Phase 6 — Administration, hardening and handoff
 

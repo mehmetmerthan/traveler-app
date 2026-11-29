@@ -49,6 +49,18 @@ async function checkIn(u, caption, withPhoto, placeId) {
 const feedIds = async (u) => (await gqlOk(FEED, {}, u.token)).homeFeed.edges.map((e) => e.node.id);
 const typesOf = (d) => d.notifications.edges.map((e) => e.node.type);
 
+// Phase 5: the first check-in of A and of C at the landmark earns three badges (LM_SULTANAHMET, CITY_ISTANBUL, ACH_FIRST_STEP) and
+// completes the challenge BADGE_COMPLETION, so each of them owns four more notifications, all older than the social ones of this
+// module. They are created in the one transaction of the check-in, so only their set is asserted, not their order.
+const AWARD_TYPES = ['BADGE_EARNED', 'BADGE_EARNED', 'BADGE_EARNED', 'CHALLENGE_COMPLETED'];
+
+/** The notification types of a user: the social ones newest first, then exactly the four award notifications of the check-in. */
+function assertTypesWithAwards(d, social, what) {
+  const types = typesOf(d);
+  assertEqual(JSON.stringify(types.slice(0, social.length)), JSON.stringify(social), `${what}: social types, newest first`);
+  assertEqual(JSON.stringify(types.slice(social.length).sort()), JSON.stringify(AWARD_TYPES), `${what}: award notifications of the check-in`);
+}
+
 export const steps = [
   {
     name: 'phase 4: register and verify three users (A public, B follower, C to become private)',
@@ -90,7 +102,7 @@ export const steps = [
       const back = await gqlOk(USER_Q, { u: b.id }, a.token);
       assertEqual(back.user.followsViewer, true, 'B followsViewer as seen by A');
       const n = await gqlOk(NOTES, {}, a.token);
-      assertEqual(JSON.stringify(typesOf(n)), '["NEW_FOLLOWER"]', 'A notification types');
+      assertTypesWithAwards(n, ['NEW_FOLLOWER'], 'A notification types');
       assertEqual(n.notifications.edges[0].node.actor.id, b.id, 'NEW_FOLLOWER actor');
       assertEqual(n.notifications.edges[0].node.target, 'USER', 'NEW_FOLLOWER target');
     },
@@ -108,9 +120,9 @@ export const steps = [
       assertEqual(r.incomingFollowRequestCount, 1, 'incomingFollowRequestCount');
       assertEqual(JSON.stringify(r.incomingFollowRequests.edges.map((e) => e.node.user.id)), JSON.stringify([a.id]), 'incoming requests');
       const cn = await gqlOk(NOTES, {}, c.token);
-      assertEqual(JSON.stringify(typesOf(cn)), '["FOLLOW_REQUEST"]', 'C notification types');
+      assertTypesWithAwards(cn, ['FOLLOW_REQUEST'], 'C notification types');
       const an = await gqlOk(NOTES, {}, a.token);
-      assertEqual(JSON.stringify(typesOf(an)), '["NEW_FOLLOWER"]', 'A gets nothing for the pending request');
+      assertTypesWithAwards(an, ['NEW_FOLLOWER'], 'A gets nothing social for the pending request');
       const flag = await gqlOk(USER_Q, { u: a.id }, c.token);
       assertEqual(flag.user.hasRequestedViewer, true, 'hasRequestedViewer as seen by C');
     },
@@ -154,7 +166,7 @@ export const steps = [
       assertEqual(u.user.isContentHidden, false, 'isContentHidden after accept');
       assertEqual(u.user.followersCount, 1, 'C followersCount');
       const an = await gqlOk(NOTES, {}, a.token);
-      assertEqual(JSON.stringify(typesOf(an)), '["FOLLOW_REQUEST_ACCEPTED","NEW_FOLLOWER"]', 'A notification types after accept');
+      assertTypesWithAwards(an, ['FOLLOW_REQUEST_ACCEPTED', 'NEW_FOLLOWER'], 'A notification types after accept');
     },
   },
   {
@@ -231,12 +243,10 @@ export const steps = [
     async run(ctx) {
       const { a, b, c, ca } = ctx.p4;
       const n = await gqlOk(NOTES, {}, a.token);
-      assertEqual(
-        JSON.stringify(typesOf(n)),
-        '["CHECKIN_COMMENTED","CHECKIN_LIKED","FOLLOW_REQUEST_ACCEPTED","NEW_FOLLOWER"]',
-        'A notification types, newest first',
+      assertTypesWithAwards(
+        n, ['CHECKIN_COMMENTED', 'CHECKIN_LIKED', 'FOLLOW_REQUEST_ACCEPTED', 'NEW_FOLLOWER'], 'A notification types, newest first',
       );
-      assertEqual(n.unreadNotificationCount, 4, 'unreadNotificationCount');
+      assertEqual(n.unreadNotificationCount, 8, 'unreadNotificationCount (four social, four award notifications)');
       const [commented, liked, accepted] = n.notifications.edges.map((e) => e.node);
       assertEqual(commented.actor.id, b.id, 'CHECKIN_COMMENTED actor');
       assertEqual(commented.checkIn.id, ca.id, 'CHECKIN_COMMENTED check-in');
