@@ -1,0 +1,36 @@
+"The three sections of the challenges screen (BR-9.6, CHL-8)."
+enum ChallengeSection {
+    "Instances running now that the viewer has not completed."
+    ACTIVE
+    "Challenges the viewer completed, of any period."
+    COMPLETED
+    "Ended instances the viewer did not complete (status EXPIRED)."
+    PAST
+}
+
+"One entry of a challenge list."
+type ChallengeEdge {
+    "Opaque cursor."
+    cursor: String!
+    "The challenge with the viewer's progress."
+    node: ChallengeSummary!
+}
+
+"A page of challenges of one section."
+type ChallengeConnection {
+    "The challenges of the page."
+    edges: [ChallengeEdge!]!
+    "Paging state."
+    pageInfo: PageInfo!
+}
+
+extend type Query {
+    """
+    The viewer's challenges of one section (PRD section 20, BR-9.6). Authenticated; only the viewer's own progress is
+    exposed, challenges of other users are not readable. Every user takes part in every active instance (BR-9.2), so an
+    instance the viewer has not touched yet has `current` 0. Order: ACTIVE soonest `endsAt` first; COMPLETED most
+    recent `completedAt` first; PAST most recent `endsAt` first; ties by id descending. Page size `first` 1 to 50, default 20.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (`first` out of range, bad cursor).
+    """
+    challenges(section: ChallengeSection!, first: Int = 20, after: String): ChallengeConnection!
+}

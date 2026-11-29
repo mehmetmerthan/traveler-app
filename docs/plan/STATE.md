@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P5 — Gamification
-- **Next task:** P5-01
+- **Next task:** P5-02 (backend) with P5-07 (mobile) in parallel
 - **In flight:** none
-- **Notes:** Phase 4 closed (P4-GATE: VERIFY-ALL and API-SMOKE pass). P5-01 is a contract task and runs alone.
-- **Last updated:** 2026-11-29 17:17 by the Coordinator
+- **Notes:** Phase 5 contract committed (P5-01, D-074). Next: P5-02 (points engine; review required) with P5-07 (badge artwork).
+- **Last updated:** 2026-11-29 17:34 by the Coordinator
 
 ## Tasks
 
@@ -85,12 +85,12 @@
 
 | ID | Title | Owner | Status | Updated | Notes |
 |---|---|---|---|---|---|
-| P5-01 | Contract: gamification | backend-dev | TODO | — | |
-| P5-02 | Backend: points engine | backend-dev | TODO | — | From P3-03 (D-060): listen to `CheckInCreated` / `CheckInDeleted` (synchronous, in-transaction, `@Order` points → badges → challenges) and record lines in `CheckInAwards` (stored as `checkin.awards`, replayed); award first-visit bonuses from the event flags (a non-scoring first visit is the first visit, literal BR-4.4); normalize `cityKey` case if it becomes a ledger source id; a zero amount is a no-op |
-| P5-03 | Backend: badge engine and catalog | backend-dev | TODO | — | From P3-03 (D-060): add new badge ids to `CheckInAwards` and resolve them to summaries in `gamification/CheckInRewardsController`; reuse the landmark-zone rows of D-057. From P4-02 review (NOTE-3): add the BR-12.7 badges and badge-progress row to `VisibilityMatrixIT` and classify the new badge roots in `PrivacyEnumerationIT`. From P4-04 (D-071): create BADGE_EARNED through NotificationDirectory, add the foreign key on notification.badge_id and fill the Notification.badge resolver. From P4-05 (D-073): keep ExploreRepository.GRANTS_BADGE and LandmarkZones in agreement (grid test) and fill City.badge through the badge mapping in ExploreController |
-| P5-04 | Backend: challenge engine | backend-dev | TODO | — | From P3-03 (D-060): add completed challenge ids and progress to `CheckInAwards` and resolve them in `gamification/CheckInRewardsController`. From P4-04 (D-071): create CHALLENGE_COMPLETED through NotificationDirectory, add the foreign key on notification.challenge_id and fill the Notification.challenge resolver |
-| P5-05 | Backend: leaderboards and monthly close | backend-dev | TODO | — | From P4-04 (D-071): create MONTHLY_CHAMPION (with its month) through NotificationDirectory |
-| P5-06 | Backend: statistics | backend-dev | TODO | — | |
+| P5-01 | Contract: gamification | backend-dev | DONE | 2026-11-29 17:34 | 6 queries in 5 new schema files with stubs; P3-01 types only grew; 1253 backend tests; D-074 |
+| P5-02 | Backend: points engine | backend-dev | TODO | — | From P3-03 (D-060): listen to `CheckInCreated` / `CheckInDeleted` (synchronous, in-transaction, `@Order` points → badges → challenges) and record lines in `CheckInAwards` (stored as `checkin.awards`, replayed); award first-visit bonuses from the event flags (a non-scoring first visit is the first visit, literal BR-4.4); normalize `cityKey` case if it becomes a ledger source id; a zero amount is a no-op. From P5-01 (D-074): implement pointHistory (own ledger with totals); remove its NOT_IMPLEMENTED cases in GamificationContractIT and classify it in PrivacyEnumerationIT |
+| P5-03 | Backend: badge engine and catalog | backend-dev | TODO | — | From P3-03 (D-060): add new badge ids to `CheckInAwards` and resolve them to summaries in `gamification/CheckInRewardsController`; reuse the landmark-zone rows of D-057. From P4-02 review (NOTE-3): add the BR-12.7 badges and badge-progress row to `VisibilityMatrixIT` and classify the new badge roots in `PrivacyEnumerationIT`. From P4-04 (D-071): create BADGE_EARNED through NotificationDirectory, add the foreign key on notification.badge_id and fill the Notification.badge resolver. From P4-05 (D-073): keep ExploreRepository.GRANTS_BADGE and LandmarkZones in agreement (grid test) and fill City.badge through the badge mapping in ExploreController. From P5-01 (D-074): seed artwork keys as the lowercased code with hyphens (hometown-NN for provinces); User.earnedBadgesCount counts collection badges only; implement badgeCollection and badge with the hidden-content shaping of D-074 |
+| P5-04 | Backend: challenge engine | backend-dev | TODO | — | From P3-03 (D-060): add completed challenge ids and progress to `CheckInAwards` and resolve them in `gamification/CheckInRewardsController`. From P4-04 (D-071): create CHALLENGE_COMPLETED through NotificationDirectory, add the foreign key on notification.challenge_id and fill the Notification.challenge resolver. From P5-01 (D-074): challenges(section) is the viewer's own with server-computed remainingSeconds |
+| P5-05 | Backend: leaderboards and monthly close | backend-dev | TODO | — | From P4-04 (D-071): create MONTHLY_CHAMPION (with its month) through NotificationDirectory. From P5-01 (D-074): confirm or refine dense ranks over the rows the viewer can see (record the outcome); the viewer entry is in every response |
+| P5-06 | Backend: statistics | backend-dev | TODO | — | From P5-01 (D-074): userStatistics is nullable (null when hidden) and carries every BR-21.1 figure plus most visited place and city, longest streak, category distribution and province progress |
 | P5-07 | Mobile: badge artwork system | mobile-dev | TODO | — | From P1-01 review (NOTE-3): rank colors fail 3:1 against `surface` (gold 2.30, silver 1.86, bronze 3.09); give medals a ring or outline. From P3-05 (D-059): the place screen's obtainable-badge rows use a medal glyph; swap in `BadgeArt` |
 | P5-08 | Mobile: check-in result and celebration | mobile-dev | TODO | — | From P3-04 (D-058): build on the existing result screen (`mobile/src/features/checkin/result-screen.tsx`, result kept in the compose store); empty sections already hide |
 | P5-09 | Mobile: badges, hometown, statistics and profile overview | mobile-dev | TODO | — | From P4-07 (D-067): another user's Overview omits owner-only parts and the Statistics route is still a placeholder; fill the other-user variants too |

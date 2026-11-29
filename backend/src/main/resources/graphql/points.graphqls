@@ -1,0 +1,50 @@
+"One line of the viewer's points ledger (BR-4.2): an award or a reversal."
+type PointTransaction {
+    "Ledger row id (UUID)."
+    id: ID!
+    "Signed points: positive for an award, negative for a REVERSAL."
+    amount: Int!
+    "Why. REVERSAL takes back an earlier award."
+    reason: PointReason!
+    "For a REVERSAL, the reason of the award it takes back (BR-6.3). Null otherwise."
+    reversedReason: PointReason
+    "When the row was written (server time)."
+    createdAt: DateTime!
+    "Calendar month of the row as 'YYYY-MM' (app time zone)."
+    month: String!
+    "Name of the place of the check-in the row belongs to. Null when the source is not a check-in or the place is gone."
+    placeName: String
+    "The badge for BADGE_STANDARD and BADGE_SPECIAL rows. Null otherwise."
+    badge: BadgeSummary
+    "Title of the challenge for CHALLENGE_COMPLETED rows, in the request language. Null otherwise."
+    challengeTitle: String
+}
+
+"One entry of the point history."
+type PointTransactionEdge {
+    "Opaque cursor."
+    cursor: String!
+    "The ledger row."
+    node: PointTransaction!
+}
+
+"A page of the point history, newest first (createdAt descending, then id descending)."
+type PointTransactionConnection {
+    "The rows of the page."
+    edges: [PointTransactionEdge!]!
+    "Paging state."
+    pageInfo: PageInfo!
+    "The viewer's total points, the sum of the whole ledger."
+    totalPoints: Int!
+    "The viewer's points of the current month (app time zone)."
+    monthlyPoints: Int!
+}
+
+extend type Query {
+    """
+    The viewer's own points ledger, newest first (BR-4.2). Authenticated; there is no way to read another user's ledger.
+    Page size `first` 1 to 50, default 20.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (`first` out of range, bad cursor).
+    """
+    pointHistory(first: Int = 20, after: String): PointTransactionConnection!
+}

@@ -63,11 +63,21 @@ class PrivacyEnumerationIT extends SocialTestBase {
         }
         // A user is shown whenever the user exists for the viewer; its content fields are decided one by one below.
         TYPES.put("User", TypeKind.CONTENT);
+        // Phase 5 (P5-01): a user's badges, statistics and ledger are content; leaderboard rows are basic identity.
+        for (String name : List.of("UserBadge", "BadgeCollection", "BadgeDetail", "BadgeProgress", "UserStatistics",
+                "MostVisitedPlace", "MostVisitedCity", "CategoryCount", "ProvinceProgress", "PointTransaction",
+                "PointTransactionEdge", "PointTransactionConnection")) {
+            TYPES.put(name, TypeKind.CONTENT);
+        }
+        for (String name : List.of("LeaderboardEntry", "LeaderboardEdge", "LeaderboardViewer", "LeaderboardConnection")) {
+            TYPES.put(name, TypeKind.BASIC);
+        }
         TYPES.put("BlockedUser", TypeKind.BASIC);
         TYPES.put("Account", TypeKind.BASIC);
         TYPES.put("Photo", TypeKind.BASIC);
-        for (String name : List.of("AddCommentPayload", "AppInfo", "AuthPayload", "BadgeSummary", "BlockPayload",
-                "BlockedUserConnection", "BlockedUserEdge", "ChallengeSummary", "CheckInConnection", "CheckInEdge",
+        for (String name : List.of("AddCommentPayload", "AppInfo", "AuthPayload", "BadgeCondition", "BadgeSummary", "BlockPayload",
+                "BlockedUserConnection", "BlockedUserEdge", "ChallengeConnection", "ChallengeEdge", "ChallengeSummary",
+                "CheckInConnection", "CheckInEdge",
                 "CheckInResult", "CheckInRules", "City", "CityConnection", "CityEdge", "CityPlaceGroupInfo",
                 "CodeRequestPayload", "CommentConnection", "CommentEdge", "CommentRules", "DeleteCheckInPayload",
                 "DeleteCommentPayload", "ExplorePlace", "ExplorePlaceConnection", "ExplorePlaceEdge", "ExploreSection",
@@ -125,6 +135,11 @@ class PrivacyEnumerationIT extends SocialTestBase {
                 "visitedRegions", "followers", "following", "homeFeed", "checkInLikers", "comments", "notifications",
                 "notification", "searchUsers")) {
             ROOTS.put("Query." + name, RootKind.PROBED_QUERY);
+        }
+        // P5-01 stubs: each task of P5-02 to P5-06 moves its roots to OWN or to a probed kind, with the probe.
+        for (String name : List.of("badgeCollection", "badge", "challenges", "leaderboard", "userStatistics",
+                "pointHistory")) {
+            ROOTS.put("Query." + name, RootKind.NOT_IMPLEMENTED);
         }
         for (String name : List.of("register", "verifyEmail", "resendVerificationCode", "login", "refreshSession",
                 "logout", "requestPasswordReset", "resetPassword", "changePassword", "deleteAccount", "updateProfile",
@@ -500,8 +515,15 @@ class PrivacyEnumerationIT extends SocialTestBase {
         // not quietly return content. SocialContractIT holds the documents; here one minimal document per operation.
         TestUser viewer = createSignedInUser();
         String id = UUID.randomUUID().toString();
-        // Nothing is a stub since P4-05; a later contract task that adds stubs adds one document per root here.
+        // The Phase 5 contract stubs (P5-01); a task that implements one removes its document and classifies its root.
         Map<String, String> documents = new LinkedHashMap<>();
+        documents.put("Query.badgeCollection", "{ badgeCollection(userId: \"" + id + "\") { earnedCount } }");
+        documents.put("Query.badge", "{ badge(id: \"" + id + "\") { isEarned } }");
+        documents.put("Query.challenges", "{ challenges(section: ACTIVE) { pageInfo { hasNextPage } } }");
+        documents.put("Query.leaderboard",
+                "{ leaderboard(audience: GLOBAL, period: ALL_TIME) { viewer { isRanked } } }");
+        documents.put("Query.userStatistics", "{ userStatistics(userId: \"" + id + "\") { totalCheckIns } }");
+        documents.put("Query.pointHistory", "{ pointHistory { totalPoints } }");
 
         assertThat(documents.keySet()).as("a document for every NOT_IMPLEMENTED root")
                 .containsExactlyInAnyOrderElementsOf(ROOTS.entrySet().stream()

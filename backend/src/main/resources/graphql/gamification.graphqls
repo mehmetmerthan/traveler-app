@@ -73,6 +73,10 @@ type BadgeSummary {
     artworkKey: String!
     "Points the badge awards (BR-4.5)."
     rewardPoints: Int!
+    "One friendly sentence in the request language saying what the badge celebrates and how to earn it (SEED_CATALOG section 3)."
+    description: String!
+    "True for the 50 badges of the collection (BR-7.2); false for monthly winner badges."
+    inCollection: Boolean!
 }
 
 "Whether a challenge instance is still running for the user (BR-9.4, BR-9.5)."
@@ -103,4 +107,39 @@ type ChallengeSummary {
     rewardBadge: BadgeSummary
     "When the instance ends."
     endsAt: DateTime!
+    "The completion condition in the request language, for example 'Check in 3 times between 21:00 and 06:00'."
+    description: String!
+    "The rule of the challenge (BR-9.3), for the icon."
+    ruleType: ChallengeRuleType!
+    "What `current` and `target` count, for the label 'x / y <unit>' (CHL-9)."
+    unit: ChallengeUnit!
+    "When the instance starts."
+    startsAt: DateTime!
+    "When the viewer completed it. Null unless status is COMPLETED."
+    completedAt: DateTime
+    "Seconds left until `endsAt`, computed by the server at answer time so the client does not depend on its own clock. 0 once ended."
+    remainingSeconds: Int!
+    "Calendar month of a monthly instance as 'YYYY-MM' in the app time zone. Null for a one-off instance."
+    periodMonth: String
+}
+
+"The rule types of a challenge (BR-9.3). A client that meets an unknown value shows a neutral icon."
+enum ChallengeRuleType {
+    CHECKINS_IN_HOURS
+    PHOTO_CHECKINS
+    CONSECUTIVE_DAYS
+    BADGES_EARNED
+    WEEKEND_CHECKINS
+    CATEGORY_DISTINCT_PLACES
+    NEW_CITIES
+    TOTAL_CHECKINS
+}
+
+"What the progress of a challenge counts."
+enum ChallengeUnit {
+    CHECKINS
+    DAYS
+    BADGES
+    PLACES
+    CITIES
 }

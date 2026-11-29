@@ -95,7 +95,13 @@ class SchemaMappingTest {
                         "city",
                         "notifications",
                         "notification",
-                        "unreadNotificationCount");
+                        "unreadNotificationCount",
+                        "badgeCollection",
+                        "badge",
+                        "challenges",
+                        "leaderboard",
+                        "userStatistics",
+                        "pointHistory");
         assertThat(graphQlSource.schema().getMutationType().getFieldDefinitions())
                 .extracting(f -> f.getName())
                 .containsExactlyInAnyOrder(

@@ -1,0 +1,84 @@
+"The place a user visited most (BR-21.1)."
+type MostVisitedPlace {
+    "The place."
+    place: Place!
+    "Number of non-deleted valid check-ins of the user there."
+    visitCount: Int!
+}
+
+"The city a user visited most (BR-21.1)."
+type MostVisitedCity {
+    "Stable key as in `VisitedCity.key`."
+    key: String!
+    "City name."
+    name: String!
+    "Plate code '01' to '81' for a Turkish city, null elsewhere."
+    provinceCode: String
+    "ISO 3166-1 alpha-2 country code."
+    countryCode: String!
+    "Number of non-deleted valid check-ins of the user in the city."
+    visitCount: Int!
+}
+
+"Number of distinct visited places of one category."
+type CategoryCount {
+    "The category."
+    category: PlaceCategory!
+    "Distinct places of the user in the category."
+    placesCount: Int!
+}
+
+"Progress toward the 81 provinces of Turkey (STA-3)."
+type ProvinceProgress {
+    "Provinces visited."
+    visited: Int!
+    "Provinces in total (81), a server value."
+    total: Int!
+    "Plate codes '01' to '81' of the visited provinces, ascending."
+    visitedCodes: [String!]!
+}
+
+"""
+The travel statistics of a user (PRD section 24, BR-21.1). Only non-deleted valid check-ins count (BR-1.6); total
+check-ins and unique places are different numbers (STA-2).
+"""
+type UserStatistics {
+    "Number of non-deleted check-ins."
+    totalCheckIns: Int!
+    "Number of distinct places."
+    uniquePlaces: Int!
+    "Number of distinct cities (BR-1.3)."
+    citiesVisited: Int!
+    "Number of distinct countries."
+    countriesVisited: Int!
+    "Total points."
+    totalPoints: Int!
+    "Points of the current month (app time zone)."
+    monthlyPoints: Int!
+    "The month `monthlyPoints` belongs to, 'YYYY-MM'."
+    month: String!
+    "Collection badges earned (the same number as `User.earnedBadgesCount`)."
+    badgesEarned: Int!
+    "Challenges the user completed, of any period."
+    challengesCompleted: Int!
+    "The most visited place. Null when the user has no check-in. Ties: the more recent last visit, then the lower place id."
+    mostVisitedPlace: MostVisitedPlace
+    "The most visited city. Null when there is none. Ties as for the place."
+    mostVisitedCity: MostVisitedCity
+    "Longest run of consecutive app-time-zone days with at least one check-in, across month boundaries. 0 without check-ins."
+    longestStreakDays: Int!
+    "Distinct visited places per category, largest first, then category code. Categories without a visit are left out."
+    categoryDistribution: [CategoryCount!]!
+    "Provinces of Turkey visited out of 81."
+    provinces: ProvinceProgress!
+}
+
+extend type Query {
+    """
+    The statistics of a user (PRD section 24, BR-21.1). Authenticated. Privacy (BR-12.7: statistics are content): null when
+    the user's content is hidden from the viewer (`User.isContentHidden`), never an error; an unknown, blocked or
+    suspended user is NOT_FOUND. The viewer's own statistics are always returned.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (malformed id), NOT_FOUND.
+    """
+    userStatistics(userId: ID!): UserStatistics
+}

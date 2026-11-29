@@ -1,0 +1,78 @@
+"Whose points a leaderboard ranks (BR-10.1)."
+enum LeaderboardAudience {
+    "Everybody."
+    GLOBAL
+    "The users the viewer follows with an approved follow, plus the viewer (BR-10.2)."
+    FRIENDS
+}
+
+"The period of a leaderboard (BR-10.1)."
+enum LeaderboardPeriod {
+    "The current calendar month in the app time zone: `user_monthly_points` of the month."
+    THIS_MONTH
+    "Total points."
+    ALL_TIME
+}
+
+"One ranked user of a leaderboard (LDB-4)."
+type LeaderboardEntry {
+    "Dense position 1..n (BR-10.5)."
+    rank: Int!
+    "The user. A private account appears with its basic profile only; `isContentHidden` tells (BR-10.8)."
+    user: User!
+    "Points in the period."
+    points: Int!
+    "The user's most recent monthly winner badge, if any (BR-10.9)."
+    specialBadge: UserBadge
+}
+
+"One entry of a leaderboard page."
+type LeaderboardEdge {
+    "Opaque cursor."
+    cursor: String!
+    "The ranked user."
+    node: LeaderboardEntry!
+}
+
+"The viewer's own place in a leaderboard (BR-10.6, LDB-6)."
+type LeaderboardViewer {
+    "True when the viewer has points in the period and is ranked."
+    isRanked: Boolean!
+    "The viewer's rank. Null when unranked."
+    rank: Int
+    "The viewer's points in the period (0 when unranked)."
+    points: Int!
+    "The viewer's own most recent monthly winner badge, if any."
+    specialBadge: UserBadge
+}
+
+"""
+A page of a leaderboard, rank-ordered, with the viewer's own entry (API_CONTRACT section 4, BR-10.6). The viewer entry is
+part of every response, whichever page was asked for.
+"""
+type LeaderboardConnection {
+    "The audience of this answer."
+    audience: LeaderboardAudience!
+    "The period of this answer."
+    period: LeaderboardPeriod!
+    "The month the points belong to as 'YYYY-MM' (app time zone) for THIS_MONTH. Null for ALL_TIME."
+    month: String
+    "The ranked users of the page, best first."
+    edges: [LeaderboardEdge!]!
+    "Paging state."
+    pageInfo: PageInfo!
+    "The viewer's own rank and points, or unranked."
+    viewer: LeaderboardViewer!
+}
+
+extend type Query {
+    """
+    A leaderboard (PRD section 21, BR-10). Authenticated. Order: points descending, then the earlier time the score was
+    reached, then the lower user id; ranks are dense and count the users the viewer can see (BR-10.4, BR-10.5). Users with
+    0 points in the period are not ranked, so the list can be empty (a month without check-ins, FRIENDS with nobody
+    scoring). Suspended and deleted users never appear and users in a block relationship with the viewer are omitted
+    (BR-10.7); private accounts appear with basic identity (BR-10.8). Page size `first` 1 to 50, default 20.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (`first` out of range, bad cursor).
+    """
+    leaderboard(audience: LeaderboardAudience!, period: LeaderboardPeriod!, first: Int = 20, after: String): LeaderboardConnection!
+}

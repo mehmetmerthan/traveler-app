@@ -1,0 +1,134 @@
+# Badges of a user: the collection, the detail and the badges outside the collection (PRD sections 18 and 19, BR-7, BR-8).
+# `BadgeSummary` (gamification.graphqls) is the catalog data of a badge; the types here add whose state it is.
+#
+# Artwork (D-011, BR-7.1): there is no image URL anywhere. `BadgeSummary.artworkKey` is data from which the app draws the
+# badge with its bundled `BadgeArt` (key, `group` and `tier`). Key format: the badge code in lowercase with '_' replaced
+# by '-', for example `lm-topkapi`, `city-istanbul`, `ach-first-step`, `monthly-champion`; the hometown artwork keys are
+# `hometown-<plate code>` (`Province.artworkKey`). A key the app does not know falls back to a neutral drawing of the group.
+
+"The rule types of a badge (BR-7.3). A client that meets an unknown value shows the description only."
+enum BadgeRuleType {
+    "A valid check-in at a place inside a landmark zone (BR-7.3)."
+    LANDMARK_ZONE
+    "The first valid check-in in a city."
+    CITY_VISIT
+    "The first scoring-eligible check-in."
+    FIRST_CHECKIN
+    "A number of distinct places."
+    DISTINCT_PLACES
+    "A number of distinct cities."
+    DISTINCT_CITIES
+    "A number of distinct countries."
+    DISTINCT_COUNTRIES
+    "All 81 Turkish provinces."
+    ALL_TR_PROVINCES
+    "A number of check-ins between two hours of the day."
+    NIGHT_CHECKINS
+    "A number of check-ins with a photo."
+    PHOTO_CHECKINS
+    "A number of distinct places of given categories."
+    CATEGORY_DISTINCT_PLACES
+    "A rank in the monthly leaderboard, granted only by the monthly close (BR-11)."
+    MONTHLY_RANK
+}
+
+"How far a user is from a badge (BR-7.6): `current` of `target`, never above `target` and never below 0."
+type BadgeProgress {
+    "Progress so far. Equals `target` when the badge is earned."
+    current: Int!
+    "What the badge needs. 1 for landmark, city, first check-in and monthly badges, 81 for the provinces badge."
+    target: Int!
+}
+
+"The condition of a badge as data, so the app can lay out the text without rule values in the client (BDG-8)."
+type BadgeCondition {
+    "The rule type."
+    rule: BadgeRuleType!
+    "The count the rule needs. Null for rules without one (landmark, city, monthly)."
+    target: Int
+    "First hour of the time window (app time zone, 0 to 23). Null unless the rule has a window."
+    fromHour: Int
+    "Last hour of the time window. The window may wrap midnight (21 to 6). Null unless the rule has a window."
+    toHour: Int
+    "Categories that count. Empty unless the rule is CATEGORY_DISTINCT_PLACES."
+    categories: [PlaceCategory!]!
+    "The whole condition as one sentence in the request language."
+    text: String!
+}
+
+"""
+A badge and one user's state of it: a row of the collection grid or of the monthly winners. Content of the user
+(BR-12.7), shown only when the user's content is visible to the viewer.
+"""
+type UserBadge {
+    "The badge. For a monthly winner badge the name carries the month ('Kasım 2026 Şampiyonu')."
+    badge: BadgeSummary!
+    "True when the user earned the badge (for a monthly badge: for `month`)."
+    isEarned: Boolean!
+    "When the user earned it. Null when not earned."
+    earnedAt: DateTime
+    "The month of a monthly winner badge as 'YYYY-MM'. Null for every other badge."
+    month: String
+    "Progress, always present: 0 of `target` when locked, `target` of `target` when earned."
+    progress: BadgeProgress!
+}
+
+"""
+The badges page of a user (PRD section 18.4, BDG-7): the collection with earned and locked state, the 'x / 50'
+summary, the hometown badge and the monthly winner badges, which are not part of the collection (BR-7.2, BR-8.2).
+"""
+type BadgeCollection {
+    "The collection badges, always the complete catalog in catalog order (SEED_CATALOG section 3: landmarks, cities, achievements), earned and locked. Empty when `isContentHidden`."
+    badges: [UserBadge!]!
+    "Number of collection badges the user earned (the 'x' of 'x / 50'). Always visible; equals `User.earnedBadgesCount`."
+    earnedCount: Int!
+    "Number of badges in the collection (the '50'), a server value."
+    totalCount: Int!
+    "The hometown province, whose artwork is the hometown badge (BR-8). Null when none is set. Basic profile, shown even when `isContentHidden`."
+    hometown: Province
+    "Monthly winner badges the user holds, most recent month first (MCH-4). Empty when none, and when `isContentHidden`."
+    monthlyBadges: [UserBadge!]!
+    "True when the user's content is hidden from the viewer (BR-12.7): `badges` and `monthlyBadges` are then empty."
+    isContentHidden: Boolean!
+}
+
+"The detail of one badge for one user (BDG-8)."
+type BadgeDetail {
+    "The badge."
+    badge: BadgeSummary!
+    "True when the user earned it (for a monthly badge: for `month`). False when hidden."
+    isEarned: Boolean!
+    "When the user earned it. Null when not earned or hidden."
+    earnedAt: DateTime
+    "The month of a monthly winner badge as 'YYYY-MM'. Null for every other badge."
+    month: String
+    "Progress. Null when the user's content is hidden from the viewer."
+    progress: BadgeProgress
+    "The earning condition."
+    condition: BadgeCondition!
+    "The place a landmark badge belongs to (the seeded place of its zone). Null for other badges."
+    relatedPlace: Place
+    "The city of a city badge. Null for other badges."
+    relatedCity: City
+    "True when the user's content is hidden from the viewer: the state fields are then not earned and without progress. The catalog data is shown anyway."
+    isContentHidden: Boolean!
+}
+
+extend type Query {
+    """
+    The badge collection of a user (PRD section 18.4). Authenticated. `userId` is any visible user, the viewer included.
+    Privacy (API_CONTRACT section 7, BR-12.7): when the user's content is hidden from the viewer the lists are empty and
+    `isContentHidden` is true, no error; an unknown, blocked or suspended user is NOT_FOUND.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (malformed id), NOT_FOUND.
+    """
+    badgeCollection(userId: ID!): BadgeCollection!
+
+    """
+    One badge with a user's state (BDG-8). Authenticated. `userId` omitted means the viewer. `month` ('YYYY-MM') selects
+    which monthly winner badge to read and is ignored for other badges; omitted, the most recent month the user earned
+    it, or the unearned catalog entry. Catalog data of a known active badge is never hidden; the state follows the
+    privacy rule of `badgeCollection`. An unknown or inactive badge, and an unknown, blocked or suspended user, is NOT_FOUND.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (malformed id, `month` not 'YYYY-MM'), NOT_FOUND.
+    """
+    badge(id: ID!, userId: ID, month: String): BadgeDetail!
+}

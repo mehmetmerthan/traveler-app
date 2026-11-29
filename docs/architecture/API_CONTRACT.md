@@ -118,6 +118,10 @@ message for every code and a generic fallback for unknown ones (BR-23).
   `viewerRelationship` is `SELF`, `FOLLOWING`, `REQUESTED` or `NONE`. A blocked (either direction) or
   suspended user is not a `User` with flags but `NOT_FOUND`. Fields a later phase adds to `User` follow
   this same rule and are described on the type.
+- **Phase 5 refinements (P5-01).** Badges, badge progress and statistics are content of the subject user (BR-12.7): hidden means empty
+  lists plus `isContentHidden` (`badgeCollection`, `badge`) or null (`userStatistics`), never an error; blocked or suspended is
+  `NOT_FOUND`. The viewer's challenges, point history and leaderboard entry are their own data. Leaderboard rows omit blocked pairs
+  and suspended users and show private accounts with basic identity (BR-10.7, BR-10.8). Details in section 10, "Gamification".
 - Own profile: `Account.profile: User!` (additive field of the account owner's view) or
   `user(id)` with the own id; both return the same shape with `viewerRelationship: SELF`.
 
@@ -379,9 +383,74 @@ the type are null. `target` tells the client which screen to open.
 
 Push messages carry `data: { notificationId, type }`; tapping one reads `notification(id)` and routes by `target`.
 
-**Gamification** (P5-01): the fields of `CheckInResult` exist since P3-01 and are filled by Phase 5; adds
-`badgeCollection(userId)`, `badge(id)`,
-`challenges(section)`, `leaderboard(audience, period)`, `userStatistics(userId)`, `pointHistory`.
+**Gamification** (contract final since P5-01; implemented in P5-02 to P5-06). Schema: `gamification.graphqls` (P3-01 types, grown),
+`badge.graphqls`, `challenge.graphqls`, `leaderboard.graphqls`, `statistics.graphqls`, `points.graphqls`. Every operation is a query,
+authenticated, and answers `NOT_IMPLEMENTED` until its task makes it real (it is then marked *(implemented)*). There is no mutation:
+rewards are granted by the check-in, the challenge and monthly-close jobs, never by a client call (BR-4.9). No error code was added.
+The fields of `CheckInResult` exist since P3-01; P5-02 to P5-04 fill them (decision D-060: through `CheckInAwards`).
+
+| Operation | Access | Input | Payload | Error codes |
+|---|---|---|---|---|
+| `badgeCollection(userId)` | authenticated; any visible user | `userId` | `BadgeCollection!` | `VALIDATION_FAILED`, `NOT_FOUND` (unknown, blocked either way, suspended) |
+| `badge(id, userId?, month?)` | authenticated; `userId` defaults to the viewer | `id`, `userId?`, `month?` (`YYYY-MM`, monthly badges only) | `BadgeDetail!` | `VALIDATION_FAILED` (id, `month`), `NOT_FOUND` (unknown or inactive badge; unknown, blocked or suspended user) |
+| `challenges(section, first, after)` | authenticated; the viewer's own progress only | `section` (`ACTIVE`, `COMPLETED`, `PAST`), `first`, `after` | `ChallengeConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
+| `leaderboard(audience, period, first, after)` | authenticated | `audience` (`GLOBAL`, `FRIENDS`), `period` (`THIS_MONTH`, `ALL_TIME`), `first`, `after` | `LeaderboardConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
+| `userStatistics(userId)` | authenticated; any visible user | `userId` | `UserStatistics` (null when hidden) | `VALIDATION_FAILED`, `NOT_FOUND` |
+| `pointHistory(first, after)` | authenticated; the viewer's own ledger only | `first`, `after` | `PointTransactionConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
+
+Types: `BadgeCollection` (badges, earnedCount, totalCount, hometown, monthlyBadges, isContentHidden), `UserBadge` (badge, isEarned,
+earnedAt, month, progress), `BadgeProgress` (current, target), `BadgeCondition` (rule, target, fromHour, toHour, categories, text),
+`BadgeDetail` (badge, isEarned, earnedAt, month, progress, condition, relatedPlace, relatedCity, isContentHidden), `ChallengeEdge` /
+`ChallengeConnection`, `LeaderboardEntry` (rank, user, points, specialBadge), `LeaderboardEdge`, `LeaderboardViewer` (isRanked, rank,
+points, specialBadge), `LeaderboardConnection` (audience, period, month, edges, pageInfo, viewer), `UserStatistics` (totalCheckIns,
+uniquePlaces, citiesVisited, countriesVisited, totalPoints, monthlyPoints, month, badgesEarned, challengesCompleted, mostVisitedPlace,
+mostVisitedCity, longestStreakDays, categoryDistribution, provinces), `MostVisitedPlace`, `MostVisitedCity`, `CategoryCount`,
+`ProvinceProgress` (visited, total, visitedCodes), `PointTransaction` (id, amount, reason, reversedReason, createdAt, month, placeName,
+badge, challengeTitle) with edge and connection (the connection adds `totalPoints` and `monthlyPoints`); enums `BadgeRuleType`,
+`ChallengeSection`, `ChallengeRuleType`, `ChallengeUnit`, `LeaderboardAudience`, `LeaderboardPeriod`. Fields added to P3-01 types
+(additive only): `BadgeSummary.description`, `BadgeSummary.inCollection`; `ChallengeSummary.description`, `ruleType`, `unit`, `startsAt`,
+`completedAt`, `remainingSeconds`, `periodMonth`. `PointsBreakdown`, `PointLine` and `PointReason` are unchanged.
+
+*Behavior.*
+
+- **Collection and detail.** `badgeCollection.badges` is always the complete catalog of the 50 collection badges in catalog order
+  (landmarks, cities, achievements as in SEED_CATALOG section 3), each with earned or locked state, never a partial list.
+  `monthlyBadges` holds the monthly winner badges the user earned (`inCollection` false, 0 points), most recent month first; their name
+  carries the month. `hometown` is the hometown province whose artwork is the hometown badge (BR-8); it is basic profile and is
+  shown even when content is hidden. `earnedCount` is the number of earned collection badges and equals `User.earnedBadgesCount`
+  (monthly winner badges are in neither number). `BadgeProgress` is present on every collection row (BR-7.6): 0 of `target` locked,
+  `target` of `target` earned; landmark, city, first-check-in and monthly badges report 0/1 or 1/1, the provinces badge 81, count badges their `n`.
+  `badge` detail adds the `condition` as data plus one localized sentence, the seeded place of a landmark (`relatedPlace`) and the city
+  of a city badge (`relatedCity`).
+- **Artwork.** No image URL exists anywhere (D-011). `artworkKey` is the badge code in lowercase with `_` replaced by `-`
+  (`lm-topkapi`, `city-istanbul`, `ach-first-step`, `monthly-champion`, `monthly-second`, `monthly-third`); the hometown keys are
+  `hometown-<plate code>` (`Province.artworkKey`, `01` to `81`). The app draws a badge from key, `group` and `tier` and falls back to a
+  neutral drawing of the group for a key it does not know.
+- **Challenges.** `ACTIVE`: instances running now not completed by the viewer, soonest `endsAt` first. `COMPLETED`: completed by the
+  viewer in any period, most recent `completedAt` first. `PAST`: ended instances not completed (status `EXPIRED`), most recent `endsAt`
+  first. Ties by id descending. An instance the viewer never touched shows `current` 0 (BR-9.2). `remainingSeconds` is computed by the
+  server so the client needs no clock; `unit` names what `current` and `target` count.
+- **Leaderboard.** Order: points descending, earlier time the score was reached, lower user id (BR-10.4). `rank` is the dense position
+  in the list the viewer can see (BR-10.5): users the viewer cannot see (blocked either way, suspended, deleted) are not in the list,
+  so ranks are consecutive 1..n for every viewer. Users with 0 points in the period are not ranked. Every response carries `viewer`
+  whichever page was asked for: `isRanked` true with `rank` and `points`, or `isRanked` false, `rank` null, `points` 0 (BR-10.6). The viewer is
+  also an edge of the list when their rank falls on the page, so the client pins `viewer` below the list only when it is not there.
+  `THIS_MONTH` is the calendar month of the app time zone and `month` names it (`YYYY-MM`); `ALL_TIME` has `month` null. `FRIENDS` is
+  the approved followees plus the viewer. A private account is a row with basic identity (`isContentHidden` on the user, BR-10.8).
+  `specialBadge` is the most recent monthly winner badge (BR-10.9). A page can be empty (no points this month, nobody scoring among the friends).
+- **Statistics.** Every figure of BR-21.1 over non-deleted valid check-ins; `longestStreakDays` is computed on app-time-zone calendar days
+  across month boundaries; `provinces.total` is 81 and `visitedCodes` lists the plate codes; `categoryDistribution` counts distinct
+  visited places per category. `mostVisitedPlace` and `mostVisitedCity` are null without a check-in.
+- **Point history.** The viewer's ledger lines newest first (`createdAt` descending, id descending): awards and `REVERSAL` rows
+  (negative `amount`, `reversedReason` names what was taken back). The connection also returns the viewer's `totalPoints` and `monthlyPoints`.
+
+*Privacy shaping (BR-12.7, section 7).* Badges, badge progress and statistics are content of the subject user. When that content is
+hidden from the viewer (private account, viewer not an approved follower) nothing is raised: `badgeCollection` returns empty
+`badges` and `monthlyBadges` with `isContentHidden` true (and the always-visible `earnedCount` and `hometown`); `badge` returns the
+catalog data with `isEarned` false, no `earnedAt`, no `progress` and `isContentHidden` true; `userStatistics` is null. An unknown,
+blocked (either way) or suspended user is `NOT_FOUND` in all three. The viewer's own data is never hidden. Challenges, the point
+history and the viewer entry of a leaderboard are the viewer's own and have no subject user. Leaderboard rows go through the one
+visibility policy (BR-12.8): blocked pairs and suspended users are omitted, private accounts appear with basic identity.
 
 **Admin** (P6-01): `adminUsers`, `adminSuspendUser`, `adminUnsuspendUser`, `adminBadges` and
 upsert, `adminChallengeTemplates` and upsert, `adminCreateChallenge`, `adminPointRules` and
@@ -942,3 +1011,42 @@ No schema or error-code change. How the four place operations behave where the c
   repeat on an open report is answered before the limit and is not counted. One reporter's reports run one after the other (the
   reporter's account row is locked), so duplicates and the limit are exact; `uq_report_open` is the final guard.
 - **No schema change, no codegen.** The `*.graphqls` files are untouched.
+
+### Gamification contract decisions (P5-01)
+
+- **Schema files and stubs.** New: `badge`, `challenge`, `leaderboard`, `statistics`, `points` (`*.graphqls`); `gamification.graphqls`
+  only grew. The six queries are stubs in `gamification/GamificationController` (they throw `NOT_IMPLEMENTED`; anonymous callers are
+  `UNAUTHENTICATED` first, deny by default) over the view records of `GamificationViews`, which P5-02 to P5-06 fill without changing a
+  field. Existing resolvers (`Place.obtainableBadges`, `City.badge`, `Notification.badge` and `challenge`, the three reward lists of
+  `CheckInResult`) are unchanged: they keep their empty and null answers until P5-03 and P5-04. `GamificationContractIT` holds a document
+  that selects every field of each operation; `PrivacyEnumerationIT` lists the six roots as `NOT_IMPLEMENTED`, to be moved to `OWN` or a
+  probed kind (with the probe) by the task that makes each real.
+- **No mutations and no new error code.** Rewards come only from the check-in, challenge and monthly-close paths. Every failure fits an
+  existing code (`VALIDATION_FAILED`, `NOT_FOUND`).
+- **Collection shape.** One round trip returns the whole page of the badges screen: the 50 rows with state and progress, the "x / 50"
+  numbers (`earnedCount`, `totalCount`), the hometown province and the monthly winner badges. The catalog data stays in `BadgeSummary`;
+  the state of one user lives in `UserBadge`, so the same summary serves place, city, notification and result. A monthly winner badge
+  is one definition earned once per month: `UserBadge.month` and the month in the name tell them apart, and `badge(id, month)` selects one.
+- **`earnedBadgesCount` is the collection count.** `User.earnedBadgesCount` and `BadgeCollection.earnedCount` count earned collection
+  badges only; monthly winner badges and the hometown badge are shown separately (BR-7.2, BR-8.2).
+- **Hidden content.** Per BR-12.7 and section 7: collection lists empty with `isContentHidden`, badge detail without state,
+  statistics null; never an error, and `NOT_FOUND` for blocked or suspended users. The hometown stays visible (basic profile).
+- **Challenges are the viewer's own.** There is no `userId` argument: challenge progress of other users is not exposed, so no privacy
+  decision is needed. Every section is a connection (the completed and past sets grow every month).
+- **Leaderboard.** One query, one connection type extended with `viewer`, so the viewer entry cannot be forgotten (`LeaderboardViewer`
+  is non-null). Ranks are dense over the rows the viewer can see; a block therefore never leaves a gap, and the viewer's rank can differ
+  between viewers when blocks differ (decision for P5-05, open to a documented refinement). `LeaderboardEntry.user` is a `User`, so a
+  row opens the profile and carries `viewerRelationship` and `isContentHidden` without a second request. A past-month archive is not a
+  user-facing feature (PRD section 22 shows no archive), so no winners query is added; the admin archive is P6-01.
+- **Statistics are nullable, not an error,** when hidden, because there is no meaningful empty value for a set of figures; the client
+  already reads `User.isContentHidden`.
+- **Point history** is the viewer's own and carries what a ledger row can show without more requests: place name, badge, challenge title
+  and the reversed reason. It returns the totals too, so the screen header needs no second query. A line for `CHECKIN_BASE` and the like
+  has `badge` and `challengeTitle` null.
+- **Check-in result unchanged.** `PointsBreakdown`, `PointLine`, `PointReason` and the three reward lists are enough for the celebration
+  (CHK-12, CHK-13): points and totals from the breakdown, the badge and challenge summaries now carry description, unit and the new
+  progress, and `CheckInResult.user` carries the new totals.
+- **Artwork keys** follow the format in section 10; P5-03 seeds them and P5-07 renders them. The key of a monthly winner badge is the
+  same for every month (`monthly-champion`); the month is data (`UserBadge.month`).
+- **Code generation.** `npm run codegen` was re-run. The generated client contains only the operations the app writes (preset
+  `client`, operation types only), so no file under `mobile/src/graphql/` changed; `codegen:check` passes.
