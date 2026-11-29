@@ -411,3 +411,6 @@ CLAUDE.md     Entry point for every agent
   expected volume, revisit for high deletion rates (D-066).
 - Follower and following counts include suspended followers that the lists omit, so a count
   can exceed the visible list (BR-12.5, D-066); the same holds for like and comment counts (D-064).
+- Expo push receipts are not polled; a device that vanishes after the send ticket keeps its
+  token until the next send reports `DeviceNotRegistered` (P6-05, D-071). The live Expo push
+  service and the Places API have never been called in this run.

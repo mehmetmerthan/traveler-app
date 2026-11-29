@@ -34,6 +34,9 @@ class FeedRepository {
         }
     }
 
+    /** A live comment with the owner of its check-in. */
+    record CommentOwnerRow(CommentRow comment, UUID ownerId) {}
+
     /** The check-in of an erased comment and whether it was still counted (not soft-deleted). */
     record ErasedComment(UUID checkInId, boolean counted) {}
 
@@ -98,6 +101,13 @@ class FeedRepository {
     }
 
     // ---- comments ---------------------------------------------------------------------------
+
+    /** The live comments with these ids and the owners of their check-ins. */
+    List<CommentOwnerRow> liveCommentsWithOwner(java.util.Collection<UUID> ids) {
+        return jdbc.sql("SELECT " + COMMENT_COLUMNS + ", c.user_id AS owner_id FROM comment m JOIN checkin c ON c.id = m.checkin_id"
+                + " WHERE m.id IN (:ids) AND m.deleted_at IS NULL AND c.deleted_at IS NULL").param("ids", ids)
+                .query((rs, n) -> new CommentOwnerRow(COMMENT.mapRow(rs, n), rs.getObject("owner_id", UUID.class))).list();
+    }
 
     void insertComment(UUID id, UUID checkInId, UUID authorId, String body, Instant at) {
         jdbc.sql("INSERT INTO comment (id, checkin_id, author_id, body, created_at) VALUES (:id, :checkin, :author, :body, :at)")

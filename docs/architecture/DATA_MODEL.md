@@ -125,6 +125,7 @@ Migrations are Flyway SQL files in `backend/src/main/resources/db/migration`; Hi
 | V8 | `V8__checkin.sql` | `checkin` (with its audit, moderation and awards columns), `checkin_photo`, and the indexes of the check-in queries |
 | V9 | `V9__social.sql` | `user_follow`, `follow_request`, `user_block` with their indexes, and a non-negative check on the two follow counters of `user_stats` |
 | V10 | `V10__likes_comments.sql` | `checkin_like`, `comment` with the indexes of their lists and spam lookups |
+| V11 | `V11__notifications.sql` | `notification`, `checkin_like_notice`, `push_token` with the indexes of the list, the unread count and the token lookups |
 
 - `app_config` holds only overrides. A missing row means the default declared in code
   (`com.gezgin.common.settings.Settings`, one entry per BR-2 key) applies. Reads go through
@@ -325,3 +326,42 @@ A module that stores files removes them after commit, not inside `erase`.
   check-in row).
 - Cross-module reads: `CheckInRepository` reads `checkin_like` for `viewerHasLiked` (a plain `SELECT`), because the check-in module cannot
   depend on the feed module (the feed module depends on it through `CheckInDirectory`).
+
+### Notifications and push (V11, P4-04)
+
+- `notification (id, recipient_id, type, actor_id, checkin_id, comment_id, badge_id, challenge_id, month, created_at, read_at)`.
+  Deviation from section 5 (`target_type`, `target_id`, `data` json): one nullable column per reference, because the API has exactly
+  these references (API_CONTRACT section 10, table of the eight types) and a column can be a foreign key. `recipient_id`, `actor_id`,
+  `checkin_id` and `comment_id` reference their tables with `ON DELETE CASCADE`; `badge_id` and `challenge_id` have no constraint yet
+  (their tables arrive in Phase 5, which adds it); `month` is `YYYY-MM`. Checks: `type` is one of the eight values and `actor_id` is null
+  or different from `recipient_id` (BR-15.2). Indexes: `ix_notification_recipient (recipient_id, created_at DESC, id DESC)` is the keyset
+  order of the list, `ix_notification_recipient_unread (recipient_id) WHERE read_at IS NULL` the unread count, and partial indexes on
+  `actor_id`, `checkin_id` and `comment_id` serve deletion and the unlike removal.
+- Visibility (BR-15.7, D-064, D-069) is decided **at read time**, not by cleaning up rows: one SQL predicate
+  (`NotificationRepository.VISIBLE`) keeps a notification only while its actor exists for the recipient (`VisibilityPolicy.foundSql`: not
+  blocked either way, not suspended), its check-in is not soft-deleted and its comment is not soft-deleted. The list, `notification(id)`,
+  `markNotificationRead` and the unread count all use it, so the count is exactly the unread rows of the list. Unblocking brings the
+  notifications back; nothing is lost by a block. Embedded users, check-ins and comments are then built through the policy-checked
+  directories; a node that cannot be built is dropped.
+- `checkin_like_notice (checkin_id, liker_id, notified_at)`, primary key (`checkin_id`, `liker_id`): the memory of BR-14.2. An unlike
+  deletes the like row, so "a re-like within 24 hours does not notify again" needs its own record of when a like last notified. A like
+  claims the row with one `INSERT ... ON CONFLICT DO UPDATE ... WHERE notified_at <= :cutoff` (atomic: true only when it inserted or
+  renewed it); the window is `gezgin.notification.like-renotify-hours` (24). An unlike deletes the unread `CHECKIN_LIKED` notification of
+  that like and keeps the memory. Decision: a re-like within the window therefore leaves the owner without a notification even when the
+  unlike removed the unread one; that is the literal rule.
+- `push_token (token, user_id, platform, session_family_id, created_at, updated_at)`: the token (at most 255 characters) is the primary key,
+  so a device belongs to one account at a time and registering it from another account moves it (`ON CONFLICT (token) DO UPDATE`).
+  Decision (instead of `user_session.push_token`, section 1): a per-session column cannot hold several devices of one session, cannot move
+  between accounts and is lost with every rotation. `session_family_id` is the `sid` of the session that registered the token; it has no
+  foreign key because a family id is not unique in `user_session`. `user_session.push_token` stays in the schema, unused. BR-16.9: the
+  identity module publishes `SessionsRevoked` in the transaction of every revocation (sign-out, refresh token reuse, password reset and
+  change) and the notification module deletes the tokens of those families in the same transaction. Rotation keeps the family, so a token
+  survives it.
+- Account deletion: `NotificationAccountEraser` (`@Order(30)`) deletes the user's preferences, the notifications where the user is recipient
+  or actor, the user's like memory and the user's push tokens. It changes no counter and takes no account, statistics or check-in row lock,
+  only deletes rows of its own tables by key, so it does not take part in the lock order above. Notifications on check-ins of the user
+  disappear earlier through the cascade of the check-in eraser (15).
+- Savepoints: the event listeners run in the business transaction, so each creates its notification behind a database `SAVEPOINT` and rolls
+  back to it on any failure (the JPA transaction manager has no nested transactions). A problem undoes only the notification (and its like
+  memory) and is logged by exception type; the like, comment or follow commits. `NotificationDirectory.create` is deliberately not
+  `@Transactional`, because an exception passing a transaction proxy would mark the business transaction rollback-only.

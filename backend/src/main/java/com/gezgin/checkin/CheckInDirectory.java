@@ -105,6 +105,18 @@ public class CheckInDirectory {
         repository.adjustCounts(checkInId, likesDelta, commentsDelta);
     }
 
+    /** The views of many check-ins as the viewer sees them; a deleted or hidden one is absent from the map. */
+    @Transactional(readOnly = true)
+    public java.util.Map<UUID, CheckInView> views(UUID viewerId, Collection<UUID> checkInIds) {
+        List<CheckInRow> rows = checkInIds.stream().distinct().map(repository::find).flatMap(Optional::stream)
+                .filter(row -> !row.deleted() && access.mayView(viewerId, row.userId())).toList();
+        java.util.Map<UUID, CheckInView> result = new java.util.HashMap<>();
+        for (CheckInView view : assembler.assemble(viewerId, rows)) {
+            result.put(view.id(), view);
+        }
+        return result;
+    }
+
     /** The view of a check-in as the viewer sees it, or empty when it is deleted or hidden from the viewer. */
     @Transactional(readOnly = true)
     public Optional<CheckInView> view(UUID viewerId, UUID checkInId) {

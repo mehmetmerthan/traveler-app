@@ -113,7 +113,7 @@ class PrivacyEnumerationIT extends SocialTestBase {
 
     static {
         for (String name : List.of("ping", "appInfo", "checkInRules", "provinces", "placeCategories", "staticPage",
-                "nearbyPlaces", "searchPlaces", "place", "commentRules")) {
+                "nearbyPlaces", "searchPlaces", "place", "commentRules", "unreadNotificationCount")) {
             ROOTS.put("Query." + name, RootKind.NO_USER_DATA);
         }
         for (String name : List.of("me", "incomingFollowRequests", "incomingFollowRequestCount", "blockedUsers",
@@ -121,11 +121,11 @@ class PrivacyEnumerationIT extends SocialTestBase {
             ROOTS.put("Query." + name, RootKind.OWN);
         }
         for (String name : List.of("user", "checkIn", "userCheckIns", "placeCheckIns", "visitedPlaces",
-                "visitedRegions", "followers", "following", "homeFeed", "checkInLikers", "comments")) {
+                "visitedRegions", "followers", "following", "homeFeed", "checkInLikers", "comments", "notifications",
+                "notification")) {
             ROOTS.put("Query." + name, RootKind.PROBED_QUERY);
         }
-        for (String name : List.of("searchUsers", "searchCities", "exploreSections", "exploreSection", "city",
-                "notifications", "notification", "unreadNotificationCount")) {
+        for (String name : List.of("searchUsers", "searchCities", "exploreSections", "exploreSection", "city")) {
             ROOTS.put("Query." + name, RootKind.NOT_IMPLEMENTED);
         }
         for (String name : List.of("register", "verifyEmail", "resendVerificationCode", "login", "refreshSession",
@@ -136,11 +136,12 @@ class PrivacyEnumerationIT extends SocialTestBase {
         }
         for (String name : List.of("updateCheckIn", "deleteCheckIn", "follow", "unfollow", "removeFollower",
                 "cancelFollowRequest", "acceptFollowRequest", "rejectFollowRequest", "blockUser", "unblockUser",
-                "likeCheckIn", "unlikeCheckIn", "addComment", "deleteComment")) {
+                "likeCheckIn", "unlikeCheckIn", "addComment", "deleteComment", "markNotificationRead")) {
             ROOTS.put("Mutation." + name, RootKind.PROBED_MUTATION);
         }
-        for (String name : List.of("reportContent", "markNotificationRead", "markAllNotificationsRead", "registerPushToken", "unregisterPushToken")) {
-            ROOTS.put("Mutation." + name, RootKind.NOT_IMPLEMENTED);
+        ROOTS.put("Mutation.reportContent", RootKind.NOT_IMPLEMENTED);
+        for (String name : List.of("markAllNotificationsRead", "registerPushToken", "unregisterPushToken")) {
+            ROOTS.put("Mutation." + name, RootKind.NO_USER_DATA);
         }
     }
 
@@ -269,7 +270,7 @@ class PrivacyEnumerationIT extends SocialTestBase {
     }
 
     private record World(TestUser viewer, TestUser owner, UUID place, Posted post, String caption, String linkUrl,
-            TestUser friend, String avatarUrl, UUID commentId, String commentBody) {
+            TestUser friend, String avatarUrl, UUID commentId, String commentBody, UUID notificationId) {
 
         /** Everything that identifies the owner's content; none of it may appear in an answer to the viewer. */
         List<String> markers() {
@@ -306,7 +307,10 @@ class PrivacyEnumerationIT extends SocialTestBase {
             case OWNER_BLOCKED_VIEWER -> arrangeBlock(owner, viewer);
             case OWNER_SUSPENDED -> suspend(owner);
         }
-        return new World(viewer, owner, place, post, caption, link, friend, avatar, commentId, commentBody);
+        UUID notificationId = UUID.randomUUID();
+        jdbc.update("INSERT INTO notification (id, recipient_id, type, actor_id, created_at) VALUES (?, ?, 'NEW_FOLLOWER', ?, now())",
+                notificationId, viewer.id(), owner.id());
+        return new World(viewer, owner, place, post, caption, link, friend, avatar, commentId, commentBody, notificationId);
     }
 
     /** One attack: the document the viewer sends, and what an answer may contain. */
@@ -360,6 +364,13 @@ class PrivacyEnumerationIT extends SocialTestBase {
                 CHECK_IN_ALL), true));
         PROBES.put("Mutation.deleteComment", new Probe(w -> ("mutation { deleteComment(input: { commentId: \"%s\" })"
                 + " { success checkIn { %s } } }").formatted(w.commentId(), CHECK_IN_ALL), true));
+        PROBES.put("Query.notifications", new Probe(w -> "{ notifications { edges { node { id type actor { %s } checkIn { id } } } } }"
+                .formatted(USER_ALL), false));
+        PROBES.put("Query.notification", new Probe(w -> "{ notification(id: \"%s\") { id type actor { %s } } }"
+                .formatted(w.notificationId(), USER_ALL), true));
+        PROBES.put("Mutation.markNotificationRead", new Probe(w -> ("mutation { markNotificationRead(input: {"
+                + " notificationId: \"%s\" }) { unreadCount notification { id actor { %s } } } }")
+                .formatted(w.notificationId(), USER_ALL), true));
         PROBES.put("Mutation.updateCheckIn", new Probe(w -> ("mutation { updateCheckIn(input: { checkInId: \"%s\","
                 + " caption: \"hijack\" }) { checkIn { %s } } }").formatted(w.post().checkInId(), CHECK_IN_ALL), true));
         PROBES.put("Mutation.deleteCheckIn", new Probe(w -> ("mutation { deleteCheckIn(input: { checkInId: \"%s\" })"
@@ -491,18 +502,8 @@ class PrivacyEnumerationIT extends SocialTestBase {
         documents.put("Query.exploreSections", "{ exploreSections { kind } }");
         documents.put("Query.exploreSection", "{ exploreSection(kind: POPULAR) { edges { cursor } } }");
         documents.put("Query.city", "{ city(code: \"06\") { code } }");
-        documents.put("Query.notifications", "{ notifications { edges { cursor } } }");
-        documents.put("Query.notification", "{ notification(id: \"%s\") { id } }".formatted(id));
-        documents.put("Query.unreadNotificationCount", "{ unreadNotificationCount }");
         documents.put("Mutation.reportContent", ("mutation { reportContent(input: { targetType: USER, targetId: \"%s\","
                 + " reason: SPAM }) { reportId } }").formatted(id));
-        documents.put("Mutation.markNotificationRead", ("mutation { markNotificationRead(input: { notificationId: \"%s\" })"
-                + " { unreadCount } }").formatted(id));
-        documents.put("Mutation.markAllNotificationsRead", "mutation { markAllNotificationsRead { unreadCount } }");
-        documents.put("Mutation.registerPushToken", ("mutation { registerPushToken(input: { token: \"ExpoPushToken[a]\","
-                + " platform: IOS }) { success } }"));
-        documents.put("Mutation.unregisterPushToken",
-                "mutation { unregisterPushToken(input: { token: \"ExpoPushToken[a]\" }) { success } }");
 
         assertThat(documents.keySet()).as("a document for every NOT_IMPLEMENTED root")
                 .containsExactlyInAnyOrderElementsOf(ROOTS.entrySet().stream()

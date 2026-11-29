@@ -334,17 +334,17 @@ UUID is `VALIDATION_FAILED` (rule `Format`). Until implemented, every operation 
 | `exploreSection(kind, position?, first, after)` (query) | | `ExplorePlaceConnection` | The full list of one section, same order as its preview. `NEARBY` without a position is `VALIDATION_FAILED` (field `position`, rule `Required`). |
 | `city(code)` (query) | plate code or `<country>:<area>` | `City!` | BR-19.5. `badge` is null until Phase 5. `placeGroups` (LANDMARKS, HISTORIC_TOURIST, OTHER, with counts) and `places(group, first, after)` (a `PlaceConnection`). `VALIDATION_FAILED`, `NOT_FOUND` (unknown city) |
 
-*Notifications and push (P4-04).*
+*Notifications and push (P4-04, implemented).*
 
 | Operation | Input | Payload | Behavior and error codes |
 |---|---|---|---|
-| `notifications(first, after)` (query) | | `NotificationConnection` | Newest first. Omits notifications of blocked (either way) or suspended actors (BR-15.7) and those whose target is deleted or invisible. `VALIDATION_FAILED` |
-| `notification(id)` (query) | `id` | `Notification!` | For opening a push (its data carries `notificationId`). `VALIDATION_FAILED`, `NOT_FOUND` (unknown, not the viewer's, not listed) |
-| `unreadNotificationCount` (query) | | `Int!` | Counts exactly the unread ones that `notifications` lists. |
-| `markNotificationRead` | `notificationId` | `{ notification, unreadCount }` | Idempotent; keeps the first `readAt`. `VALIDATION_FAILED`, `NOT_FOUND` |
-| `markAllNotificationsRead` | none | `{ unreadCount }` | Idempotent; `unreadCount` is 0. |
-| `registerPushToken` | `token`, `platform` (`IOS`, `ANDROID`) | `SuccessPayload` | Expo push token `ExponentPushToken[...]` or `ExpoPushToken[...]`, at most 255 characters, else `VALIDATION_FAILED` (field `token`, rule `Format`). Idempotent; a token held by another account moves to the viewer. `RATE_LIMITED` |
-| `unregisterPushToken` | `token` | `SuccessPayload` | Idempotent; an unknown token or another user's is a no-op success. `VALIDATION_FAILED` (empty) |
+| `notifications(first, after)` (query) *(implemented)* | | `NotificationConnection` | Newest first. Omits notifications of blocked (either way) or suspended actors (BR-15.7) and those whose target is deleted or invisible. `VALIDATION_FAILED` |
+| `notification(id)` (query) *(implemented)* | `id` | `Notification!` | For opening a push (its data carries `notificationId`). `VALIDATION_FAILED`, `NOT_FOUND` (unknown, not the viewer's, not listed) |
+| `unreadNotificationCount` (query) *(implemented)* | | `Int!` | Counts exactly the unread ones that `notifications` lists. |
+| `markNotificationRead` *(implemented)* | `notificationId` | `{ notification, unreadCount }` | Idempotent; keeps the first `readAt`. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `markAllNotificationsRead` *(implemented)* | none | `{ unreadCount }` | Idempotent; `unreadCount` is 0. |
+| `registerPushToken` *(implemented)* | `token`, `platform` (`IOS`, `ANDROID`) | `SuccessPayload` | Expo push token `ExponentPushToken[...]` or `ExpoPushToken[...]`, at most 255 characters, else `VALIDATION_FAILED` (field `token`, rule `Format`). Idempotent; a token held by another account moves to the viewer. `RATE_LIMITED` |
+| `unregisterPushToken` *(implemented)* | `token` | `SuccessPayload` | Idempotent; an unknown token or another user's is a no-op success. `VALIDATION_FAILED` (empty) |
 
 *Reports (P4-05).*
 
@@ -859,3 +859,39 @@ No schema or error-code change. How the four place operations behave where the c
   (multi-line text). This check comes before the field rules (`NotBlank`, `Size`, `Format`) of the resolver, and the profile rule
   `InvalidCharacters` (section 11, P2-04) still applies afterwards to the fields that have it.
 - **Not in this task.** Reporting a comment (P4-05), notification rows (P4-04).
+
+### Notifications and push implementation notes (P4-04)
+
+- **Where.** Module `notification`: `NotificationController` (thin), `NotificationService` (list, read, mark), `NotificationDirectory`
+  (the public way to create a notification, for Phase 5), `NotificationListeners` (the social and feed events, and `SessionsRevoked`),
+  `PushTokenService`, `PushDispatcher` with the `PushSender` port (`LoggingPushSender` default, `ExpoPushSender`), `PushTexts`.
+  Migration V11 (DATA_MODEL section 10, "Notifications and push (V11, P4-04)").
+- **Creation.** `NEW_FOLLOWER` from `FollowCreated`, `FOLLOW_REQUEST` from `FollowRequestCreated`, `FOLLOW_REQUEST_ACCEPTED` from
+  `FollowRequestAccepted`, `CHECKIN_LIKED` from `CheckInLiked`, `CHECKIN_COMMENTED` from `CommentAdded`. Never when actor and recipient
+  are the same (also a database check). The three user-only types are not created again while the recipient has an unread notification of
+  that type from that actor (a follow and unfollow loop cannot flood). The badge, challenge and champion types have no trigger yet;
+  `NotificationDirectory.create(NewNotification)` is the API the Phase 5 engines call inside their transaction.
+- **Likes (BR-14.2).** A like notifies the owner unless the same liker already caused a notification on that check-in within
+  `gezgin.notification.like-renotify-hours` (24); an unlike removes the notification while it is unread, and the window is remembered in
+  `checkin_like_notice`. So like, unlike, like within 24 hours leaves the owner with no notification; after 24 hours the like notifies
+  again.
+- **Hiding (BR-15.7).** At read time, by one SQL predicate shared by `notifications`, `notification(id)`, `markNotificationRead` and
+  `unreadNotificationCount`: a notification whose actor is blocked (either way) or suspended, or whose check-in or comment is deleted,
+  is not listed, not counted, and is `NOT_FOUND` by id. Nothing is deleted, so an unblock brings them back. A page is filled from the
+  shown rows only (`hasNextPage` is exact), `markAllNotificationsRead` marks every row of the viewer (hidden ones too), and the unread
+  count it returns is therefore 0.
+- **Push.** After commit only (a synchronization of the business transaction), on a virtual thread, to all tokens of the recipient, only
+  when `NotificationPreferenceService.isPushEnabled` for the type. Data is `{ notificationId, type }`; title and body are localized in
+  the recipient's language (`PushTexts`; the actor by first name; never comment or caption text). No push when the actor does not exist
+  for the recipient. Any failure of the sender, of the delivery or of the notification listener is logged by exception type and swallowed:
+  the like, comment, follow or accept commits. `DeviceNotRegistered` removes that token. Receipts (the later delivery check) are not polled.
+- **Push tokens.** One row per device in `push_token` (not `user_session.push_token`, DATA_MODEL section 10). Format
+  `Expo(nent)?PushToken[...]` without spaces or brackets inside, at most 255 characters; otherwise `VALIDATION_FAILED` (`token`, `Format`);
+  empty is `NotBlank`. `registerPushToken` allows 30 calls per user and hour (`gezgin.notification.register-per-hour`), `RATE_LIMITED`
+  after that; the call is checked for input first. `unregisterPushToken` removes only the caller's token. Sign-out, reuse of a refresh
+  token, password reset and password change remove the tokens of the ended sessions (BR-16.9), so the client's `unregisterPushToken` before
+  sign-out is a convenience, not the only protection.
+- **Order of checks.** `notification(id)` and `markNotificationRead`: malformed id `VALIDATION_FAILED` (`id` or `notificationId`,
+  `Format`), then `NOT_FOUND`. `notifications`: `first` outside 1 to 50 is `VALIDATION_FAILED` (`first`, `Range`), a bad cursor
+  (`after`, `Cursor`).
+- **No schema change, no codegen.** The `*.graphqls` files are untouched.

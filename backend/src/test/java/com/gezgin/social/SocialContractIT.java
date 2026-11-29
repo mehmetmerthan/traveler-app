@@ -104,7 +104,22 @@ class SocialContractIT extends IntegrationTestBase {
                         .formatted(ID, COMMENT, CHECK_IN)),
                 Arguments.of("deleteComment", """
                         mutation { deleteComment(input: { commentId: "%s" }) { success checkIn { %s } } }"""
-                        .formatted(ID, CHECK_IN)));
+                        .formatted(ID, CHECK_IN)),
+                // notifications and push (P4-04)
+                Arguments.of("notifications", """
+                        { notifications(first: 10, after: "x") { edges { cursor node { %s } } %s } }"""
+                        .formatted(NOTIFICATION, PAGE_INFO)),
+                Arguments.of("notification", "{ notification(id: \"%s\") { %s } }".formatted(ID, NOTIFICATION)),
+                Arguments.of("unreadNotificationCount", "{ unreadNotificationCount }"),
+                Arguments.of("markNotificationRead", """
+                        mutation { markNotificationRead(input: { notificationId: "%s" }) { notification { %s }
+                          unreadCount } }""".formatted(ID, NOTIFICATION)),
+                Arguments.of("markAllNotificationsRead", "mutation { markAllNotificationsRead { unreadCount } }"),
+                Arguments.of("registerPushToken", """
+                        mutation { registerPushToken(input: { token: "ExponentPushToken[abc]", platform: IOS })
+                          { success } }"""),
+                Arguments.of("unregisterPushToken",
+                        "mutation { unregisterPushToken(input: { token: \"ExponentPushToken[abc]\" }) { success } }"));
     }
 
     @ParameterizedTest(name = "{0} requires a token")
@@ -119,21 +134,6 @@ class SocialContractIT extends IntegrationTestBase {
     /** Every Phase 4 operation, with a document that selects every field of its answer. */
     static Stream<Arguments> stubs() {
         return Stream.of(
-                // notifications and push: P4-04
-                Arguments.of("notifications", """
-                        { notifications(first: 10, after: "x") { edges { cursor node { %s } } %s } }"""
-                        .formatted(NOTIFICATION, PAGE_INFO)),
-                Arguments.of("notification", "{ notification(id: \"%s\") { %s } }".formatted(ID, NOTIFICATION)),
-                Arguments.of("unreadNotificationCount", "{ unreadNotificationCount }"),
-                Arguments.of("markNotificationRead", """
-                        mutation { markNotificationRead(input: { notificationId: "%s" }) { notification { %s }
-                          unreadCount } }""".formatted(ID, NOTIFICATION)),
-                Arguments.of("markAllNotificationsRead", "mutation { markAllNotificationsRead { unreadCount } }"),
-                Arguments.of("registerPushToken", """
-                        mutation { registerPushToken(input: { token: "ExponentPushToken[abc]", platform: IOS })
-                          { success } }"""),
-                Arguments.of("unregisterPushToken",
-                        "mutation { unregisterPushToken(input: { token: \"ExponentPushToken[abc]\" }) { success } }"),
                 // search, explore, reports: P4-05
                 Arguments.of("searchUsers", "{ searchUsers(text: \"ayse\", first: 10, after: \"x\") %s }"
                         .formatted(USER_CONNECTION)),
@@ -175,7 +175,7 @@ class SocialContractIT extends IntegrationTestBase {
     }
 
     @Test
-    void everyReportTargetReasonAndPlatformIsInTheSchema() {
+    void everyReportTargetAndReasonIsInTheSchema() {
         TestUser user = createSignedInUser();
 
         for (String target : new String[] {"USER", "CHECKIN", "COMMENT", "PHOTO"}) {
@@ -184,11 +184,6 @@ class SocialContractIT extends IntegrationTestBase {
                         + " { reportId } }").formatted(target, ID, reason);
                 assertThat(graphql(document, user.accessToken()).errorCode()).isEqualTo("NOT_IMPLEMENTED");
             }
-        }
-        for (String platform : new String[] {"IOS", "ANDROID"}) {
-            String document = ("mutation { registerPushToken(input: { token: \"ExpoPushToken[x]\", platform: %s })"
-                    + " { success } }").formatted(platform);
-            assertThat(graphql(document, user.accessToken()).errorCode()).isEqualTo("NOT_IMPLEMENTED");
         }
     }
 

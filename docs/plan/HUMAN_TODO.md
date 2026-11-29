@@ -39,7 +39,7 @@
 - Needed for: development builds in the cloud and the Expo push service.
 - What works without it: all automated checks; local native builds if Android Studio is installed.
 - What the owner must do: create an Expo account and link the project when asked in `docs/ops/MOBILE_RUN.md`.
-- Where it plugs in: the EAS project id in `extra.eas.projectId` of `mobile/app.config.ts` — without it the app gets no Expo push token and push stays silently off (D-070). Push only works in a development or release build, not in Expo Go. The rest is completed by P6-06.
+- Where it plugs in: the EAS project id in `extra.eas.projectId` of `mobile/app.config.ts` — without it the app gets no Expo push token and push stays silently off (D-070). Push only works in a development or release build, not in Expo Go. Backend (P4-04): set `GEZGIN_PUSH_SENDER=expo` to send through the Expo push service; `GEZGIN_PUSH_EXPO_ACCESS_TOKEN` (a secret) only if the Expo project enables enhanced push security; optional `GEZGIN_PUSH_EXPO_BASE_URL`; details in `docs/ops/PUSH.md`. The rest is completed by P6-06.
 - Added by: planning session
 
 ## H-004 — Firebase project for Android push

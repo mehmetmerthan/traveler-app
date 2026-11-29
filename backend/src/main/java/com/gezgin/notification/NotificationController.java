@@ -1,12 +1,15 @@
 package com.gezgin.notification;
 
-import com.gezgin.common.error.NotImplementedException;
+import com.gezgin.common.error.ValidationFailedException;
+import com.gezgin.common.security.AuthenticatedUser;
+import com.gezgin.common.security.CurrentUser;
 import com.gezgin.identity.DevicePlatform;
 import com.gezgin.identity.Payloads.SuccessPayload;
 import com.gezgin.notification.NotificationViews.MarkAllNotificationsReadPayloadView;
 import com.gezgin.notification.NotificationViews.MarkNotificationReadPayloadView;
 import com.gezgin.notification.NotificationViews.NotificationConnectionView;
 import com.gezgin.notification.NotificationViews.NotificationView;
+import java.util.UUID;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
@@ -14,11 +17,21 @@ import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.stereotype.Controller;
 
 /**
- * Stub resolvers of the notification list and push registration (API_CONTRACT section 10, "Notifications and push").
- * P4-04 replaces every body; until then each answers NOT_IMPLEMENTED. None is public.
+ * Resolvers of the notification list and push registration (API_CONTRACT section 10, "Notifications and push"). Thin: the
+ * rules are in {@link NotificationService} and {@link PushTokenService}. None is public, so anonymous callers are answered
+ * UNAUTHENTICATED before a resolver runs.
  */
 @Controller
 class NotificationController {
+
+    private final NotificationService notifications;
+    private final PushTokenService tokens;
+
+    NotificationController(NotificationService notifications, PushTokenService tokens) {
+        this.notifications = notifications;
+        this.tokens = tokens;
+    }
+
 
     /** {@code MarkNotificationReadInput}. */
     record MarkNotificationReadInput(String notificationId) {}
@@ -31,37 +44,51 @@ class NotificationController {
 
     @QueryMapping
     NotificationConnectionView notifications(@Argument Integer first, @Argument String after) {
-        throw new NotImplementedException("notifications");
+        return notifications.list(CurrentUser.require().userId(), first, after);
     }
 
     @QueryMapping
     NotificationView notification(@Argument String id) {
-        throw new NotImplementedException("notification");
+        return notifications.get(CurrentUser.require().userId(), id);
     }
 
     @QueryMapping
     int unreadNotificationCount() {
-        throw new NotImplementedException("unreadNotificationCount");
+        return notifications.unreadCount(CurrentUser.require().userId());
     }
 
     @MutationMapping
     MarkNotificationReadPayloadView markNotificationRead(@Argument MarkNotificationReadInput input) {
-        throw new NotImplementedException("markNotificationRead");
+        UUID viewer = CurrentUser.require().userId();
+        if (input == null) {
+            throw new ValidationFailedException("input", "NotNull");
+        }
+        return notifications.markRead(viewer, input.notificationId());
     }
 
     @MutationMapping
     MarkAllNotificationsReadPayloadView markAllNotificationsRead() {
-        throw new NotImplementedException("markAllNotificationsRead");
+        return notifications.markAllRead(CurrentUser.require().userId());
     }
 
     @MutationMapping
     SuccessPayload registerPushToken(@Argument RegisterPushTokenInput input) {
-        throw new NotImplementedException("registerPushToken");
+        AuthenticatedUser user = CurrentUser.require();
+        if (input == null) {
+            throw new ValidationFailedException("input", "NotNull");
+        }
+        tokens.register(user.userId(), user.sessionId(), input.token(), input.platform());
+        return new SuccessPayload(true);
     }
 
     @MutationMapping
     SuccessPayload unregisterPushToken(@Argument UnregisterPushTokenInput input) {
-        throw new NotImplementedException("unregisterPushToken");
+        UUID viewer = CurrentUser.require().userId();
+        if (input == null) {
+            throw new ValidationFailedException("input", "NotNull");
+        }
+        tokens.unregister(viewer, input.token());
+        return new SuccessPayload(true);
     }
 
     /** {@code Notification.badge}: null until Phase 5 (BADGE_EARNED, MONTHLY_CHAMPION). */

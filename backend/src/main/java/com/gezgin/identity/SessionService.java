@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,8 +39,11 @@ class SessionService implements SessionStateChecker {
     private final JwtAccessTokenIssuer tokens;
     private final RuntimeSettings settings;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
-    SessionService(IdentityRepository repository, JwtAccessTokenIssuer tokens, RuntimeSettings settings, Clock clock) {
+    SessionService(IdentityRepository repository, JwtAccessTokenIssuer tokens, RuntimeSettings settings, Clock clock,
+            ApplicationEventPublisher events) {
+        this.events = events;
         this.repository = repository;
         this.tokens = tokens;
         this.settings = settings;
@@ -77,15 +81,18 @@ class SessionService implements SessionStateChecker {
     /** Revokes the whole family: every generation, with its push token (BR-16.8, BR-16.9). */
     void revokeFamily(UUID familyId) {
         repository.revokeFamily(familyId, clock.instant());
+        events.publishEvent(new SessionsRevoked(null, familyId, null));
     }
 
     /** Revokes every session of the user except one family (BR-16.10). */
     void revokeOthers(UUID userId, UUID keepFamily) {
         repository.revokeUserSessionsExcept(userId, keepFamily, clock.instant());
+        events.publishEvent(new SessionsRevoked(userId, null, keepFamily));
     }
 
     void revokeAll(UUID userId) {
         repository.revokeAllUserSessions(userId, clock.instant());
+        events.publishEvent(new SessionsRevoked(userId, null, null));
     }
 
     /** The per-request check of D-047, called by the security chain for every bearer token. */
