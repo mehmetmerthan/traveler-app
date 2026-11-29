@@ -760,6 +760,7 @@ over the library without any disables.
 | `Skeleton`, `SkeletonGroup` | Placeholder shapes on `sunken`; the group announces one busy "Loading". | Shapes `line`, `circle`, `block`; `width` and `height` override. Pulses between opacity 1 and 0.5 over two `slow` steps; static under reduce motion. | Shapes are hidden from assistive technology. |
 | `EmptyState` | Section 8.3: soft circle with an `iconXl` glyph, `title3`, `body` line, one action. | Tones `primary`, `accent`, `danger`, `neutral`; optional action button. | Title is a header. |
 | `ErrorState` | `EmptyState` for failures with a retry button. | Error (danger tone), `offline`, `retrying` (button busy); localized defaults. | Every data screen uses it with a safe retry. |
+| `Notice` | Inline message that keeps the form around it on screen (`ErrorState` replaces a whole screen, `Notice` does not): icon, `bodyStrong` title, `body` line and up to two `sm` buttons, on a soft tone panel with `radii.md`. | Tones `info`, `warning`, `danger`, `success`, each drawn with its verified `*Soft` background and `on*Soft` foreground (icon and text); actions are `primary` (first) and `secondary` (second), each with `loading` and `disabled`. | The whole panel is one announced element ("title. body") in a polite live region, role alert for `danger`. Used by the check-in flow for location and submit problems. |
 | `OfflineBanner` | Warning strip (`warningSoft`) with the offline glyph, a title and a line. | `visible` is passed in. The app shows it globally through `ConnectivityBanner` (`src/features/system/`, wraps the navigator in the root layout): while the connectivity source reports offline the banner sits above the app, occupies the status-bar area (content below gets a zero top inset) and disappears when the connection returns. | Role alert, polite live region. |
 | `Toast`, `ToastProvider`, `useToast()`, `OverlayToast` | One toast at the top under the safe-area inset, so the keyboard and tab bar never cover it. `show({ message, tone, durationMs, actionLabel, onAction })` and `dismiss()`. | Tones `neutral` (`inverse`), `success`, `error` (`danger`), `info`, each with `textInverse`. Auto-dismiss after 4000 ms by default, replaced by the next toast, dismiss button or one action. Fades in (instant under reduce motion). | Announced through `announceForAccessibility`; role alert. The provider is mounted in the root layout. **Above overlays:** a `Modal` draws in its own native window, so `Dialog`, `BottomSheet` (and `ActionSheet`) and the celebration each mount an `OverlayToast` inside their `Modal`; the most recently opened overlay shows the toast and the root one stays hidden, so exactly one toast is on screen. Any new Modal-based overlay must include `<OverlayToast />`. |
 | `PermissionPrompt` | Explains a permission before asking (PERM-2) and what to do after a refusal (PERM-4): `EmptyState` with a kind icon (location, camera, photos, notifications), title and body per `kind` and `state`, one action and an optional "Not now" ghost button. | `state` `undetermined` (rationale, "Continue" asks), `denied` (what is missing, "Try again" asks), `blocked` (how to turn it on, "Open settings"). `busy` shows the button's busy state; `onNotNow` only when the feature works without it. | Strings are `permissions.<kind>.*` in both languages. Pair with `usePermission()` and `openAppSettings()` from `src/lib/permissions`. |
@@ -778,7 +779,8 @@ decisions (animation library, overlay approach, toast placement, Checkbox and Ra
 
 Inventory for later tasks; each is composed from the components above.
 
-- **Domain:** CheckInCard, PhotoCarousel, PhotoViewer (zoom), PlaceRow, UserRow with follow
+- **Built:** `PlaceRow` and `PlaceRowsSkeleton` (`src/features/places/place-row.tsx`, P3-04): a pressable `Card` with the category icon in a `primarySoft` circle, the place name (`title3`), the category label and the address (or district and province) in `caption`, and the distance in `numeralSmall`; the card's label reads "name, category, where, distance away". `placeWhere()` picks the one line that says where a place is. Later place lists reuse it.
+- **Domain:** CheckInCard, PhotoCarousel, PhotoViewer (zoom), UserRow with follow
   button, CommentRow, NotificationRow, BadgeArt, BadgeTile (earned/locked/progress),
   ChallengeCard, LeaderboardRow, MapMarker and cluster marker, PointsBreakdown,
   PrivateAccountNotice. (`Celebration` and `PermissionPrompt` exist since P1-04, section 9.5.)
@@ -792,6 +794,7 @@ Not components, but what every feature screen builds on (all in `mobile/src/lib/
 | `api` | `normalizeError(error)` returns an `AppError { code, details, retryable }`; `useErrorMessage()` returns the localized message for any failure (every API_CONTRACT section 5 code plus `NETWORK_ERROR`, `UNKNOWN` and a fallback; details such as `retryAfterSeconds`, `distanceMeters` and `allowedMeters`, `maxAccuracyMeters` and `maxBytes` enrich the text). `createApiRuntime` builds the Apollo client with the auth link (bearer token, one shared refresh on `UNAUTHENTICATED`, one replay, sign-out when the refresh is rejected) and an authenticated `fetch` for REST. |
 | `connectivity` | `ConnectivityProvider`, `useIsOffline()` and `useOnReconnect(callback)` (screens refetch what failed offline). The root layout also refetches every active query when the connection returns. |
 | `permissions` | One mockable helper per capability (`permissions.location`, `.camera`, `.photos`, `.notifications`) with the states `granted`, `denied`, `blocked`, `undetermined`; `usePermission(helper)`; `openAppSettings()`. |
+| `location` | `useLocationService()` gives `{ permission, getPosition() }` behind the mockable `LocationService` interface (the Expo adapter is the only code that touches `expo-location`; tests provide a fake through `LocationServiceProvider`). `getPosition()` reads one fresh foreground fix (`Accuracy.High`, a technical timeout in `location-settings.ts`) with its accuracy (`null` when the device reports none) and the platform's mocked flag (`false` where the platform does not report it), and rejects with a `LocationError` whose `reason` is `permission`, `services-disabled`, `timeout` or `unavailable`. Never background tracking. Also in `lib`: `newUuid()` (`expo-crypto`, for `clientRequestId`), `withTimeout`, `useCountdown(seconds)` and `useDebouncedValue(value, ms)`. |
 | `media` | `createAppImageService(cameraPermission)`: `pickFromLibrary({ maxCount, maxBytes? })`, `capture({ maxBytes? })`, `prepare(images)`; always JPEG, long edge bounded, values in `image-settings.ts`. |
 | `format` | `useFormat()`: `points`, `number`, `distance`, `count(key, n)`, `date`, `time`, `dateTime`, `relative`. |
 | `storage` | `TokenStore` (secure store in the app, memory in tests). `PreferenceStore` (AsyncStorage in the app, memory in tests): non-sensitive preferences that must be readable before sign-in, such as the chosen language. |
@@ -878,7 +881,7 @@ close button dismisses the whole modal):
 |---|---|---|
 | Nearby places and search | `/new-check-in` | `new-check-in/index.tsx` |
 | Compose | `/new-check-in/compose?placeId=` | `new-check-in/compose.tsx` |
-| Result and celebration | `/new-check-in/result?checkInId=` | `new-check-in/result.tsx` |
+| Result (the celebration arrives with P5-08) | `/new-check-in/result?checkInId=` | `new-check-in/result.tsx` |
 | Check-in detail with comments | `/check-in/[checkInId]` | `check-in/[checkInId]/index.tsx` |
 | Edit check-in | `/check-in/[checkInId]/edit` | `check-in/[checkInId]/edit.tsx` |
 | Likers | `/check-in/[checkInId]/likers` | `check-in/[checkInId]/likers.tsx` |
@@ -964,7 +967,7 @@ Decisions recorded here:
   development sign-in shortcut any more.
 - **Headers.** Pushed screens use the native stack header styled from tokens (canvas background,
   `title3` display title, `primary` back chevron); tab screens draw `ScreenHeader` themselves.
-- **Placeholder bodies.** Every screen whose feature has not landed (all except the profile and settings screens of 10.2) shows an `EmptyState` with a
+- **Placeholder bodies.** Every screen whose feature has not landed (all except the profile and settings screens of 10.2 and the Nearby, Compose and Result screens of 10.3) shows an `EmptyState` with a
   truthful description (`screens.<id>` in the locale files) through `PlaceholderScreen`; the
   owning feature task replaces the body and keeps the route file.
 
@@ -1002,6 +1005,36 @@ the hometown picker saves on tap rather than through an extra Save button.
 |---|---|---|
 | `/dev/gallery` | `app/dev/gallery.tsx` | Component gallery of section 9.7 |
 | `/dev/status` | `app/dev/status.tsx` | Sample server status screen (`ping` query) |
+
+### 10.3 Check-in flow (P3-04)
+
+The three screens of the modal stack replace their placeholders; the route files are unchanged
+(`features/checkin/{nearby,compose,result}-screen.tsx`). Each keeps its `screen-nearby`,
+`screen-compose` or `screen-result` test id in every state. Every limit on these screens
+(photo count, caption length, upload size, radius, accuracy, points) comes from the server:
+`checkInRules` and the error details. A guard test fails when the check-in code binds a number
+to a rule-like name.
+
+**Flow.** Central action, then Nearby (foreground location permission, position, list and
+search), then Compose (caption, photos, share), then Result. Compose is replaced by Result, which
+has no back button and no swipe-back, so a saved check-in cannot be submitted again from the
+form. The header close button dismisses the whole modal at any step and drops the compose
+session; the next check-in starts with a new `clientRequestId`.
+
+| Screen | Contents | States |
+|---|---|---|
+| Nearby (`/new-check-in`) | `SearchField` over a list of `PlaceRow` cards in the order the server returns (nearest first), with a `title3` heading. Pressing a place opens Compose for it. Pull to refresh reads the position again and refetches. The search sends `nearbyPlaces(query)` after a pause in typing (`searchDebounceMs`, a technical value). | **Permission:** `PermissionPrompt` for location: rationale before the system dialog, "Try again" after a refusal, "Open settings" when blocked. **Locating:** skeleton. **Location problem:** `Notice` (warning) per reason: switched off, timed out, unavailable, with "Try again" and "Open settings". **Loading:** skeleton rows. **Empty:** "No places nearby" with "Look again". **No match** for a search: names the query, "Clear search". **Short query:** the server answers `VALIDATION_FAILED` while the text is too short; the screen shows "Keep typing" instead of an error. **Error and offline:** `ApiErrorState` with a safe retry; refetches by itself when the connection returns. |
+| Compose (`/new-check-in/compose?placeId=`) | Place summary `Card` (category icon in a `primarySoft` circle, name in `title2`, category, where, "Change place" ghost button that goes back). `TextArea` for the caption with the live `count / limit` counter (limit from `checkInRules`). Photos: a horizontal strip of 4:3 previews (`CoverImage`, 128 wide) in the order they were added, each with a corner remove button and an options `ActionSheet` (retry a failed upload, replace from library, replace with a new photo, remove); "Camera" and "Library" buttons while there is room, and a note when the maximum is reached; the camera permission appears in a `BottomSheet`. Primary `lg` "Share check-in" button. | **Waiting:** skeleton until both the place and `checkInRules` are known (no number is assumed). **Place gone:** `PLACE_NOT_FOUND` shows "This place is not available" with "Choose another place". **Error and offline:** `ApiErrorState` with retry. **Photo tile:** uploading (spinner on the scrim), failed (alert glyph and "Upload failed" on the scrim), uploaded. A failed upload never touches the caption or the other photos; the submit button stays disabled with the reason until the photo is retried or removed. **Picker notice:** a rejected image (too large, not an image) is explained under the strip. **Submitting:** the button is busy and further presses are ignored. |
+| Compose problems (`Notice` above the button; the form stays) | Each failure of a share attempt is a designed notice with its own icon, title and actions: **too far** (`TOO_FAR_FROM_PLACE`: distance and allowed distance from the error details; "Check again", "Choose another place"), **inaccurate location** (`LOCATION_INACCURATE`: the accuracy needed, from `maxAccuracyMeters`; "Check again"), **location required** (`LOCATION_REQUIRED`), **place gone** (`PLACE_NOT_FOUND`), **rate limited** (`RATE_LIMITED`: the wait from `retryAfterSeconds`, and the button counts down "Try again in 3 s" before it enables), **no connection** or timeout (`NETWORK_ERROR`: "Your caption and photos are kept", "Try again"), **validation** (`VALIDATION_FAILED`, cleared as soon as the caption or photos change), a generic notice for anything else (retry only when the error is retryable), and the four **location** failures (permission, switched off, timeout, unavailable) which stop before any request is sent. | The position is read again for every attempt. Every attempt of one compose session sends the same `clientRequestId` (a UUID from `expo-crypto`, made when the session starts), so a retry after a lost answer returns the original result (`isReplay`) instead of a second check-in. A request with no answer after `submitTimeoutMs` (technical) is treated as lost and offers the same retry. |
+| Result (`/new-check-in/result?checkInId=`) | Hero: place category glyph in an `accentSoft` circle, "Check-in shared" in `display`, "You checked in at {place}", the caption. Scoring: a success `Tag` "Counts toward points and badges", or a `Card` "No points for this check-in" with the localized reason (`SAME_PLACE_COOLDOWN`, `IMPLAUSIBLE_TRAVEL`, `MOCKED_LOCATION`, a neutral line for a reason this version does not know). Sections, each left out while empty: **Points earned** (one row per server line, the total in `numeral` `accent`), **New badges**, **Challenges completed**, **Challenge progress** (`ProgressBar`). "Done" closes the flow; "View check-in" closes it and opens the check-in. | A replay looks like the original. **Result gone** (deep link, app restarted): "This result is no longer available" with "View check-in". The celebration with motion and confetti is P5-08; this screen shows exactly what the server returned. |
+
+Decisions recorded here: the compose session lives in a store (`compose-store`) for exactly
+as long as the flow is open, so a failed upload, a retry or going back to the list keeps the
+draft; photos upload as soon as they are chosen and the media ids are sent in display order;
+there is no reordering beyond replace and remove; the result is read from that store (the
+`CheckInResult` is only returned once); `place(id)` is answered from the cache when the nearby
+list already loaded the place; the name search uses `nearbyPlaces(query)` (`searchPlaces`
+belongs to Explore).
 
 ## 11. Badge artwork system
 

@@ -123,18 +123,6 @@
       "title": "Leaderboard",
       "body": "Rankings of travelers by points will appear here."
     },
-    "nearby": {
-      "title": "Check in",
-      "body": "Places near you and place search will appear here."
-    },
-    "compose": {
-      "title": "New check-in",
-      "body": "Add a note and photos before you share your check-in."
-    },
-    "result": {
-      "title": "Check-in shared",
-      "body": "Your points and any new badges will appear here."
-    },
     "checkInDetail": {
       "title": "Check-in",
       "body": "The check-in, its photos and comments will appear here."
@@ -269,6 +257,160 @@
     "block": {
       "title": "Block user",
       "body": "Confirming that you want to block this person will be here."
+    }
+  },
+  "checkin": {
+    "nearby": {
+      "title": "Check in",
+      "searchPlaceholder": "Search places near you",
+      "listTitle": "Places around you",
+      "locating": "Finding your location",
+      "loadingPlaces": "Looking for places",
+      "rowLabel": "{{name}}, {{category}}, {{where}}, {{distance}} away",
+      "rowLabelNoWhere": "{{name}}, {{category}}, {{distance}} away",
+      "away": "{{distance}}",
+      "empty": {
+        "title": "No places nearby",
+        "body": "We could not find a place around you. Move closer to where you are going, then look again.",
+        "action": "Look again"
+      },
+      "noMatch": {
+        "title": "No place matches “{{query}}”",
+        "body": "Check the spelling, or clear the search to see everything around you.",
+        "action": "Clear search"
+      },
+      "keepTyping": {
+        "title": "Keep typing",
+        "body": "Type a few more letters of the place name to search."
+      }
+    },
+    "location": {
+      "permission": {
+        "title": "Location access is needed",
+        "body": "Allow location access so we can confirm you are at the place you are checking in to."
+      },
+      "services-disabled": {
+        "title": "Location is switched off",
+        "body": "Turn on location services in your phone settings, then come back and try again."
+      },
+      "timeout": {
+        "title": "Still looking for your location",
+        "body": "We could not get your position in time. Move to an open area and try again."
+      },
+      "unavailable": {
+        "title": "We could not read your location",
+        "body": "Something went wrong while finding your position. Try again in a moment."
+      }
+    },
+    "compose": {
+      "title": "New check-in",
+      "loading": "Loading the check-in form",
+      "changePlace": "Change place",
+      "placeLabel": "Checking in at {{name}}, {{category}}",
+      "caption": {
+        "label": "Caption",
+        "placeholder": "What is it like here?",
+        "helper": "Optional. Say something about this place."
+      },
+      "photos": {
+        "title": "Photos",
+        "count": "{{count}} of {{max}}",
+        "countLabel": "{{count}} of {{max}} photos added",
+        "empty": "Add photos from your camera or your library.",
+        "full": "You have added the most photos a check-in can have.",
+        "camera": "Camera",
+        "library": "Library",
+        "tile": "Photo {{index}} of {{total}}",
+        "tileUploading": "Photo {{index}} of {{total}}, uploading",
+        "tileFailed": "Photo {{index}} of {{total}}, upload failed",
+        "uploading": "Uploading",
+        "failed": "Upload failed",
+        "retry": "Try uploading photo {{index}} again",
+        "options": "Photo {{index}}",
+        "replaceLibrary": "Replace from library",
+        "replaceCamera": "Replace with a new photo",
+        "remove": "Remove photo",
+        "optionsLabel": "Options for photo {{index}}",
+        "picking": "Preparing your photos"
+      },
+      "submit": "Share check-in",
+      "blocked": {
+        "uploading": "Your photos are still uploading.",
+        "failed": "A photo did not upload. Try it again or remove it to continue.",
+        "overLimit": "The caption is too long."
+      },
+      "placeGone": {
+        "title": "This place is not available",
+        "body": "It may have been removed. Choose another place to check in.",
+        "action": "Choose another place"
+      }
+    },
+    "problems": {
+      "checkAgain": "Check again",
+      "chooseAnotherPlace": "Choose another place",
+      "tryAgain": "Try again",
+      "tryAgainIn": "Try again in {{seconds}} s",
+      "openSettings": "Open settings",
+      "allowLocation": "Allow location",
+      "kept": "Your caption and photos are kept.",
+      "TOO_FAR_FROM_PLACE": "You are too far from this place",
+      "LOCATION_INACCURATE": "Your location is not precise enough",
+      "LOCATION_REQUIRED": "We need your location",
+      "PLACE_NOT_FOUND": "This place is not available",
+      "RATE_LIMITED": "Slow down for a moment",
+      "NETWORK_ERROR": "No connection",
+      "VALIDATION_FAILED": "Check your check-in",
+      "other": "Could not share your check-in"
+    },
+    "result": {
+      "title": "Check-in",
+      "hero": "Check-in shared",
+      "heroAt": "You checked in at {{place}}.",
+      "eligible": "Counts toward points and badges",
+      "notEligible": "No points for this check-in",
+      "reason": {
+        "SAME_PLACE_COOLDOWN": "You checked in here a short while ago. Your check-in is saved, and you can earn points here again later.",
+        "IMPLAUSIBLE_TRAVEL": "The distance from your previous check-in is too large for the time that passed. Your check-in is saved without points.",
+        "MOCKED_LOCATION": "Your phone reported a simulated location. Your check-in is saved without points.",
+        "fallback": "Your check-in is saved, but it does not earn points."
+      },
+      "points": {
+        "title": "Points earned",
+        "total": "Total",
+        "count": {
+          "one": "{{count}} point",
+          "other": "{{count}} points"
+        }
+      },
+      "lines": {
+        "CHECKIN_BASE": "Check-in",
+        "CHECKIN_WITH_PHOTO": "Photo bonus",
+        "FIRST_VISIT_PLACE": "First visit to this place",
+        "FIRST_VISIT_CITY": "First visit to this city",
+        "FIRST_VISIT_COUNTRY": "First visit to this country",
+        "BADGE_STANDARD": "Badge reward",
+        "BADGE_SPECIAL": "Special badge reward",
+        "CHALLENGE_COMPLETED": "Challenge reward",
+        "REVERSAL": "Adjustment",
+        "fallback": "Bonus points"
+      },
+      "badges": {
+        "title": "New badges",
+        "reward": "+{{points}}"
+      },
+      "completed": {
+        "title": "Challenges completed"
+      },
+      "progress": {
+        "title": "Challenge progress",
+        "value": "{{current}} of {{target}}"
+      },
+      "done": "Done",
+      "view": "View check-in",
+      "missing": {
+        "title": "This result is no longer available",
+        "body": "Your check-in was saved. Open it to see the details."
+      }
     }
   },
   "challenges": {

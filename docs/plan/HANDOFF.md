@@ -129,6 +129,16 @@ the list above.)*
 - [ ] Help, privacy policy and terms read well in both languages (headings and paragraph spacing).
 - [ ] Reduce motion and screen readers on the new screens (labels on camera buttons, switches and tabs).
 
+**P3-04 — Check-in flow** (needs the backend from P3-02 and P3-03; `expo-crypto` was added, so rebuild the development build first)
+- [ ] Location permission: the rationale, then the system dialog on iOS and Android; the denied state with "Try again", the blocked state with "Open settings" and the return to the app (the screen re-reads on foreground); location services switched off.
+- [ ] GPS: nearby ordering and distances against the real position; time to first fix and the 15 s timeout; accuracy reaching the server; on Android, whether a mock-location app produces `isMocked: true` (iOS never reports it).
+- [ ] Camera and gallery: the camera permission sheet, multi-select honouring the remaining photo count, HEIC and large photos optimized under the server's byte limit, the 4:3 preview, the upload spinner and failed overlay, the replace and remove sheet.
+- [ ] Layout on a 320 pt phone and at the largest font scale: nearby cards, the photo strip and its 44 pt remove buttons, notices with two wrapping buttons, the result screen.
+- [ ] Compose keyboard: caption field, counter and submit button stay reachable; the Android back button.
+- [ ] Navigation: after sharing, back and swipe do nothing on Result; "Done" returns to the tab underneath; "View check-in" closes the modal and opens the check-in (close-then-push order on both platforms).
+- [ ] Flaky network: airplane mode during submit, then retry — the retry reuses the request id and a lost response comes back as a replay with no duplicate check-in.
+- [ ] Sunlight legibility of the warning and danger notice colors.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

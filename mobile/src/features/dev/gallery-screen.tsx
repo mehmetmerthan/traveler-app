@@ -18,6 +18,7 @@ import {
   Icon,
   IconButton,
   ListItem,
+  Notice,
   OfflineBanner,
   ProgressBar,
   Radio,
@@ -409,6 +410,19 @@ function FeedbackSection() {
         retrying={retrying}
       />
       <ErrorState offline onRetry={() => undefined} />
+      <Caption>Notice: info, warning, danger, success</Caption>
+      <Notice tone="info" title="Heads up" body="A short line that says what to do next." />
+      <Notice
+        tone="warning"
+        title="You are too far from this place"
+        body="You are 1.5 km from this place, but you need to be within 300 m to check in."
+        actions={[
+          { label: 'Check again', onPress: () => undefined },
+          { label: 'Choose another place', onPress: () => undefined },
+        ]}
+      />
+      <Notice tone="danger" title="Could not share your check-in" body="Please try again." />
+      <Notice tone="success" title="Saved" />
       <Caption>OfflineBanner</Caption>
       <Switch label="Show offline banner" value={offline} onValueChange={setOffline} />
       <OfflineBanner visible={offline} />

@@ -6,20 +6,9 @@ import { PlaceholderScreen } from '@/features/shell/placeholder-screen';
 import { routes } from '@/lib/routes';
 import { ActionSheet, IconButton } from '@/ui';
 
-/** Step 1 of the check-in flow: nearby places and search. */
-export function NearbyScreen() {
-  return <PlaceholderScreen id="nearby" icon="map-marker-radius-outline" nativeHeader />;
-}
-
-/** Step 2: note, photos and share. */
-export function ComposeScreen() {
-  return <PlaceholderScreen id="compose" icon="pencil-outline" />;
-}
-
-/** Step 3: result and celebration. */
-export function CheckInResultScreen() {
-  return <PlaceholderScreen id="result" icon="party-popper" />;
-}
+export { ComposeScreen } from './compose-screen';
+export { NearbyScreen } from './nearby-screen';
+export { CheckInResultScreen } from './result-screen';
 
 /** Check-in detail. The more menu reaches the report modal. */
 export function CheckInDetailScreen({ checkInId }: { checkInId: string }) {

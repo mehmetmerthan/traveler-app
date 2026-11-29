@@ -123,18 +123,6 @@
       "title": "Liderlik",
       "body": "Gezginlerin puana göre sıralaması burada görünecek."
     },
-    "nearby": {
-      "title": "Check-in yap",
-      "body": "Yakınındaki mekanlar ve mekan araması burada görünecek."
-    },
-    "compose": {
-      "title": "Yeni check-in",
-      "body": "Check-in'ini paylaşmadan önce not ve fotoğraf ekleyeceksin."
-    },
-    "result": {
-      "title": "Check-in paylaşıldı",
-      "body": "Kazandığın puanlar ve yeni rozetler burada görünecek."
-    },
     "checkInDetail": {
       "title": "Check-in",
       "body": "Check-in, fotoğrafları ve yorumlar burada görünecek."
@@ -269,6 +257,160 @@
     "block": {
       "title": "Kullanıcıyı engelle",
       "body": "Bu kişiyi engellemeyi onaylama burada olacak."
+    }
+  },
+  "checkin": {
+    "nearby": {
+      "title": "Check-in yap",
+      "searchPlaceholder": "Yakınındaki yerlerde ara",
+      "listTitle": "Çevrendeki yerler",
+      "locating": "Konumun bulunuyor",
+      "loadingPlaces": "Yerler aranıyor",
+      "rowLabel": "{{name}}, {{category}}, {{where}}, {{distance}} uzaklıkta",
+      "rowLabelNoWhere": "{{name}}, {{category}}, {{distance}} uzaklıkta",
+      "away": "{{distance}}",
+      "empty": {
+        "title": "Yakında yer bulunamadı",
+        "body": "Çevrende bir yer bulamadık. Gideceğin yere biraz yaklaş ve tekrar bak.",
+        "action": "Tekrar bak"
+      },
+      "noMatch": {
+        "title": "“{{query}}” ile eşleşen yer yok",
+        "body": "Yazımı kontrol et ya da çevrendeki her şeyi görmek için aramayı temizle.",
+        "action": "Aramayı temizle"
+      },
+      "keepTyping": {
+        "title": "Yazmaya devam et",
+        "body": "Aramak için yerin adından birkaç harf daha yaz."
+      }
+    },
+    "location": {
+      "permission": {
+        "title": "Konum izni gerekli",
+        "body": "Check-in yaptığın yerde olduğunu doğrulayabilmemiz için konum iznine izin ver."
+      },
+      "services-disabled": {
+        "title": "Konum kapalı",
+        "body": "Telefonunun ayarlarından konum hizmetlerini aç, sonra geri dönüp tekrar dene."
+      },
+      "timeout": {
+        "title": "Konumun hâlâ aranıyor",
+        "body": "Konumunu zamanında alamadık. Açık bir alana geç ve tekrar dene."
+      },
+      "unavailable": {
+        "title": "Konumunu okuyamadık",
+        "body": "Konumun bulunurken bir sorun çıktı. Birazdan tekrar dene."
+      }
+    },
+    "compose": {
+      "title": "Yeni check-in",
+      "loading": "Check-in formu yükleniyor",
+      "changePlace": "Yeri değiştir",
+      "placeLabel": "{{name}}, {{category}} yerinde check-in yapıyorsun",
+      "caption": {
+        "label": "Açıklama",
+        "placeholder": "Burası nasıl?",
+        "helper": "İsteğe bağlı. Bu yer hakkında bir şeyler yaz."
+      },
+      "photos": {
+        "title": "Fotoğraflar",
+        "count": "{{count}} / {{max}}",
+        "countLabel": "{{max}} fotoğrafın {{count}} tanesi eklendi",
+        "empty": "Kameradan ya da galerinden fotoğraf ekle.",
+        "full": "Bir check-in'e eklenebilecek en fazla fotoğrafı ekledin.",
+        "camera": "Kamera",
+        "library": "Galeri",
+        "tile": "{{total}} fotoğraftan {{index}}. fotoğraf",
+        "tileUploading": "{{total}} fotoğraftan {{index}}. fotoğraf, yükleniyor",
+        "tileFailed": "{{total}} fotoğraftan {{index}}. fotoğraf, yükleme başarısız",
+        "uploading": "Yükleniyor",
+        "failed": "Yüklenemedi",
+        "retry": "{{index}}. fotoğrafı tekrar yüklemeyi dene",
+        "options": "{{index}}. fotoğraf",
+        "replaceLibrary": "Galeriden değiştir",
+        "replaceCamera": "Yeni fotoğrafla değiştir",
+        "remove": "Fotoğrafı kaldır",
+        "optionsLabel": "{{index}}. fotoğraf seçenekleri",
+        "picking": "Fotoğrafların hazırlanıyor"
+      },
+      "submit": "Check-in'i paylaş",
+      "blocked": {
+        "uploading": "Fotoğrafların hâlâ yükleniyor.",
+        "failed": "Bir fotoğraf yüklenemedi. Devam etmek için tekrar dene ya da kaldır.",
+        "overLimit": "Açıklama çok uzun."
+      },
+      "placeGone": {
+        "title": "Bu yer artık kullanılamıyor",
+        "body": "Kaldırılmış olabilir. Check-in yapmak için başka bir yer seç.",
+        "action": "Başka yer seç"
+      }
+    },
+    "problems": {
+      "checkAgain": "Tekrar kontrol et",
+      "chooseAnotherPlace": "Başka yer seç",
+      "tryAgain": "Tekrar dene",
+      "tryAgainIn": "{{seconds}} sn sonra tekrar dene",
+      "openSettings": "Ayarları aç",
+      "allowLocation": "Konuma izin ver",
+      "kept": "Açıklaman ve fotoğrafların korundu.",
+      "TOO_FAR_FROM_PLACE": "Bu yere çok uzaksın",
+      "LOCATION_INACCURATE": "Konumun yeterince hassas değil",
+      "LOCATION_REQUIRED": "Konumuna ihtiyacımız var",
+      "PLACE_NOT_FOUND": "Bu yer artık kullanılamıyor",
+      "RATE_LIMITED": "Biraz yavaşla",
+      "NETWORK_ERROR": "Bağlantı yok",
+      "VALIDATION_FAILED": "Check-in'ini kontrol et",
+      "other": "Check-in paylaşılamadı"
+    },
+    "result": {
+      "title": "Check-in",
+      "hero": "Check-in paylaşıldı",
+      "heroAt": "{{place}} yerinde check-in yaptın.",
+      "eligible": "Puan ve rozetlere sayılır",
+      "notEligible": "Bu check-in puan kazandırmadı",
+      "reason": {
+        "SAME_PLACE_COOLDOWN": "Bir süre önce de burada check-in yaptın. Check-in'in kaydedildi; bu yerden daha sonra tekrar puan kazanabilirsin.",
+        "IMPLAUSIBLE_TRAVEL": "Önceki check-in'inle arandaki mesafe, geçen süre için fazla büyük. Check-in'in puansız olarak kaydedildi.",
+        "MOCKED_LOCATION": "Telefonun sahte bir konum bildirdi. Check-in'in puansız olarak kaydedildi.",
+        "fallback": "Check-in'in kaydedildi ama puan kazandırmadı."
+      },
+      "points": {
+        "title": "Kazanılan puan",
+        "total": "Toplam",
+        "count": {
+          "one": "{{count}} puan",
+          "other": "{{count}} puan"
+        }
+      },
+      "lines": {
+        "CHECKIN_BASE": "Check-in",
+        "CHECKIN_WITH_PHOTO": "Fotoğraf bonusu",
+        "FIRST_VISIT_PLACE": "Bu yere ilk ziyaret",
+        "FIRST_VISIT_CITY": "Bu şehre ilk ziyaret",
+        "FIRST_VISIT_COUNTRY": "Bu ülkeye ilk ziyaret",
+        "BADGE_STANDARD": "Rozet ödülü",
+        "BADGE_SPECIAL": "Özel rozet ödülü",
+        "CHALLENGE_COMPLETED": "Meydan okuma ödülü",
+        "REVERSAL": "Düzeltme",
+        "fallback": "Bonus puan"
+      },
+      "badges": {
+        "title": "Yeni rozetler",
+        "reward": "+{{points}}"
+      },
+      "completed": {
+        "title": "Tamamlanan meydan okumalar"
+      },
+      "progress": {
+        "title": "Meydan okuma ilerlemesi",
+        "value": "{{current}} / {{target}}"
+      },
+      "done": "Bitti",
+      "view": "Check-in'i gör",
+      "missing": {
+        "title": "Bu sonuç artık gösterilemiyor",
+        "body": "Check-in'in kaydedildi. Ayrıntıları görmek için aç."
+      }
     }
   },
   "challenges": {

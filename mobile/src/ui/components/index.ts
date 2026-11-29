@@ -72,6 +72,8 @@ export { ErrorState } from './error-state';
 export type { ErrorStateProps } from './error-state';
 export { PermissionPrompt } from './permission-prompt';
 export type { PermissionPromptProps } from './permission-prompt';
+export { Notice } from './notice';
+export type { NoticeAction, NoticeProps, NoticeTone } from './notice';
 export { OfflineBanner } from './offline-banner';
 export type { OfflineBannerProps } from './offline-banner';
 export { OverlayToast, ToastProvider, useToast } from './toast';

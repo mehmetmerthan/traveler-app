@@ -30,7 +30,20 @@ export function createAppCache() {
       Province: { keyFields: ['code'] },
       // Lists of objects without ids are always replaced as a whole by the newest answer.
       User: { fields: { socialLinks: { merge: false } } },
-      Query: { fields: { notificationPreferences: { merge: false } } },
+      Query: {
+        fields: {
+          notificationPreferences: { merge: false },
+          // A place the app has already loaded (a nearby result, a check-in) answers `place(id)`
+          // from the cache; a place with missing fields is fetched as usual.
+          place: {
+            read(existing, { args, toReference }) {
+              if (existing) return existing;
+              const id = args?.id;
+              return typeof id === 'string' ? toReference({ __typename: 'Place', id }) : undefined;
+            },
+          },
+        },
+      },
     },
   });
 }

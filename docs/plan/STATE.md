@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P3 — Places, check-ins and the personal map
-- **Next task:** P3-03 (P3-04 still in flight)
-- **In flight:** P3-04 (mobile-dev)
-- **Notes:** P3-02 committed alone (path-limited; mobile part unchanged since P3-01's full gate). Next: P3-03 (review required) in parallel with the running P3-04.
-- **Last updated:** 2026-11-29 12:40 by the Coordinator
+- **Next task:** P3-03 with P3-05 in parallel
+- **In flight:** none
+- **Notes:** P3-01, P3-02 and P3-04 committed. Next: P3-03 (backend check-in lifecycle, review required) and P3-05 (mobile place detail) in parallel.
+- **Last updated:** 2026-11-29 12:44 by the Coordinator
 
 ## Tasks
 
@@ -58,9 +58,9 @@
 | P3-01 | Contract: places and check-ins | backend-dev | DONE | 2026-11-29 12:06 | 12 queries, 3 mutations with stubs in 5 new schema files; 402 backend tests; D-056 |
 | P3-02 | Backend: places | backend-dev | DONE | 2026-11-29 12:40 | 16 categories, 25 verified landmark places (2 catalog corrections), database and Google adapters, nearby, search, detail; 533 backend tests; D-057 |
 | P3-03 | Backend: check-in lifecycle | backend-dev | TODO | — | From P2-05 review: wire `createCheckIn.mediaIds` to `MediaService.attach` (`AttachmentType.CHECKIN`); `MediaService.photos(ids)` does no visibility check, so every caller must gate on `VisibilityPolicy` first; add an `AccountDataEraser` for check-ins (D-049). From P3-01 (D-056): add a `checkin.edited_at` column (not in DATA_MODEL §3); points breakdown and gamification lists stay empty until P5-02 to P5-04; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT`. From P3-02 (D-057): use `PlaceDirectory.find(id)` for the effective radius and region fields; write `user_place_visit`; remove `VERIFIED_CORRECTIONS` from `PlaceSeedIT` so all 25 landmark rows are compared strictly with the corrected SEED_CATALOG §3.1 |
-| P3-04 | Mobile: check-in flow | mobile-dev | IN_PROGRESS | 2026-11-29 12:09 | Parallel with P3-02 |
+| P3-04 | Mobile: check-in flow | mobile-dev | DONE | 2026-11-29 12:44 | Nearby, compose, result with every failure state; stable request id; 813 mobile tests; D-058 |
 | P3-05 | Mobile: place detail | mobile-dev | TODO | — | |
-| P3-06 | Mobile: check-in history, detail and editing | mobile-dev | TODO | — | |
+| P3-06 | Mobile: check-in history, detail and editing | mobile-dev | TODO | — | From P3-04 (D-058): the result screen's "View check-in" opens `/check-in/[checkInId]`, a placeholder until this task |
 | P3-07 | Backend: visited places and regions | backend-dev | TODO | — | From P3-01 (D-056): `visitedPlaces` is a plain list of lean entries; `userCheckIns(userId, placeId)` serves the marker sheet; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT` |
 | P3-08 | Mobile: personal visit map | mobile-dev | TODO | — | |
 | P3-GATE | Phase 3 gate | coordinator | TODO | — | |
@@ -92,7 +92,7 @@
 | P5-05 | Backend: leaderboards and monthly close | backend-dev | TODO | — | |
 | P5-06 | Backend: statistics | backend-dev | TODO | — | |
 | P5-07 | Mobile: badge artwork system | mobile-dev | TODO | — | From P1-01 review (NOTE-3): rank colors fail 3:1 against `surface` (gold 2.30, silver 1.86, bronze 3.09); give medals a ring or outline |
-| P5-08 | Mobile: check-in result and celebration | mobile-dev | TODO | — | |
+| P5-08 | Mobile: check-in result and celebration | mobile-dev | TODO | — | From P3-04 (D-058): build on the existing result screen (`mobile/src/features/checkin/result-screen.tsx`, result kept in the compose store); empty sections already hide |
 | P5-09 | Mobile: badges, hometown, statistics and profile overview | mobile-dev | TODO | — | |
 | P5-10 | Mobile: challenges | mobile-dev | TODO | — | |
 | P5-11 | Mobile: leaderboard | mobile-dev | TODO | — | From P1-01 review (NOTE-3): podium rank colors need a ring or outline to reach 3:1 non-text contrast |
@@ -104,7 +104,7 @@
 |---|---|---|---|---|---|
 | P6-01 | Backend: admin API | backend-dev | TODO | — | |
 | P6-02 | Security and privacy audit | coordinator | TODO | — | |
-| P6-03 | Mobile: completeness and consistency pass | mobile-dev | TODO | — | From P1-02 (D-043): BottomSheet has no swipe-to-dismiss (decide from device-QA expectations); confirm `/dev/gallery` stays unreachable in production. From P2-06 (D-053): consider adopting `account.language` on first sign-in when no local choice exists |
+| P6-03 | Mobile: completeness and consistency pass | mobile-dev | TODO | — | From P1-02 (D-043): BottomSheet has no swipe-to-dismiss (decide from device-QA expectations); confirm `/dev/gallery` stays unreachable in production. From P2-06 (D-053): consider adopting `account.language` on first sign-in when no local choice exists. From P3-04 (D-058): consider a discard confirmation when closing compose (`useLeaveGuard`) |
 | P6-04 | End-to-end API journey and fixes | coordinator | TODO | — | |
 | P6-05 | Backend: packaging and operations guide | backend-dev | TODO | — | From P0-04: `SettingsRegistryTest` reads `docs/product/BUSINESS_RULES.md`; an image build that runs tests needs that path (D-036). From P2-02 (D-050): document `SERVER_FORWARD_HEADERS_STRATEGY` for proxies, a shared limiter store for more than one instance, raising `gezgin.rate-limit.max-keys-per-family` when scaling; fail fast on a blank production token secret. From P2-05 planning: implement the production `MediaStorage` adapter (Google Cloud Storage or Firebase Storage, D-005, D-006) with unit tests against a fake, switched on by configuration (H-007). From P2-05 (D-054): `GEZGIN_MEDIA_PUBLIC_BASE_URL` is required in production; Windows may reserve port 58080 dynamically (excluded port ranges), so scripts must not assume it |
 | P6-06 | Mobile: build configuration and device run guide | mobile-dev | TODO | — | From P0-05: `mobile/assets/images/` still holds Expo template icon and splash placeholders (D-037). From P1-04 (D-045): config-plugin permission texts are English only |

@@ -1,6 +1,6 @@
 import { parse } from 'graphql';
 
-import { createApolloClient } from './apollo';
+import { createApolloClient, createAppCache } from './apollo';
 import { i18n, initI18n } from './i18n';
 
 initI18n('en');
@@ -38,5 +38,25 @@ describe('Apollo client language header', () => {
     expect((await sentHeaders()).get('accept-language')).toBe('en');
     await i18n.changeLanguage('tr');
     expect((await sentHeaders()).get('accept-language')).toBe('tr');
+  });
+});
+
+describe('app cache', () => {
+  const placeFields = parse(`fragment F on Place { id name }`);
+  const placeQuery = parse(`query P($id: ID!) { place(id: $id) { id name } }`);
+
+  it('answers place(id) from a place that is already cached', () => {
+    const cache = createAppCache();
+    cache.writeFragment({
+      fragment: placeFields,
+      data: { __typename: 'Place', id: 'p1', name: 'Galata Tower' },
+    });
+    expect(cache.readQuery({ query: placeQuery, variables: { id: 'p1' } })).toEqual({
+      place: { __typename: 'Place', id: 'p1', name: 'Galata Tower' },
+    });
+  });
+
+  it('does not invent a place it has never seen', () => {
+    expect(createAppCache().readQuery({ query: placeQuery, variables: { id: 'p2' } })).toBeNull();
   });
 });
