@@ -197,7 +197,7 @@ A module that stores files removes them after commit, not inside `erase`.
   catalog baseline: `LM_TOPKAPI`, `LM_SAFRANBOLU`); P5-03 builds the badge zones on these rows.
 - `user_place_visit`: primary key (user, place); `user_id` cascades with the account (D-049: the row only holds the user's own
   counter and dates, so no eraser is needed); `place_id` has no cascade (a place with visits is never deleted). P3-03 writes it in
-  the check-in transaction, place detail reads it. `ix_user_place_visit_place` serves per-place counts.
+  the check-in transaction, place detail reads it. `ix_user_place_visit_place` serves per-place counts. P3-07 reads the whole set of one user (the visit map) through the primary key; no index was added (no migration in P3-07).
 
 ### Check-ins (V8, P3-03)
 

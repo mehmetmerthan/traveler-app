@@ -12,10 +12,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * The places, check-in and visit-map contract (API_CONTRACT section 10): every operation needs a token, is mapped and
- * answers a schema-valid document. The places operations (P3-02) and the check-in operations (P3-03) are implemented and
+ * answers a schema-valid document. Every operation is implemented and
  * tested by behavior in the place package and in {@code CheckInCreateIT}, {@code CheckInEditIT}, {@code CheckInDeleteIT} and
- * {@code CheckInReadIT}; here they only keep the authentication case. The visit-map queries still answer NOT_IMPLEMENTED
- * until P3-07 replaces them, and this class replaces their stub assertions then.
+ * {@code CheckInReadIT} and {@code VisitMapIT}; here they only keep the authentication case.
  */
 class CheckInContractIT extends IntegrationTestBase {
 
@@ -97,33 +96,11 @@ class CheckInContractIT extends IntegrationTestBase {
         assertThat(response.errorCode()).isEqualTo("UNAUTHENTICATED");
     }
 
-    /** The operations that P3-02 and P3-03 implemented; their behavior is tested in the place and check-in packages. */
-    private static final java.util.Set<String> IMPLEMENTED = java.util.Set.of("placeCategories", "nearbyPlaces",
-            "nearbyPlaces with defaults", "searchPlaces", "searchPlaces without position", "place", "checkInRules",
-            "checkIn", "userCheckIns", "userCheckIns at a place", "placeCheckIns", "createCheckIn",
-            "createCheckIn without optional fields", "updateCheckIn", "deleteCheckIn");
-
-    static Stream<Arguments> notImplementedOperations() {
-        return operations().filter(arguments -> !IMPLEMENTED.contains((String) arguments.get()[0]));
-    }
-
-    @ParameterizedTest(name = "{0} is mapped and not implemented yet")
-    @MethodSource("notImplementedOperations")
-    void everyOperationIsMappedAndNotImplemented(String name, String document) {
-        TestUser user = createSignedInUser();
-
-        GraphQlResponse response = graphql(document, user.accessToken());
-
-        assertThat(response.status()).isEqualTo(200);
-        // A schema or binding problem would answer VALIDATION_FAILED or INTERNAL_ERROR instead.
-        assertThat(response.errorCode()).isEqualTo("NOT_IMPLEMENTED");
-    }
-
     @Test
     void documentsThatBreakTheSchemaAreRejectedBeforeTheResolver() {
         TestUser user = createSignedInUser();
 
-        // The position and the request id are required: a document without them is invalid, not NOT_IMPLEMENTED.
+        // The position and the request id are required: a document without them is invalid.
         assertThat(graphql("{ nearbyPlaces { distanceMeters } }", user.accessToken()).errorCode())
                 .isEqualTo("VALIDATION_FAILED");
         assertThat(graphql("mutation { createCheckIn(input: { placeId: \"%s\" }) { isReplay } }".formatted(ID),

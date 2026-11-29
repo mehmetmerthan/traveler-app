@@ -10,9 +10,9 @@
 ## Now
 
 - **Current phase:** P3 — Places, check-ins and the personal map
-- **Next task:** P3-07 (backend) beside P3-06
+- **Next task:** P3-08 (mobile visit map), then P3-GATE
 - **In flight:** none
-- **Notes:** P3-01 to P3-05 committed. P3-06 is in flight; P3-07 (visited places and regions) can run beside it; then P3-08 and P3-GATE.
+- **Notes:** P3-01 to P3-07 committed. P3-08 runs alone (no backend task is selectable before the gate); then P3-GATE extends the API smoke.
 - **Last updated:** 2026-11-29 13:37 by the Coordinator
 
 ## Tasks
@@ -61,7 +61,7 @@
 | P3-04 | Mobile: check-in flow | mobile-dev | DONE | 2026-11-29 12:44 | Nearby, compose, result with every failure state; stable request id; 813 mobile tests; D-058 |
 | P3-05 | Mobile: place detail | mobile-dev | DONE | 2026-11-29 12:58 | Place screen with hero, visit card, static map preview, badge area, paginated check-ins; react-native-maps 1.29.11 behind `MapSurface`; 848 mobile tests; D-059 |
 | P3-06 | Mobile: check-in history, detail and editing | mobile-dev | DONE | 2026-11-29 13:37 | `CheckInCard`, carousel, zoomable viewer, profile journal, detail, edit, delete; 930 mobile tests; D-061 |
-| P3-07 | Backend: visited places and regions | backend-dev | IN_PROGRESS | 2026-11-29 13:22 | From P3-01 (D-056): `visitedPlaces` is a plain list of lean entries; `userCheckIns(userId, placeId)` serves the marker sheet; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT`. From P3-03 (D-060): read `user_place_visit` directly (a row always means at least one non-deleted visit) |
+| P3-07 | Backend: visited places and regions | backend-dev | DONE | 2026-11-29 13:37 | `visitedPlaces` (1 statement) and `visitedRegions` (2) over `user_place_visit`, privacy shaping, CLDR country names; 656 backend tests; D-062 |
 | P3-08 | Mobile: personal visit map | mobile-dev | TODO | — | From P3-05 (D-059): reuse `MapSurface` (`src/features/map/`, props `interactive`, `points`, `onPointPress`; library mocked in `jest.setup.js`); the designed `MapMarker` and cluster marker of DESIGN_SYSTEM §9.6 are still to build |
 | P3-GATE | Phase 3 gate | coordinator | TODO | — | |
 

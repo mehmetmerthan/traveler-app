@@ -228,7 +228,7 @@ platform; feedback text 1 to 2000 after trimming, `appVersion` 1 to 32; an omitt
 must belong to the viewer and be unattached (`MEDIA_INVALID` otherwise).
 
 **Places and check-ins** (contract final since P3-01). *Implemented in P3-02:* `placeCategories`, `nearbyPlaces`, `searchPlaces`,
-`place`. *Implemented in P3-03:* `checkInRules`, `checkIn`, `userCheckIns`, `placeCheckIns`, `createCheckIn`, `updateCheckIn`, `deleteCheckIn`. `visitedPlaces` and `visitedRegions` are implemented by P3-07 and answer `NOT_IMPLEMENTED` until then. Notes: §11, "Places and check-ins decisions (P3-01)" and "Check-in implementation notes (P3-03)". Schema files: `place.graphqls`
+`place`. *Implemented in P3-03:* `checkInRules`, `checkIn`, `userCheckIns`, `placeCheckIns`, `createCheckIn`, `updateCheckIn`, `deleteCheckIn`. *Implemented in P3-07:* `visitedPlaces`, `visitedRegions` (notes: §11, "Visit map implementation notes (P3-07)"); every operation of the contract is now implemented. Notes: §11, "Places and check-ins decisions (P3-01)" and "Check-in implementation notes (P3-03)". Schema files: `place.graphqls`
 (categories, `Place`, search), `checkin.graphqls` (`CheckIn`, `CheckInResult`, mutations, `checkInRules`),
 `visit.graphqls` (visit map), `gamification.graphqls` (result shapes that Phase 5 fills), `common.graphqls` (`PageInfo`,
 `PositionInput`). All operations are authenticated; all inputs are `input` objects named `<Operation>Input`.
@@ -583,3 +583,23 @@ No schema or error-code change. How the four place operations behave where the c
   and a replay restores it. See `CheckInAwards` for the accumulator and `CheckInRewardsController` for the three reward lists that
   P5-03 and P5-04 resolve from the stored ids.
 
+
+### Visit map implementation notes (P3-07)
+
+- **Where.** `VisitMapQueries` and `VisitMapRepository` in the `checkin` module; the resolvers sit in `CheckInController`. No schema
+  change and no migration: the queries read `user_place_visit` (primary key user, place) joined with `place`, and `province` for the
+  Turkish city names.
+- **Cost.** `visitedPlaces` is one statement, `visitedRegions` two (cities, countries), plus the constant visibility lookups; the
+  number of statements does not depend on the size of the map (`VisitMapIT` counts them for a user with 2 000 places and 4 000
+  check-ins). The grouping happens in SQL, so the cities and countries need no per-place work.
+- **Order.** Places: last visit descending, then place id descending. Cities and countries: last visit descending, then country
+  code and city group ascending. Ties are therefore stable.
+- **Cities (BR-1.3, D-060).** Turkey: the province (key = plate code, name from `province`); a Turkish place without a province is in
+  no city. Elsewhere: country plus first-level administrative area, compared with `lower(btrim(...))`; a place without an area is in
+  no city. When spellings differ only by case or spaces, the first spelling in code-point order names the city and forms the key
+  (for example `DE:Bavaria`). The sets always equal the `user_stats.city_count` and `country_count` counters (tested).
+- **Country names.** From the JDK locale data (CLDR), `Locale.getDisplayCountry` in Turkish or English chosen by the request
+  language (`Accept-Language`, default language when absent or unsupported); the country code itself when the JDK has no name.
+- **Privacy.** The viewer's own map is always shown; another user's only when `VisibilityPolicy` (through `CheckInAccess`) says the
+  content is visible; hidden gives empty lists with no error; unknown, blocked or suspended is `NOT_FOUND`; a malformed id is
+  `VALIDATION_FAILED`.

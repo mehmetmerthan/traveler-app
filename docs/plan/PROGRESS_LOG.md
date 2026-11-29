@@ -255,3 +255,11 @@
 - Decisions: D-061 · Human to-do: none
 - Device QA: 7 items added to HANDOFF §4 (viewer gestures, carousel, card layout, journal, detail, edit, place cards).
 - Follow-ups: STATE rows P4-06 (social slot, likers test), P4-07 (journal reuse, `isContentHidden`), P4-10 (Report action).
+
+## 2026-11-29 13:37 — P3-07 — DONE
+- Owner: backend-dev · Fix rounds: 0 · Review: none
+- Summary: `visitedPlaces(userId)` (one lean entry per place with at least one non-deleted valid check-in: id, name, category, position, visit count, first and last visit) and `visitedRegions(userId)` (cities per BR-1.3 and D-060 with places count and last visit; countries with CLDR names in the request language), both through `CheckInAccess` privacy shaping (hidden → empty, unknown, blocked or suspended → `NOT_FOUND`). One and two SQL statements over `user_place_visit` joined with `place`; no new index. `CheckInContractIT` no longer has a not-implemented case: every Phase 3 operation is real; its anonymous cases stay.
+- Key paths: `backend/src/main/java/com/gezgin/checkin/VisitMap{Queries,Repository}.java`, `backend/src/test/java/com/gezgin/checkin/VisitMapIT.java`
+- Verification (Coordinator runs): `bash scripts/verify-backend.sh` → `VERIFY-BACKEND: PASS` (656 run, 0 failed); then the full gate once with P3-06 → `VERIFY-ALL: PASS`. Tests cover collapsing visits, deleted check-ins, city and country sets equal to the `user_stats` counters, privacy, and a constant statement count for 2 000 places. Committed separately from P3-06 with a path-limited add.
+- Decisions: D-062 · Human to-do: none
+- Follow-ups: none.
