@@ -578,6 +578,76 @@
       }
     }
   },
+  "feed": {
+    "loading": "Akışın yükleniyor",
+    "more": "Daha fazla göster",
+    "moreErrorTitle": "Diğer check-in'ler yüklenemedi",
+    "discover": {
+      "title": "Takip edecek insanlar bul",
+      "body": "Diğer gezginleri takip et; check-in'leri burada görünsün.",
+      "action": "İnsanları bul"
+    },
+    "quiet": {
+      "title": "Henüz yeni bir şey yok",
+      "body": "Takip ettiklerin son zamanlarda check-in yapmadı. Sen de gezdiğin bir yeri paylaşmaya ne dersin?",
+      "action": "Check-in yap"
+    }
+  },
+  "social": {
+    "like": {
+      "like": "Beğen",
+      "unlike": "Beğenmekten vazgeç"
+    },
+    "user": {
+      "openLabel": "{{name}}, @{{username}}. Profili aç"
+    },
+    "likers": {
+      "title": "Beğenenler",
+      "loading": "Beğenenler yükleniyor",
+      "emptyTitle": "Henüz beğeni yok",
+      "emptyBody": "Biri bu check-in'i beğenince burada görünür.",
+      "more": "Daha fazla göster",
+      "moreErrorTitle": "Diğer beğenenler yüklenemedi",
+      "open": "Beğenenleri gör, {{count}}",
+      "none": "Henüz beğeni yok"
+    },
+    "comments": {
+      "title": "Yorumlar",
+      "titleCount": "Yorumlar ({{count}})",
+      "open": "Yorumlar",
+      "authorLabel": "{{name}} profilini aç",
+      "loading": "Yorumlar yükleniyor",
+      "emptyTitle": "Henüz yorum yok",
+      "emptyBody": "Sohbeti sen başlat.",
+      "more": "Daha fazla yorum göster",
+      "moreErrorTitle": "Diğer yorumlar yüklenemedi",
+      "inputLabel": "Yorum ekle",
+      "placeholder": "Bir yorum yaz",
+      "post": "Gönder",
+      "postWait": "{{seconds}} sn sonra gönder",
+      "sending": "Gönderiliyor",
+      "sendingLabel": "Yorumun gönderiliyor: {{body}}",
+      "you": "Sen",
+      "postedBelow": "Yorumun gönderildi. Görmek için önceki yorumları göster.",
+      "failedTitle": "Yorumun gönderilemedi",
+      "errors": {
+        "blank": "Göndermeden önce bir şeyler yaz.",
+        "tooLong": "Bu yorum çok uzun.",
+        "duplicate": "Bunu az önce gönderdin. Tekrar göndermeden önce biraz bekle."
+      },
+      "gone": {
+        "title": "Bu check-in artık kullanılamıyor",
+        "body": "Silinmiş olabilir. Yorumun gönderilmedi."
+      },
+      "deleteLabel": "{{name}} tarafından yazılan yorumu sil",
+      "deleteTitle": "Bu yorum silinsin mi?",
+      "deleteBody": "Bu işlem geri alınamaz.",
+      "deleteConfirm": "Sil",
+      "deleteCancel": "Vazgeç",
+      "deleteFailed": "Yorum silinemedi",
+      "deleted": "Yorum silindi"
+    }
+  },
   "challenges": {
     "active": "Aktif",
     "completed": "Tamamlanan",

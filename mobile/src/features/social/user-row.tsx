@@ -1,0 +1,83 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+
+import type { UserRowFieldsFragment } from '@/graphql/graphql';
+import { ProfileAvatar } from '@/features/profile/profile-images';
+import { Card, Icon, Skeleton, SkeletonGroup, Text, Touchable, useTheme } from '@/ui';
+
+/** A person as lists show them (the `UserRowFields` fragment). */
+export type UserRowData = UserRowFieldsFragment;
+
+export type UserRowProps = {
+  user: UserRowData;
+  onPress: () => void;
+  /** Replaces the forward chevron (a follow button, later). */
+  trailing?: ReactNode;
+  testID?: string;
+};
+
+/** The full name as lists show it. */
+export function userName(user: Pick<UserRowData, 'firstName' | 'lastName'>): string {
+  return `${user.firstName} ${user.lastName}`.trim();
+}
+
+/** A person as a card row: avatar, full name, `@username`, and a way into their profile. */
+export function UserRow({ user, onPress, trailing, testID }: UserRowProps) {
+  const { t } = useTranslation();
+  const { spacing } = useTheme();
+  const name = userName(user);
+  return (
+    <Card testID={testID} padding="md">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <Touchable
+          testID={testID ? `${testID}-open` : undefined}
+          accessibilityRole="button"
+          accessibilityLabel={t('social.user.openLabel', { name, username: user.username })}
+          onPress={onPress}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
+        >
+          <ProfileAvatar photo={user.avatar} name={name} size="md" decorative />
+          <View style={{ flex: 1, gap: spacing.xxs }}>
+            <Text variant="bodyStrong" numberOfLines={1}>
+              {name}
+            </Text>
+            <Text variant="caption" color="textSecondary" numberOfLines={1}>
+              {`@${user.username}`}
+            </Text>
+          </View>
+          {trailing ? null : <Icon name="chevron-right" color="textSecondary" />}
+        </Touchable>
+        {trailing}
+      </View>
+    </Card>
+  );
+}
+
+/** Placeholder rows shaped like `UserRow` while a page loads. */
+export function UserRowsSkeleton({
+  label,
+  count = 5,
+  testID,
+}: {
+  label: string;
+  count?: number;
+  testID?: string;
+}) {
+  const { spacing, sizes } = useTheme();
+  return (
+    <SkeletonGroup testID={testID} accessibilityLabel={label} style={{ gap: spacing.md }}>
+      {Array.from({ length: count }, (_, row) => (
+        <Card key={row} padding="md">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <Skeleton shape="circle" width={sizes.avatarMd} height={sizes.avatarMd} />
+            <View style={{ flex: 1, gap: spacing.sm }}>
+              <Skeleton shape="line" width="45%" />
+              <Skeleton shape="line" width="30%" />
+            </View>
+          </View>
+        </Card>
+      ))}
+    </SkeletonGroup>
+  );
+}

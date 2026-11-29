@@ -25,13 +25,17 @@ export type CheckInCardProps = {
   showPlace?: boolean;
   /** Opens the check-in. Defaults to the detail route. Only used by the `list` variant. */
   onPress?: () => void;
-  /** Makes the author header pressable (the `detail` variant). Without it the header is plain. */
+  /**
+   * Makes the author header a link to the author's profile. In the `list` variant it replaces
+   * "open the check-in" on the header (the feed: the caption and the comments entry open it);
+   * without it the `detail` header is plain.
+   */
   onPressAuthor?: () => void;
   /** Opens the place. Defaults to the place route. */
   onPressPlace?: () => void;
   /** Opens a photo full screen. Defaults to the viewer route. */
   onOpenPhoto?: (index: number) => void;
-  /** Slot under the card body for the likes and comments row (Phase 4). Nothing is drawn by default. */
+  /** Slot under the card body: the likes and comments row (`CheckInCardFooter`). Nothing is drawn by default. */
   footer?: ReactNode;
   testID?: string;
 };
@@ -107,19 +111,17 @@ export function CheckInCard({
 
   return (
     <Card testID={id} padding="md" style={{ gap: spacing.md }}>
-      {detail ? (
-        onPressAuthor ? (
-          <Touchable
-            testID={`${id}-author-link`}
-            accessibilityRole="link"
-            accessibilityLabel={t('checkin.card.authorLabel', { name })}
-            onPress={onPressAuthor}
-          >
-            {header}
-          </Touchable>
-        ) : (
-          header
-        )
+      {onPressAuthor ? (
+        <Touchable
+          testID={`${id}-author-link`}
+          accessibilityRole="link"
+          accessibilityLabel={t('checkin.card.authorLabel', { name })}
+          onPress={onPressAuthor}
+        >
+          {header}
+        </Touchable>
+      ) : detail ? (
+        header
       ) : (
         <Touchable
           testID={`${id}-open`}

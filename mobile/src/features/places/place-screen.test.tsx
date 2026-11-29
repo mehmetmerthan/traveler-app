@@ -58,6 +58,9 @@ function checkIn(id: string, overrides: Record<string, unknown> = {}) {
     editedAt: null,
     viewerCanEdit: false,
     viewerCanDelete: false,
+    likeCount: 0,
+    commentCount: 0,
+    viewerHasLiked: false,
     place: placeFixture('place-1'),
     author: {
       __typename: 'User' as const,

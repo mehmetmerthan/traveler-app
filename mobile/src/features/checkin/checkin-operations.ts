@@ -88,7 +88,8 @@ export const CreateCheckInDocument = graphql(`
 
 /**
  * Everything a check-in card shows (CHK-14 to CHK-17, FEED-2): author, place, caption, photos,
- * the edited marker and the viewer-relative permissions. One selection for every list and the
+ * the edited marker, the viewer-relative permissions and the social counters (`likeCount`,
+ * `commentCount`, `viewerHasLiked`: kept by the server, never derived from a list). One selection for every list and the
  * detail, so one cache entry per check-in is always complete. `viewerCanEdit` and
  * `viewerCanDelete` come from the server; the app never decides ownership itself.
  */
@@ -100,6 +101,9 @@ export const CheckInFieldsFragment = graphql(`
     editedAt
     viewerCanEdit
     viewerCanDelete
+    likeCount
+    commentCount
+    viewerHasLiked
     author {
       id
       username

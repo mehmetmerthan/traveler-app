@@ -7,7 +7,7 @@ import { DeleteCheckInDocument } from './checkin-operations';
 type Connection = { edges: readonly { node: Reference }[] };
 
 /**
- * Takes a deleted check-in out of every cached list (a user's journal, a place's check-ins) so no
+ * Takes a deleted check-in out of every cached list (a user's journal, a place's check-ins, the home feed) so no
  * screen shows it again, without asking the server for the lists once more.
  */
 export function removeCheckInFromLists(cache: ApolloCache, checkInId: string) {
@@ -26,6 +26,8 @@ export function removeCheckInFromLists(cache: ApolloCache, checkInId: string) {
       userCheckIns: (existing, { readField }) =>
         without(existing as Connection | undefined, readField as never),
       placeCheckIns: (existing, { readField }) =>
+        without(existing as Connection | undefined, readField as never),
+      homeFeed: (existing, { readField }) =>
         without(existing as Connection | undefined, readField as never),
     },
   });

@@ -578,6 +578,76 @@
       }
     }
   },
+  "feed": {
+    "loading": "Loading your feed",
+    "more": "Show more",
+    "moreErrorTitle": "More check-ins could not be loaded",
+    "discover": {
+      "title": "Find people to follow",
+      "body": "Follow other travelers and their check-ins will show up here.",
+      "action": "Find people"
+    },
+    "quiet": {
+      "title": "Nothing new yet",
+      "body": "The people you follow have not checked in lately. Why not share a place you visited?",
+      "action": "Check in"
+    }
+  },
+  "social": {
+    "like": {
+      "like": "Like",
+      "unlike": "Unlike"
+    },
+    "user": {
+      "openLabel": "{{name}}, @{{username}}. Open profile"
+    },
+    "likers": {
+      "title": "Likes",
+      "loading": "Loading likes",
+      "emptyTitle": "No likes yet",
+      "emptyBody": "When someone likes this check-in, they will show up here.",
+      "more": "Show more",
+      "moreErrorTitle": "More likes could not be loaded",
+      "open": "See who liked, {{count}}",
+      "none": "No likes yet"
+    },
+    "comments": {
+      "title": "Comments",
+      "titleCount": "Comments ({{count}})",
+      "open": "Comments",
+      "authorLabel": "Open the profile of {{name}}",
+      "loading": "Loading comments",
+      "emptyTitle": "No comments yet",
+      "emptyBody": "Start the conversation.",
+      "more": "Show more comments",
+      "moreErrorTitle": "More comments could not be loaded",
+      "inputLabel": "Add a comment",
+      "placeholder": "Write a comment",
+      "post": "Post",
+      "postWait": "Post in {{seconds}} s",
+      "sending": "Sending",
+      "sendingLabel": "Sending your comment: {{body}}",
+      "you": "You",
+      "postedBelow": "Comment posted. Show the earlier comments to see it.",
+      "failedTitle": "Your comment was not posted",
+      "errors": {
+        "blank": "Write something before you post.",
+        "tooLong": "This comment is too long.",
+        "duplicate": "You just posted this. Wait a moment before posting it again."
+      },
+      "gone": {
+        "title": "This check-in is no longer available",
+        "body": "It may have been deleted. Your comment was not posted."
+      },
+      "deleteLabel": "Delete the comment by {{name}}",
+      "deleteTitle": "Delete this comment?",
+      "deleteBody": "This cannot be undone.",
+      "deleteConfirm": "Delete",
+      "deleteCancel": "Keep it",
+      "deleteFailed": "The comment could not be deleted",
+      "deleted": "Comment deleted"
+    }
+  },
   "challenges": {
     "active": "Active",
     "completed": "Completed",

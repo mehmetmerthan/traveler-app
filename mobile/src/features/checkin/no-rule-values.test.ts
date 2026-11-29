@@ -3,13 +3,18 @@ import path from 'node:path';
 
 /**
  * The server owns every rule value (BR-2): check-in radius, accuracy limit, photo count, caption
- * length, upload size and points all reach the app as API data. This guard fails when product
+ * length, comment length, upload size and points all reach the app as API data. This guard fails when product
  * code in the check-in flow binds a number to a name that looks like one of them. Timeouts and
  * debounce delays are technical settings and are named as such (`...Ms`).
  */
-const roots = ['features/checkin', 'features/places', 'lib/location', 'lib/media'].map((folder) =>
-  path.resolve(__dirname, '../../', folder),
-);
+const roots = [
+  'features/checkin',
+  'features/places',
+  'features/feed',
+  'features/social',
+  'lib/location',
+  'lib/media',
+].map((folder) => path.resolve(__dirname, '../../', folder));
 const ruleLike =
   /\b\w*(radius|accuracy|maxPhotos|photoLimit|captionMax|captionLength|maxUpload|maxBytes|points|allowed|distanceLimit)\w*\s*[:=]\s*-?\d/i;
 
@@ -24,7 +29,7 @@ function sourceFiles(folder: string): string[] {
 describe('no rule values in the app', () => {
   const files = roots.flatMap(sourceFiles);
 
-  it('looks at the check-in, places, location and media code', () => {
+  it('looks at the check-in, places, feed, social, location and media code', () => {
     expect(files.length).toBeGreaterThan(15);
   });
 

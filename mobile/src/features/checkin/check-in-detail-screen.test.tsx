@@ -9,6 +9,8 @@ import { routes } from '@/lib/routes';
 
 import { CheckInDetailScreen } from './check-in-detail-screen';
 import { CheckInDocument, DeleteCheckInDocument, UserCheckInsDocument } from './checkin-operations';
+import { quietConversationMocks } from '@/features/social/test-utils';
+
 import { checkInFixture, connectionFixture, graphqlError, userFixture } from './test-utils';
 
 jest.mock('expo-router', () => ({
@@ -34,7 +36,10 @@ const detailMock = (overrides: Record<string, unknown> = {}) => ({
 describe('check-in detail: content', () => {
   it('shows a skeleton, then the full card with the place and the author as links', async () => {
     const { release } = await renderWithApi(<CheckInDetailScreen checkInId="c1" />, {
-      mocks: [detailMock({ photos: [photo('p1')], editedAt: '2026-11-21T09:00:00Z' })] as never,
+      mocks: [
+        detailMock({ photos: [photo('p1')], editedAt: '2026-11-21T09:00:00Z' }),
+        ...quietConversationMocks(),
+      ] as never,
     });
     expect(screen.getByTestId('screen-checkInDetail')).toBeTruthy();
     expect(screen.getByTestId('check-in-skeleton')).toBeTruthy();
@@ -61,31 +66,57 @@ describe('check-in detail: content', () => {
       lastName: 'Hopper',
     };
     const { release } = await renderWithApi(<CheckInDetailScreen checkInId="c1" />, {
-      mocks: [detailMock({ author: other, viewerCanEdit: false, viewerCanDelete: false })] as never,
+      mocks: [
+        detailMock({ author: other, viewerCanEdit: false, viewerCanDelete: false }),
+        ...quietConversationMocks(),
+      ] as never,
     });
     await release();
     await fireEvent.press(await screen.findByTestId('check-in-card-author-link'));
     expect(router.push).toHaveBeenLastCalledWith(routes.user('user-9'));
   });
+});
 
-  it('leaves a clear place for Phase 4 likes and comments without drawing anything', async () => {
-    const { release } = await renderWithApi(<CheckInDetailScreen checkInId="c1" />, {
-      mocks: [detailMock()] as never,
+describe('check-in detail: likes', () => {
+  const open = async (overrides: Record<string, unknown>) => {
+    const view = await renderWithApi(<CheckInDetailScreen checkInId="c1" />, {
+      mocks: [detailMock(overrides), ...quietConversationMocks()] as never,
     });
-    await release();
+    await view.release();
     await screen.findByTestId('check-in-card');
-    expect(screen.queryByRole('button', { name: /like/i })).toBeNull();
-    expect(screen.queryByText(/comment/i)).toBeNull();
+    return view;
+  };
+
+  it('shows the like control, the likes entry and the comment count from the server counters', async () => {
+    await open({ likeCount: 12, commentCount: 40, viewerHasLiked: true });
+    expect(screen.getByTestId('check-in-like').props.accessibilityLabel).toBe('Unlike');
+    expect(within(screen.getByTestId('check-in-likers')).getByText('12 likes')).toBeTruthy();
+    // The conversation is empty here, but the counter is the server's: it is never counted from the list.
+    expect(screen.getByTestId('check-in-comment-count')).toHaveTextContent('40');
+  });
+
+  it('opens the likers list from the likes entry', async () => {
+    await open({ likeCount: 2 });
+    await fireEvent.press(screen.getByTestId('check-in-likers'));
+    expect(router.push).toHaveBeenLastCalledWith(routes.checkInLikers('c1'));
+  });
+
+  it('offers no likers entry when nobody liked the check-in', async () => {
+    await open({ likeCount: 0 });
+    expect(screen.queryByTestId('check-in-likers')).toBeNull();
+    expect(screen.getByTestId('check-in-no-likes')).toBeTruthy();
+    expect(screen.getByTestId('check-in-like').props.accessibilityLabel).toBe('Like');
   });
 });
 
 describe('check-in detail: controls follow the server', () => {
   const open = async (overrides: Record<string, unknown>) => {
     const view = await renderWithApi(<CheckInDetailScreen checkInId="c1" />, {
-      mocks: [detailMock(overrides)] as never,
+      mocks: [detailMock(overrides), ...quietConversationMocks()] as never,
     });
     await view.release();
     await screen.findByTestId('check-in-card');
+    if (view.gate.held()) await view.release(); // the conversation asks for its comments and rules
     return view;
   };
 
@@ -181,7 +212,7 @@ describe('check-in detail: delete (CHK-15, CHK-17)', () => {
 
   async function openWithCachedLists(mocks: object[]) {
     const view = await renderWithApi(<CheckInDetailScreen checkInId="c1" />, {
-      mocks: [detailMock(), ...mocks] as never,
+      mocks: [detailMock(), ...quietConversationMocks(), ...mocks] as never,
     });
     // The lists the viewer came from are in the cache: the journal, the place list and the profile.
     const page = connectionFixture([checkInFixture('c2'), checkInFixture('c1')], 'cursor-c1');
@@ -198,6 +229,7 @@ describe('check-in detail: delete (CHK-15, CHK-17)', () => {
     view.client.writeQuery({ query: OwnProfileDocument, data: ownProfileData() as never });
     await view.release();
     await screen.findByTestId('check-in-card');
+    if (view.gate.held()) await view.release(); // the conversation asks for its comments and rules
     return view;
   }
 

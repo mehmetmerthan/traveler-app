@@ -1,10 +1,10 @@
 import { useApolloClient, useQuery } from '@apollo/client/react';
 import { router, Stack } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { useSession } from '@/features/auth/session-store';
+import { useOpenProfile } from '@/features/social/use-open-profile';
 import { DataState, useRefresh } from '@/features/system/data-state';
 import { normalizeError, useErrorMessage } from '@/lib/api';
 import { routes } from '@/lib/routes';
@@ -115,7 +115,7 @@ function OwnerActions({
  * Check-in detail (CHK-14 to CHK-17, FEED-2): the full card, the place and author links, and the
  * edit and delete actions that appear only when the server grants them (`viewerCanEdit`,
  * `viewerCanDelete`). A check-in that is deleted or hidden (`NOT_FOUND`) is a designed state, not
- * an error. Deleting asks first, then removes the check-in from every cached list.
+ * an error. The social slot holds the like control, the likers entry and the comments. Deleting asks first, then removes the check-in from every cached list.
  */
 export function CheckInDetailScreen({ checkInId }: { checkInId: string }) {
   const { t } = useTranslation();
@@ -123,7 +123,6 @@ export function CheckInDetailScreen({ checkInId }: { checkInId: string }) {
   const client = useApolloClient();
   const toast = useToast();
   const errorMessage = useErrorMessage();
-  const { userId } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleted, setDeleted] = useState(false);
@@ -161,8 +160,10 @@ export function CheckInDetailScreen({ checkInId }: { checkInId: string }) {
   // Reporting is offered for check-ins the viewer cannot edit; the server decides who that is.
   const canReport = !!checkIn && !checkIn.viewerCanEdit;
 
-  const openAuthor = (authorId: string) =>
-    router.push(authorId === userId ? routes.profile : routes.user(authorId));
+  const openAuthor = useOpenProfile();
+  const { refetch } = query;
+  // The conversation found the check-in gone: ask for the check-in again so it shows that state.
+  const onCheckInGone = useCallback(() => void refetch().catch(() => undefined), [refetch]);
 
   return (
     <>
@@ -184,6 +185,7 @@ export function CheckInDetailScreen({ checkInId }: { checkInId: string }) {
       <Screen
         testID="screen-checkInDetail"
         edges={['bottom']}
+        keyboardAvoiding
         refreshControl={<ThemedRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {gone ? (
@@ -210,7 +212,7 @@ export function CheckInDetailScreen({ checkInId }: { checkInId: string }) {
                   checkIn={data}
                   onPressAuthor={() => openAuthor(data.author.id)}
                 />
-                <CheckInSocialSlot checkInId={data.id} />
+                <CheckInSocialSlot checkIn={data} onCheckInGone={onCheckInGone} />
                 <OwnerActions
                   checkIn={data}
                   onEdit={() => router.push(routes.checkInEdit(data.id))}

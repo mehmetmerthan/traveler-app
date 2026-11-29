@@ -7,3 +7,8 @@ import * as Haptics from 'expo-haptics';
 export function successHaptic(): Promise<void> {
   return Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
 }
+
+/** A light tap for a small confirmed choice such as a like. Never fires when removing it. */
+export function lightHaptic(): Promise<void> {
+  return Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+}

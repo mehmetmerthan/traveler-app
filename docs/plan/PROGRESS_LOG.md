@@ -290,3 +290,14 @@
 - Verification (Coordinator run): `bash scripts/verify-all.sh` → `VERIFY-ALL: PASS` (backend 732 run / 0 failed; mobile 77 suites, 994 tests).
 - Decisions: D-064 · Human to-do: none
 - Follow-ups: STATE rows P4-02, P4-03, P4-04, P4-05, P4-09.
+
+## 2026-11-29 15:03 — P4-06 — DONE
+- Owner: mobile-dev · Fix rounds: 0 · Review: none
+- Summary: Home feed (`homeFeed` cards with a footer of like control and comments entry, skeletons, cursor paging with "Show more" and retry, pull to refresh that merges new items on top, refetch on focus, error and offline states, a "find people" or "nothing new" empty state chosen by `followingCount`); race-safe optimistic likes with rollback, haptic and spring feedback; the likers list with paging and profile navigation (the detail → likers navigation test restored through the real control); comments on the check-in detail (oldest first, paging, composer limited by `commentRules`, pending row with every error mapped, delete only with `viewerCanDelete` and confirmation); counts only from server counters; deleting a check-in also leaves the feed cache.
+- Tests changed on purpose: the detail test asserting an empty social slot was replaced by three like tests; fixtures widened with the three new `CheckInFields` fields. The no-rule-values guard now also scans `features/feed` and `features/social`.
+- Key paths: `mobile/src/features/feed/`, `mobile/src/features/social/`, `mobile/src/features/checkin/check-in-social-slot.tsx`, `mobile/src/lib/{apollo,haptics}.ts`, DESIGN_SYSTEM §7.3, §9.6, §10.1, §10.5, §10.7
+- Verification (Coordinator run): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (82 suites, 1082 tests; codegen OK; i18n 691 keys each; expo-doctor 20/20). Committed alone with a path-limited add while P4-02 is in its fix round: no schema file changed, so the committed backend (P4-01) is the one this was verified against.
+- Process incident: the worker left a hung shell (a `python3 -` heredoc started 14:27 that never ran, because the Windows Store alias of python3 waits) whose queued remainder would rewrite `mobile/src/features/social/social-operations.ts` and other files with early drafts if it ever resumed. The Coordinator's attempt to end it was refused by the permission classifier; it is idle and the finished files are committed, so any clobbering would show in `git status` and be restored from HEAD. Reported to the owner.
+- Decisions: D-065 · Human to-do: none
+- Device QA: 6 items added to HANDOFF §4 (like feedback, rapid taps, feed scrolling and refresh, accessibility of the footer, composer and dialogs, contrast and font scales).
+- Follow-ups: STATE rows P4-07 (`UserRowFields`, `trailing` slot), P4-08 (search target), P6-03 (unused placeholder copy).

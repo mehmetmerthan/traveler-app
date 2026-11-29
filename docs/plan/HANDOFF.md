@@ -168,6 +168,14 @@ the list above.)*
 - [ ] Reduce motion: cluster and zoom changes jump instead of animating; 200 % font scale on the counts card and sheet lists in both languages.
 - [ ] After a new check-in, the map screen and the profile preview show the new marker without the view jumping.
 
+**P4-06 — Home feed, likes and comments** (needs the backend from P4-02 and P4-03)
+- [ ] Like pop (about 1.3×, two snappy springs) and the light haptic on iOS and Android; with reduce motion no pop but the haptic still fires and the filled heart is clear.
+- [ ] Fast double taps on the heart on a slow network: the final state matches the last tap and the count settles to the server value without flicker.
+- [ ] Feed scrolling with photo carousels, no repeated next-page loads near the end, stable position after pull to refresh with new check-ins and after returning from the detail.
+- [ ] Card author link hit area (44 pt) and screen-reader reading of the footer controls ("Like, 3 likes", "Comments, 2 comments").
+- [ ] Comment composer with the keyboard on the detail: field and Post button stay visible, the counter turns to the danger color at the limit; pending-row and failure-return visuals, the "Post in N s" countdown, the delete dialog with its toast (stacking on Android).
+- [ ] Contrast of the accent heart and the secondary counts on the card surface in sunlight; larger font scales on the footer, comment rows and likers rows; empty states and the two-button discover state on small screens.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

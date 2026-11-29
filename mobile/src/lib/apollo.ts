@@ -23,18 +23,62 @@ const languageLink = new ApolloLink((operation, forward) => {
 });
 
 type Connection = { edges: readonly unknown[] } & Record<string, unknown>;
+type MergeOptions = {
+  args: Record<string, unknown> | null;
+  readField: (name: string, from: never) => unknown;
+};
 
-/** Field policy of a cursor-paged connection: one list per `keyArgs`, pages appended in order. */
-function cursorList(keyArgs: string[]) {
+/** The id of the node of an edge, as the cache stores it. */
+function edgeNodeId(edge: unknown, options: MergeOptions): string | undefined {
+  const id = options.readField('id', options.readField('node', edge as never) as never);
+  return typeof id === 'string' ? id : undefined;
+}
+
+/**
+ * Field policy of a cursor-paged connection: one list per `keyArgs`, pages appended in order. A
+ * node that is already in the list is not added twice (a retried page, a page that overlaps).
+ */
+function cursorList(keyArgs: string[] | false) {
   return {
     keyArgs,
-    merge(
-      existing: Connection | undefined,
-      incoming: Connection,
-      { args }: { args: Record<string, unknown> | null },
-    ) {
-      if (!existing || !args?.after) return incoming;
-      return { ...incoming, edges: [...existing.edges, ...incoming.edges] };
+    merge(existing: Connection | undefined, incoming: Connection, options: MergeOptions) {
+      if (!existing || !options.args?.after) return incoming;
+      const known = new Set(existing.edges.map((edge) => edgeNodeId(edge, options)));
+      const added = incoming.edges.filter((edge) => {
+        const id = edgeNodeId(edge, options);
+        return id === undefined || !known.has(id);
+      });
+      return { ...incoming, edges: [...existing.edges, ...added] };
+    },
+  };
+}
+
+/**
+ * Field policy of the home feed: the one list of the viewer. A page with a cursor is appended
+ * like any list. A first page (a refresh, coming back to the tab) is merged instead of replacing
+ * the list, so the feed stays stable: new items appear at the top, the items the viewer already
+ * scrolled past stay where they are, and an item the new first page no longer holds (deleted, or
+ * no longer visible) leaves. When the first page does not reach the loaded list (more new items
+ * than one page) the list starts over from the first page.
+ */
+function feedList() {
+  const append = cursorList(false);
+  return {
+    keyArgs: false as const,
+    merge(existing: Connection | undefined, incoming: Connection, options: MergeOptions) {
+      if (!existing || options.args?.after) return append.merge(existing, incoming, options);
+      const last = incoming.edges[incoming.edges.length - 1];
+      const lastId = last ? edgeNodeId(last, options) : undefined;
+      const position =
+        lastId === undefined
+          ? -1
+          : existing.edges.findIndex((edge) => edgeNodeId(edge, options) === lastId);
+      if (position < 0) return incoming;
+      // The older part of the loaded list (and its paging state) stays behind the fresh page.
+      return {
+        ...existing,
+        edges: [...incoming.edges, ...existing.edges.slice(position + 1)],
+      };
     },
   };
 }
@@ -55,6 +99,11 @@ export function createAppCache() {
           // the server sends.
           placeCheckIns: cursorList(['placeId']),
           userCheckIns: cursorList(['userId', 'placeId']),
+          // The home feed is one list per viewer (the cache lives and dies with the session).
+          homeFeed: feedList(),
+          // Likers (most recent first) and comments (oldest first), one list per check-in.
+          checkInLikers: cursorList(['checkInId']),
+          comments: cursorList(['checkInId']),
           // A check-in already loaded by a list answers `checkIn(id)` the same way, so opening it is
           // instant; fields the list did not select are fetched as usual.
           checkIn: {

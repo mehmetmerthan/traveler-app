@@ -29,11 +29,12 @@ type Documents = {
     "\n  fragment BadgeSummaryFields on BadgeSummary {\n    id\n    code\n    name\n    group\n    tier\n    artworkKey\n    rewardPoints\n  }\n": typeof types.BadgeSummaryFieldsFragmentDoc,
     "\n  fragment ChallengeSummaryFields on ChallengeSummary {\n    id\n    title\n    current\n    target\n    status\n    rewardPoints\n    endsAt\n    rewardBadge {\n      ...BadgeSummaryFields\n    }\n  }\n": typeof types.ChallengeSummaryFieldsFragmentDoc,
     "\n  mutation CreateCheckIn($input: CreateCheckInInput!) {\n    createCheckIn(input: $input) {\n      isReplay\n      scoringEligible\n      nonScoringReason\n      points {\n        total\n        lines {\n          reason\n          amount\n        }\n      }\n      checkIn {\n        id\n        caption\n        createdAt\n        place {\n          ...PlaceCardFields\n        }\n        photos {\n          id\n          url\n          thumbnailUrl\n          width\n          height\n        }\n      }\n      newBadges {\n        ...BadgeSummaryFields\n      }\n      completedChallenges {\n        ...ChallengeSummaryFields\n      }\n      challengeProgress {\n        ...ChallengeSummaryFields\n      }\n      user {\n        ...ProfileFields\n      }\n    }\n  }\n": typeof types.CreateCheckInDocument,
-    "\n  fragment CheckInFields on CheckIn {\n    id\n    caption\n    createdAt\n    editedAt\n    viewerCanEdit\n    viewerCanDelete\n    author {\n      id\n      username\n      firstName\n      lastName\n      avatar {\n        id\n        url\n        thumbnailUrl\n        width\n        height\n      }\n    }\n    place {\n      ...PlaceCardFields\n    }\n    photos {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n": typeof types.CheckInFieldsFragmentDoc,
+    "\n  fragment CheckInFields on CheckIn {\n    id\n    caption\n    createdAt\n    editedAt\n    viewerCanEdit\n    viewerCanDelete\n    likeCount\n    commentCount\n    viewerHasLiked\n    author {\n      id\n      username\n      firstName\n      lastName\n      avatar {\n        id\n        url\n        thumbnailUrl\n        width\n        height\n      }\n    }\n    place {\n      ...PlaceCardFields\n    }\n    photos {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n": typeof types.CheckInFieldsFragmentDoc,
     "\n  query CheckIn($id: ID!) {\n    checkIn(id: $id) {\n      ...CheckInFields\n    }\n  }\n": typeof types.CheckInDocument,
     "\n  query UserCheckIns($userId: ID!, $after: String) {\n    userCheckIns(userId: $userId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CheckInFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.UserCheckInsDocument,
     "\n  mutation UpdateCheckIn($input: UpdateCheckInInput!) {\n    updateCheckIn(input: $input) {\n      checkIn {\n        ...CheckInFields\n      }\n    }\n  }\n": typeof types.UpdateCheckInDocument,
     "\n  mutation DeleteCheckIn($input: DeleteCheckInInput!) {\n    deleteCheckIn(input: $input) {\n      success\n      user {\n        ...ProfileFields\n      }\n    }\n  }\n": typeof types.DeleteCheckInDocument,
+    "\n  query HomeFeed($after: String) {\n    homeFeed(after: $after) {\n      edges {\n        cursor\n        node {\n          ...CheckInFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.HomeFeedDocument,
     "\n  query VisitMap($userId: ID!) {\n    user(id: $userId) {\n      id\n      isContentHidden\n    }\n    visitedPlaces(userId: $userId) {\n      placeId\n      name\n      category\n      latitude\n      longitude\n      visitCount\n      firstVisitAt\n      lastVisitAt\n    }\n    visitedRegions(userId: $userId) {\n      cities {\n        key\n        name\n        provinceCode\n        countryCode\n        placesCount\n        lastVisitAt\n      }\n      countries {\n        countryCode\n        name\n        placesCount\n        lastVisitAt\n      }\n    }\n  }\n": typeof types.VisitMapDocument,
     "\n  query UserPlaceCheckIns($userId: ID!, $placeId: ID!, $after: String) {\n    userCheckIns(userId: $userId, placeId: $placeId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CheckInFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.UserPlaceCheckInsDocument,
     "\n  fragment PlaceCardFields on Place {\n    id\n    name\n    address\n    locality\n    adminArea\n    countryCode\n    latitude\n    longitude\n    category {\n      code\n      name\n      iconKey\n    }\n  }\n": typeof types.PlaceCardFieldsFragmentDoc,
@@ -54,6 +55,16 @@ type Documents = {
     "\n  mutation UpdateNotificationPreference($input: UpdateNotificationPreferenceInput!) {\n    updateNotificationPreference(input: $input) {\n      preferences {\n        type\n        pushEnabled\n      }\n    }\n  }\n": typeof types.UpdateNotificationPreferenceDocument,
     "\n  query StaticPage($slug: StaticPageSlug!) {\n    staticPage(slug: $slug) {\n      slug\n      title\n      body\n      updatedAt\n    }\n  }\n": typeof types.StaticPageDocument,
     "\n  mutation SendFeedback($input: SendFeedbackInput!) {\n    sendFeedback(input: $input) {\n      success\n    }\n  }\n": typeof types.SendFeedbackDocument,
+    "\n  fragment CheckInSocialFields on CheckIn {\n    id\n    likeCount\n    commentCount\n    viewerHasLiked\n  }\n": typeof types.CheckInSocialFieldsFragmentDoc,
+    "\n  mutation LikeCheckIn($input: LikeCheckInInput!) {\n    likeCheckIn(input: $input) {\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n": typeof types.LikeCheckInDocument,
+    "\n  mutation UnlikeCheckIn($input: UnlikeCheckInInput!) {\n    unlikeCheckIn(input: $input) {\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n": typeof types.UnlikeCheckInDocument,
+    "\n  fragment UserRowFields on User {\n    id\n    username\n    firstName\n    lastName\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n": typeof types.UserRowFieldsFragmentDoc,
+    "\n  query CheckInLikers($checkInId: ID!, $after: String) {\n    checkInLikers(checkInId: $checkInId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.CheckInLikersDocument,
+    "\n  fragment CommentFields on Comment {\n    id\n    checkInId\n    body\n    createdAt\n    viewerCanDelete\n    author {\n      ...UserRowFields\n    }\n  }\n": typeof types.CommentFieldsFragmentDoc,
+    "\n  query Comments($checkInId: ID!, $after: String) {\n    comments(checkInId: $checkInId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CommentFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.CommentsDocument,
+    "\n  query CommentRules {\n    commentRules {\n      maxLength\n    }\n  }\n": typeof types.CommentRulesDocument,
+    "\n  mutation AddComment($input: AddCommentInput!) {\n    addComment(input: $input) {\n      comment {\n        ...CommentFields\n      }\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n": typeof types.AddCommentDocument,
+    "\n  mutation DeleteComment($input: DeleteCommentInput!) {\n    deleteComment(input: $input) {\n      success\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n": typeof types.DeleteCommentDocument,
     "\n  query Ping {\n    ping\n    appInfo {\n      serverVersion\n    }\n  }\n": typeof types.PingDocument,
 };
 const documents: Documents = {
@@ -72,11 +83,12 @@ const documents: Documents = {
     "\n  fragment BadgeSummaryFields on BadgeSummary {\n    id\n    code\n    name\n    group\n    tier\n    artworkKey\n    rewardPoints\n  }\n": types.BadgeSummaryFieldsFragmentDoc,
     "\n  fragment ChallengeSummaryFields on ChallengeSummary {\n    id\n    title\n    current\n    target\n    status\n    rewardPoints\n    endsAt\n    rewardBadge {\n      ...BadgeSummaryFields\n    }\n  }\n": types.ChallengeSummaryFieldsFragmentDoc,
     "\n  mutation CreateCheckIn($input: CreateCheckInInput!) {\n    createCheckIn(input: $input) {\n      isReplay\n      scoringEligible\n      nonScoringReason\n      points {\n        total\n        lines {\n          reason\n          amount\n        }\n      }\n      checkIn {\n        id\n        caption\n        createdAt\n        place {\n          ...PlaceCardFields\n        }\n        photos {\n          id\n          url\n          thumbnailUrl\n          width\n          height\n        }\n      }\n      newBadges {\n        ...BadgeSummaryFields\n      }\n      completedChallenges {\n        ...ChallengeSummaryFields\n      }\n      challengeProgress {\n        ...ChallengeSummaryFields\n      }\n      user {\n        ...ProfileFields\n      }\n    }\n  }\n": types.CreateCheckInDocument,
-    "\n  fragment CheckInFields on CheckIn {\n    id\n    caption\n    createdAt\n    editedAt\n    viewerCanEdit\n    viewerCanDelete\n    author {\n      id\n      username\n      firstName\n      lastName\n      avatar {\n        id\n        url\n        thumbnailUrl\n        width\n        height\n      }\n    }\n    place {\n      ...PlaceCardFields\n    }\n    photos {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n": types.CheckInFieldsFragmentDoc,
+    "\n  fragment CheckInFields on CheckIn {\n    id\n    caption\n    createdAt\n    editedAt\n    viewerCanEdit\n    viewerCanDelete\n    likeCount\n    commentCount\n    viewerHasLiked\n    author {\n      id\n      username\n      firstName\n      lastName\n      avatar {\n        id\n        url\n        thumbnailUrl\n        width\n        height\n      }\n    }\n    place {\n      ...PlaceCardFields\n    }\n    photos {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n": types.CheckInFieldsFragmentDoc,
     "\n  query CheckIn($id: ID!) {\n    checkIn(id: $id) {\n      ...CheckInFields\n    }\n  }\n": types.CheckInDocument,
     "\n  query UserCheckIns($userId: ID!, $after: String) {\n    userCheckIns(userId: $userId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CheckInFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.UserCheckInsDocument,
     "\n  mutation UpdateCheckIn($input: UpdateCheckInInput!) {\n    updateCheckIn(input: $input) {\n      checkIn {\n        ...CheckInFields\n      }\n    }\n  }\n": types.UpdateCheckInDocument,
     "\n  mutation DeleteCheckIn($input: DeleteCheckInInput!) {\n    deleteCheckIn(input: $input) {\n      success\n      user {\n        ...ProfileFields\n      }\n    }\n  }\n": types.DeleteCheckInDocument,
+    "\n  query HomeFeed($after: String) {\n    homeFeed(after: $after) {\n      edges {\n        cursor\n        node {\n          ...CheckInFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.HomeFeedDocument,
     "\n  query VisitMap($userId: ID!) {\n    user(id: $userId) {\n      id\n      isContentHidden\n    }\n    visitedPlaces(userId: $userId) {\n      placeId\n      name\n      category\n      latitude\n      longitude\n      visitCount\n      firstVisitAt\n      lastVisitAt\n    }\n    visitedRegions(userId: $userId) {\n      cities {\n        key\n        name\n        provinceCode\n        countryCode\n        placesCount\n        lastVisitAt\n      }\n      countries {\n        countryCode\n        name\n        placesCount\n        lastVisitAt\n      }\n    }\n  }\n": types.VisitMapDocument,
     "\n  query UserPlaceCheckIns($userId: ID!, $placeId: ID!, $after: String) {\n    userCheckIns(userId: $userId, placeId: $placeId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CheckInFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.UserPlaceCheckInsDocument,
     "\n  fragment PlaceCardFields on Place {\n    id\n    name\n    address\n    locality\n    adminArea\n    countryCode\n    latitude\n    longitude\n    category {\n      code\n      name\n      iconKey\n    }\n  }\n": types.PlaceCardFieldsFragmentDoc,
@@ -97,6 +109,16 @@ const documents: Documents = {
     "\n  mutation UpdateNotificationPreference($input: UpdateNotificationPreferenceInput!) {\n    updateNotificationPreference(input: $input) {\n      preferences {\n        type\n        pushEnabled\n      }\n    }\n  }\n": types.UpdateNotificationPreferenceDocument,
     "\n  query StaticPage($slug: StaticPageSlug!) {\n    staticPage(slug: $slug) {\n      slug\n      title\n      body\n      updatedAt\n    }\n  }\n": types.StaticPageDocument,
     "\n  mutation SendFeedback($input: SendFeedbackInput!) {\n    sendFeedback(input: $input) {\n      success\n    }\n  }\n": types.SendFeedbackDocument,
+    "\n  fragment CheckInSocialFields on CheckIn {\n    id\n    likeCount\n    commentCount\n    viewerHasLiked\n  }\n": types.CheckInSocialFieldsFragmentDoc,
+    "\n  mutation LikeCheckIn($input: LikeCheckInInput!) {\n    likeCheckIn(input: $input) {\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n": types.LikeCheckInDocument,
+    "\n  mutation UnlikeCheckIn($input: UnlikeCheckInInput!) {\n    unlikeCheckIn(input: $input) {\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n": types.UnlikeCheckInDocument,
+    "\n  fragment UserRowFields on User {\n    id\n    username\n    firstName\n    lastName\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n": types.UserRowFieldsFragmentDoc,
+    "\n  query CheckInLikers($checkInId: ID!, $after: String) {\n    checkInLikers(checkInId: $checkInId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.CheckInLikersDocument,
+    "\n  fragment CommentFields on Comment {\n    id\n    checkInId\n    body\n    createdAt\n    viewerCanDelete\n    author {\n      ...UserRowFields\n    }\n  }\n": types.CommentFieldsFragmentDoc,
+    "\n  query Comments($checkInId: ID!, $after: String) {\n    comments(checkInId: $checkInId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CommentFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.CommentsDocument,
+    "\n  query CommentRules {\n    commentRules {\n      maxLength\n    }\n  }\n": types.CommentRulesDocument,
+    "\n  mutation AddComment($input: AddCommentInput!) {\n    addComment(input: $input) {\n      comment {\n        ...CommentFields\n      }\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n": types.AddCommentDocument,
+    "\n  mutation DeleteComment($input: DeleteCommentInput!) {\n    deleteComment(input: $input) {\n      success\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n": types.DeleteCommentDocument,
     "\n  query Ping {\n    ping\n    appInfo {\n      serverVersion\n    }\n  }\n": types.PingDocument,
 };
 
@@ -177,7 +199,7 @@ export function graphql(source: "\n  mutation CreateCheckIn($input: CreateCheckI
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment CheckInFields on CheckIn {\n    id\n    caption\n    createdAt\n    editedAt\n    viewerCanEdit\n    viewerCanDelete\n    author {\n      id\n      username\n      firstName\n      lastName\n      avatar {\n        id\n        url\n        thumbnailUrl\n        width\n        height\n      }\n    }\n    place {\n      ...PlaceCardFields\n    }\n    photos {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n"): (typeof documents)["\n  fragment CheckInFields on CheckIn {\n    id\n    caption\n    createdAt\n    editedAt\n    viewerCanEdit\n    viewerCanDelete\n    author {\n      id\n      username\n      firstName\n      lastName\n      avatar {\n        id\n        url\n        thumbnailUrl\n        width\n        height\n      }\n    }\n    place {\n      ...PlaceCardFields\n    }\n    photos {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n"];
+export function graphql(source: "\n  fragment CheckInFields on CheckIn {\n    id\n    caption\n    createdAt\n    editedAt\n    viewerCanEdit\n    viewerCanDelete\n    likeCount\n    commentCount\n    viewerHasLiked\n    author {\n      id\n      username\n      firstName\n      lastName\n      avatar {\n        id\n        url\n        thumbnailUrl\n        width\n        height\n      }\n    }\n    place {\n      ...PlaceCardFields\n    }\n    photos {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n"): (typeof documents)["\n  fragment CheckInFields on CheckIn {\n    id\n    caption\n    createdAt\n    editedAt\n    viewerCanEdit\n    viewerCanDelete\n    likeCount\n    commentCount\n    viewerHasLiked\n    author {\n      id\n      username\n      firstName\n      lastName\n      avatar {\n        id\n        url\n        thumbnailUrl\n        width\n        height\n      }\n    }\n    place {\n      ...PlaceCardFields\n    }\n    photos {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -194,6 +216,10 @@ export function graphql(source: "\n  mutation UpdateCheckIn($input: UpdateCheckI
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation DeleteCheckIn($input: DeleteCheckInInput!) {\n    deleteCheckIn(input: $input) {\n      success\n      user {\n        ...ProfileFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation DeleteCheckIn($input: DeleteCheckInInput!) {\n    deleteCheckIn(input: $input) {\n      success\n      user {\n        ...ProfileFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HomeFeed($after: String) {\n    homeFeed(after: $after) {\n      edges {\n        cursor\n        node {\n          ...CheckInFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"): (typeof documents)["\n  query HomeFeed($after: String) {\n    homeFeed(after: $after) {\n      edges {\n        cursor\n        node {\n          ...CheckInFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -274,6 +300,46 @@ export function graphql(source: "\n  query StaticPage($slug: StaticPageSlug!) {\
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SendFeedback($input: SendFeedbackInput!) {\n    sendFeedback(input: $input) {\n      success\n    }\n  }\n"): (typeof documents)["\n  mutation SendFeedback($input: SendFeedbackInput!) {\n    sendFeedback(input: $input) {\n      success\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment CheckInSocialFields on CheckIn {\n    id\n    likeCount\n    commentCount\n    viewerHasLiked\n  }\n"): (typeof documents)["\n  fragment CheckInSocialFields on CheckIn {\n    id\n    likeCount\n    commentCount\n    viewerHasLiked\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LikeCheckIn($input: LikeCheckInInput!) {\n    likeCheckIn(input: $input) {\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation LikeCheckIn($input: LikeCheckInInput!) {\n    likeCheckIn(input: $input) {\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UnlikeCheckIn($input: UnlikeCheckInInput!) {\n    unlikeCheckIn(input: $input) {\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation UnlikeCheckIn($input: UnlikeCheckInInput!) {\n    unlikeCheckIn(input: $input) {\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment UserRowFields on User {\n    id\n    username\n    firstName\n    lastName\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n"): (typeof documents)["\n  fragment UserRowFields on User {\n    id\n    username\n    firstName\n    lastName\n    avatar {\n      id\n      url\n      thumbnailUrl\n      width\n      height\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CheckInLikers($checkInId: ID!, $after: String) {\n    checkInLikers(checkInId: $checkInId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"): (typeof documents)["\n  query CheckInLikers($checkInId: ID!, $after: String) {\n    checkInLikers(checkInId: $checkInId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...UserRowFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment CommentFields on Comment {\n    id\n    checkInId\n    body\n    createdAt\n    viewerCanDelete\n    author {\n      ...UserRowFields\n    }\n  }\n"): (typeof documents)["\n  fragment CommentFields on Comment {\n    id\n    checkInId\n    body\n    createdAt\n    viewerCanDelete\n    author {\n      ...UserRowFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Comments($checkInId: ID!, $after: String) {\n    comments(checkInId: $checkInId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CommentFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"): (typeof documents)["\n  query Comments($checkInId: ID!, $after: String) {\n    comments(checkInId: $checkInId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CommentFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CommentRules {\n    commentRules {\n      maxLength\n    }\n  }\n"): (typeof documents)["\n  query CommentRules {\n    commentRules {\n      maxLength\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AddComment($input: AddCommentInput!) {\n    addComment(input: $input) {\n      comment {\n        ...CommentFields\n      }\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation AddComment($input: AddCommentInput!) {\n    addComment(input: $input) {\n      comment {\n        ...CommentFields\n      }\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DeleteComment($input: DeleteCommentInput!) {\n    deleteComment(input: $input) {\n      success\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation DeleteComment($input: DeleteCommentInput!) {\n    deleteComment(input: $input) {\n      success\n      checkIn {\n        ...CheckInSocialFields\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

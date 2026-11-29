@@ -114,3 +114,102 @@ describe('app cache: check-in lists', () => {
     expect(ids(cache, 'u1')).toEqual(['c4']);
   });
 });
+
+describe('app cache: home feed', () => {
+  const feed = parse(`
+    query F($after: String) {
+      homeFeed(after: $after) {
+        edges { cursor node { id caption } }
+        pageInfo { hasNextPage endCursor }
+      }
+    }`);
+  const page = (ids: string[], next: string | null) => ({
+    homeFeed: {
+      __typename: 'CheckInConnection',
+      edges: ids.map((id) => ({
+        __typename: 'CheckInEdge',
+        cursor: id,
+        node: { __typename: 'CheckIn', id, caption: id },
+      })),
+      pageInfo: { __typename: 'PageInfo', hasNextPage: next !== null, endCursor: next },
+    },
+  });
+  type Page = ReturnType<typeof page>;
+  const read = (cache: ReturnType<typeof createAppCache>) => {
+    const data = cache.readQuery({ query: feed }) as Page | null;
+    return {
+      ids: data?.homeFeed.edges.map((edge) => edge.node.id),
+      next: data?.homeFeed.pageInfo.endCursor,
+    };
+  };
+
+  it('keeps one feed whatever the cursor, and appends pages in order without repeats', () => {
+    const cache = createAppCache();
+    cache.writeQuery({ query: feed, data: page(['c4', 'c3'], 'c3') });
+    cache.writeQuery({ query: feed, variables: { after: 'c3' }, data: page(['c2', 'c1'], null) });
+    expect(read(cache)).toEqual({ ids: ['c4', 'c3', 'c2', 'c1'], next: null });
+    // The same page again (a retry that overlaps) adds nothing.
+    cache.writeQuery({ query: feed, variables: { after: 'c3' }, data: page(['c2', 'c1'], null) });
+    expect(read(cache).ids).toEqual(['c4', 'c3', 'c2', 'c1']);
+  });
+
+  it('merges a refreshed first page: new items on top, the loaded rest stays, paging state kept', () => {
+    const cache = createAppCache();
+    cache.writeQuery({ query: feed, data: page(['c4', 'c3'], 'c3') });
+    cache.writeQuery({ query: feed, variables: { after: 'c3' }, data: page(['c2', 'c1'], null) });
+    cache.writeQuery({ query: feed, data: page(['c6', 'c5', 'c4', 'c3'], 'c3') });
+    expect(read(cache)).toEqual({ ids: ['c6', 'c5', 'c4', 'c3', 'c2', 'c1'], next: null });
+  });
+
+  it('drops an item that the refreshed first page no longer holds', () => {
+    const cache = createAppCache();
+    cache.writeQuery({ query: feed, data: page(['c3', 'c2', 'c1'], null) });
+    cache.writeQuery({ query: feed, data: page(['c4', 'c2', 'c1'], null) });
+    expect(read(cache).ids).toEqual(['c4', 'c2', 'c1']);
+  });
+
+  it('starts over when the refreshed first page does not reach the loaded list', () => {
+    const cache = createAppCache();
+    cache.writeQuery({ query: feed, data: page(['c2', 'c1'], 'c1') });
+    cache.writeQuery({ query: feed, data: page(['c9', 'c8'], 'c8') });
+    expect(read(cache)).toEqual({ ids: ['c9', 'c8'], next: 'c8' });
+  });
+});
+
+describe('app cache: likers and comments', () => {
+  const likers = parse(`
+    query L($checkInId: ID!, $after: String) {
+      checkInLikers(checkInId: $checkInId, after: $after) {
+        edges { cursor node { id } }
+        pageInfo { hasNextPage endCursor }
+      }
+    }`);
+  const page = (ids: string[], next: string | null) => ({
+    checkInLikers: {
+      __typename: 'UserConnection',
+      edges: ids.map((id) => ({
+        __typename: 'UserEdge',
+        cursor: id,
+        node: { __typename: 'User', id },
+      })),
+      pageInfo: { __typename: 'PageInfo', hasNextPage: next !== null, endCursor: next },
+    },
+  });
+  const idsOf = (cache: ReturnType<typeof createAppCache>, checkInId: string) =>
+    (
+      cache.readQuery({ query: likers, variables: { checkInId } }) as ReturnType<typeof page> | null
+    )?.checkInLikers.edges.map((edge) => edge.node.id);
+
+  it('keeps one list per check-in and appends pages with a cursor', () => {
+    const cache = createAppCache();
+    cache.writeQuery({ query: likers, variables: { checkInId: 'a' }, data: page(['u2'], 'u2') });
+    cache.writeQuery({ query: likers, variables: { checkInId: 'b' }, data: page(['u9'], null) });
+    cache.writeQuery({
+      query: likers,
+      variables: { checkInId: 'a', after: 'u2' },
+      data: page(['u3'], null),
+    });
+    expect(idsOf(cache, 'a')).toEqual(['u2', 'u3']);
+    expect(idsOf(cache, 'b')).toEqual(['u9']);
+  });
+});

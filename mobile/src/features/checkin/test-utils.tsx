@@ -188,6 +188,9 @@ export function checkInFixture(id = 'c1', overrides: Record<string, unknown> = {
     editedAt: null,
     viewerCanEdit: true,
     viewerCanDelete: true,
+    likeCount: 0,
+    commentCount: 0,
+    viewerHasLiked: false,
     author: {
       __typename: 'User' as const,
       id: userFixture.id,
