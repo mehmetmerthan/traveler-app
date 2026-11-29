@@ -83,6 +83,6 @@ Repository layout: `backend/` (Spring Boot), `mobile/` (Expo), `infra/` (Docker 
 | Backend gate | `bash scripts/verify-backend.sh` (`./gradlew cleanTest check` in `backend/`; Docker must be running; last line `VERIFY-BACKEND: PASS` or `FAIL`) |
 | Mobile gate | `bash scripts/verify-mobile.sh` (`npm ci` when needed, then `npm run verify` in `mobile/`; last line `VERIFY-MOBILE: PASS` or `FAIL`) |
 | Full gate | `bash scripts/verify-all.sh` (both gates; last line exactly `VERIFY-ALL: PASS` or `VERIFY-ALL: FAIL`) |
-| API smoke | `bash scripts/api-smoke.sh` (starts the stack and the `dev` backend jar, runs the journey in `scripts/smoke/`, stops everything; `--reset` for a fresh database; last line `API-SMOKE: PASS` or `FAIL`) |
-| Run backend locally | `bash scripts/dev-up.sh` then `bash scripts/backend-run.sh` (dev profile, http://127.0.0.1:58080/graphql, GraphiQL at /graphiql, health at /actuator/health) |
+| API smoke | `bash scripts/api-smoke.sh` (starts the stack and the `dev` backend jar, runs the journey in `scripts/smoke/`: stage `main` on the dev database, then stage `timetravel` on a throwaway database and a second backend that it creates and drops. It also runs every mobile document, then stops everything. `--reset` gives a fresh database. Last line `API-SMOKE: PASS` or `FAIL`) |
+| Run backend locally | `bash scripts/dev-up.sh` then `bash scripts/backend-run.sh` (dev profile, http://127.0.0.1:58080/graphql, GraphiQL at /graphiql, health at /actuator/health; development clock control at `/dev/clock` and `/dev/jobs/run` with an admin token, see `docs/ops/LOCAL_DEV.md`) |
 | Regenerate mobile GraphQL code | `cd mobile && npm run codegen` (reads `backend/src/main/resources/graphql/**/*.graphqls`, writes `mobile/src/graphql/`; commit the result) |

@@ -1181,3 +1181,19 @@ No schema or error-code change. How the four place operations behave where the c
 - **Privacy.** `PrivacyEnumerationIT` classifies `Query.leaderboard` as a probed query: in every scenario (private owner, blocked either way, suspended) the owner's content is absent, the blocked, blocking and suspended owner is not a row of any of the four views and does not
   appear by id or username, and a private owner is a row with `isContentHidden` and no badge.
 - **Use `viewer.rank` for "your rank".** The `rank` of a row is the cursor's rank plus its position, so it is stable while paging; `viewer.rank` is a live count taken in the same snapshot as the page. They agree within one response, but a page fetched later may show ranks that differ from a newer `viewer.rank` when points changed in between. A row the policy drops after the page was cut takes no rank and never appears in `endCursor`.
+
+### Development clock control (P6-04, `dev` profile only, not part of the product contract)
+
+Three REST paths exist **only in the `dev` profile** and are never available to the app: `GET /dev/clock`, `POST /dev/clock` and `POST /dev/jobs/run`. Outside `dev`
+their beans do not exist and the paths answer like any other unknown path (the security chain denies them, `DevClockAbsentIT`). In `dev` every call needs the bearer
+token of an account whose current role is `ADMIN` (401 without a valid token, 403 for another role, 200 otherwise; the chain and the controllers both check). They are
+not GraphQL, have no schema, and the mobile app never calls them (they cannot be part of generated code).
+
+- `GET /dev/clock` returns `{ "now", "realNow", "offsetSeconds" }` (ISO-8601 UTC instants and whole seconds).
+- `POST /dev/clock` takes exactly one of `{ "instant": "<ISO-8601 instant>" }`, `{ "offsetSeconds": <long> }` or `{ "reset": true }` and returns the new state; any other body is
+  400 `{ "error": ... }` and changes nothing. The one injected `Clock` of `dev` is `DevClock` (the system clock plus the offset), so tokens, rate-limit windows, check-in times,
+  the monthly close and the challenge generation all move together.
+- `POST /dev/jobs/run` runs what the two schedulers run, for the time of the clock, and returns `{ "closedMonths": [...], "challengeInstancesCreated": <int> }`:
+  `MonthlyClose.closeDueMonths()` (BR-11, D-083) and `ChallengeInstanceService.ensureInstances()` (BR-9.1).
+
+How to use it, and why the time travel of the API smoke runs on a throwaway database, is in `docs/ops/LOCAL_DEV.md` "Development clock control".

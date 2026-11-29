@@ -61,7 +61,9 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, AccessTokenVerifier verifier) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, AccessTokenVerifier verifier, Environment environment)
+            throws Exception {
+        boolean dev = environment.acceptsProfiles(Profiles.of("dev"));
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
@@ -69,18 +71,25 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(e -> e.authenticationEntryPoint(new ApiAuthenticationEntryPoint()))
+                .exceptionHandling(e -> e.authenticationEntryPoint(new ApiAuthenticationEntryPoint())
+                        .accessDeniedHandler(new ApiAccessDeniedHandler()))
                 .addFilterBefore(new BearerTokenFilter(verifier), BasicAuthenticationFilter.class)
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/graphql").permitAll()
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(HttpMethod.POST, "/graphql").permitAll()
                         // The development tools page; the page itself is only served in the dev profile.
                         .requestMatchers(HttpMethod.GET, "/graphiql", "/graphiql/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
                         // Media REST (API_CONTRACT section 8): a bearer token is required for both paths. An anonymous call is
                         // refused here, before any multipart body is read, with a JSON 401 body (ApiAuthenticationEntryPoint).
                         .requestMatchers(HttpMethod.POST, "/api/media").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/media/files/*").authenticated()
-                        .anyRequest().denyAll())
+                        .requestMatchers(HttpMethod.GET, "/api/media/files/*").authenticated();
+                    if (dev) {
+                        // The development clock control and job trigger (docs/ops/LOCAL_DEV.md): an administrator token even in
+                        // dev. Outside dev this rule is not registered, so the path is denied like any other unknown path.
+                        auth.requestMatchers("/dev/**").hasRole("ADMIN");
+                    }
+                    auth.anyRequest().denyAll();
+                })
                 .build();
     }
 }

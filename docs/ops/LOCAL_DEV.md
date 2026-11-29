@@ -143,6 +143,58 @@ Tests need Docker running (Testcontainers) but not the Compose stack.
 Backend gate: `bash scripts/verify-backend.sh` (see "Verification" below).
 
 
+## Development clock control (P6-04)
+
+The `dev` profile can move time, so a month rollover, the monthly close and token expiry can be tried in minutes. It exists
+**only in the `dev` profile** (the beans and the paths are `@Profile("dev")`; in every other profile the clock is the plain UTC
+system clock and `/dev/...` is an unknown path that answers like any other, `DevClockAbsentIT`). It is for a local backend
+bound to loopback (`DevNetworkGuard`): never expose it. Every call needs the bearer token of an **`ADMIN`** account, also in `dev`
+(the security chain asks for the role and the controllers check it again against the account, D-047): no token or a bad token
+answers 401, a token of another role 403.
+
+The one injected `Clock` bean of `dev` is `DevClock`, the system clock plus an offset. Everything that reads the injected clock
+follows it together: access and refresh token expiry, rate-limit windows, check-in times, the monthly close and its grace period,
+the challenge instances. Only what the application reads from the injected clock moves: the JVM system time and the database's own `now()` (column defaults) stay real, and no rule uses them.
+
+| Call | Body | Answer (200) |
+|---|---|---|
+| `GET /dev/clock` | none | `{ "now", "realNow", "offsetSeconds" }`: the time the application sees, the system time, the difference |
+| `POST /dev/clock` | exactly one of `{ "instant": "2026-12-31T21:10:00Z" }`, `{ "offsetSeconds": 86400 }`, `{ "reset": true }` | the new state; any other body is 400 and changes nothing |
+| `POST /dev/jobs/run` | none | `{ "closedMonths": ["2026-11"], "challengeInstancesCreated": 12 }`: runs what the schedulers would run, for the time of the clock: the monthly-close catch-up (`MonthlyClose.closeDueMonths`, BR-11) and the challenge instance generation (`ChallengeInstanceService.ensureInstances`, BR-9.1) |
+
+```bash
+TOKEN=...   # an access token of gezgin.admin (docs/ops/ADMIN_API.md section 1)
+curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:58080/dev/clock
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"instant":"2026-12-01T00:06:00+03:00"}' http://127.0.0.1:58080/dev/clock   # an ISO-8601 instant with an offset or Z
+curl -s -X POST -H "Authorization: Bearer $TOKEN" http://127.0.0.1:58080/dev/jobs/run
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"reset":true}' http://127.0.0.1:58080/dev/clock
+```
+
+Things to know after a move:
+
+- **Tokens.** An access token lives 15 minutes (BR-2 `auth.accessTokenMinutes`), so after a forward jump of more than that every
+  access token, the administrator's included, is expired: sign in again (`login`). A refresh token lives 30 days. After a backward
+  move a token issued "later" is valid again.
+- **A close is final.** The close of a month is permanent (BR-11.3). Moving the clock one month forward on a database with real
+  points finalizes the real current month; the later real month then sees new points of that month as late awards (D-083). Do the
+  time travel on a database you can throw away. The API smoke does exactly that: `api-smoke.sh` creates `gezgin_e2e` in the Compose
+  PostgreSQL (`docker exec gezgin-postgres psql -U gezgin -d postgres -c "CREATE DATABASE gezgin_e2e"`), starts a second backend on a
+  free loopback port with `SPRING_DATASOURCE_URL` pointing at it, runs Phase 10 and drops the database with `DROP DATABASE ...
+  WITH (FORCE)` (also after a failure).
+- **The month rule.** A month is due when it has ended in `Europe/Istanbul` (UTC+3, no daylight saving) and the grace period
+  (`gezgin.leaderboard.close-grace`, default five minutes) has passed. Inside the grace period `POST /dev/jobs/run` closes nothing.
+- **Phase 10 of the smoke** first sets the clock to the 10th of the current month at 12:00 Istanbul time (so nothing depends on the
+  hour of the run or a month boundary inside it), creates a badge and a challenge template through the admin API and shows them
+  working on the next check-in (ADM-9), ranks five users, moves the clock to the first of the next month plus two minutes (tokens
+  expire, the new month's twelve instances appear, nothing is closed), then past the grace period (the month is closed: archive,
+  three winner badges, three `MONTHLY_CHAMPION` notifications, the new month at 0 with the totals kept) and performs a late
+  action (deleting a check-in of the closed month: reversal in the total, archive and winner badges unchanged).
+- **Tests.** `DevClockTest`, `DevClockIT` (dev profile: role matrix, set by instant and offset, token expiry, the jobs) and
+  `DevClockAbsentIT` (test profile: no bean, no mapping, the paths answer like an unknown path even for an administrator).
+  `PrivacyEnumerationIT` asserts that this application has no `/dev` path outside `dev`.
+
+
 ## Media files (uploaded images)
 
 Uploaded images (`POST /api/media`) are stored by the local-disk adapter of the `MediaStorage` port in the `dev` profile.
@@ -210,10 +262,19 @@ half on this machine.
 `bash scripts/api-smoke.sh [--reset]` runs the scripted user journey through the public API
 (docs/architecture/TESTING.md §1.4). It starts the Compose stack, builds the `bootJar`, runs the jar with
 profile `dev` (port 58080, or a free port when Windows reserves it, D-054), waits for health, runs the steps in
-`scripts/smoke/`, and always stops the backend and the stack, also on failure and Ctrl-C. `--reset` deletes the
-database volume first. Each run uses a fresh identity, so it works on a database that already holds earlier runs.
+`scripts/smoke/` (stage `main`: Phases 2 to 9, 80 steps), then creates a throwaway database `gezgin_e2e` in the Compose
+PostgreSQL, starts a second backend on a free loopback port against it and runs stage `timetravel` (Phase 10, 7 steps)
+with the development clock control (section "Development clock control"). It always stops both backends, drops
+`gezgin_e2e` and stops the stack, also on failure and Ctrl-C. `--reset` deletes the main database volume first. Each run
+uses fresh identities, so it works on a database that already holds earlier runs. The journey raises the per-address
+registration, code-mail and code-verification limits (environment variables
+`GEZGIN_AUTH_LIMITS_REGISTRATIONSPERADDRESSPERHOUR`, `..._CODEREQUESTSPERADDRESSPERHOUR`, `..._CODEVERIFYATTEMPTSPERADDRESS`) to 1000
+for its two backends only, because one address registers more than 30 users; the limits are proved by the backend tests.
 The last line is `API-SMOKE: PASS` or `API-SMOKE: FAIL`, and the runner names the failing step. Logs go to
-`.tmp/api-smoke/` (`backend.log`, `build.log`, `stack.log`), which is git-ignored and recreated each run.
+`.tmp/api-smoke/` (`backend.log`, `backend-e2e.log`, `build.log`, `stack.log`), which is git-ignored and recreated each run.
+To run one module while iterating, start the stack and a `dev` backend yourself and run
+`SMOKE_ONLY=phase8 node scripts/smoke/run.mjs main` (every module creates its own users); the `timetravel` stage needs a
+database of its own that no other run has used (exact ranks), see the section "Development clock control".
 `SMOKE_SABOTAGE=1` makes one assertion wrong on purpose, to prove the failure path.
 The journey has one module per phase. Phase 2 covers sign-up, sessions, profile and avatar. Phase 3
 (`phase3-places-checkins.mjs`) signs in again and covers the place categories, nearby and text place search at the
@@ -230,8 +291,25 @@ succeeding after `acceptFollowRequest` (`FOLLOW_REQUEST_ACCEPTED`); the home fee
 the unread count and `markAllNotificationsRead`; `searchUsers` by folded and upper-case Turkish names and `searchCities`;
 `reportContent` twice (`alreadyReported`); `blockUser` (B sees `NOT_FOUND`, `blockedUsers`, `unblockUser` answering like
 an unknown id) and `unblockUser`.
+Phase 6 (`phase6-account-settings.mjs`, two users) covers the rest of the account lifecycle and the settings: the
+registration rules (taken username and email, confirmation, weak password), the login before verification, a wrong code and
+the resend cooldown, password reset (identical answer for an unknown email, sessions revoked) and change (other sessions
+revoked), profile edits with avatar and cover, privacy, hometown, social links, language (`Accept-Language` and the stored
+language), notification preferences, push tokens, the static pages in both languages, feedback and account deletion.
+Phase 7 (`phase7-explore-places.mjs`, three users) covers `exploreSections` and `exploreSection` (nearest first, preview size,
+paging, no section without a position), the folded city search, the city page and its place groups, the place reads, the
+check-in lists of a place and of a user at a place under the visibility policy, and the visit map. Phase 8
+(`phase8-admin.mjs`) runs the admin API as the development administrator: access control, users and their counters,
+suspension with invisibility through user reads, feeds and search, configuration and point-rule edits that take effect at once
+and are restored, a place and a category edited and restored, badge and template edits, reports and their resolution,
+content removal with point reversal, the flagged check-in list, feedback, usage statistics for the window of the phase and the
+audit log compared with the exact list of the writes. Phase 9 (`phase9-mobile-documents.mjs`) executes every GraphQL document
+of the mobile app, read from `mobile/src/graphql/gql.ts` and `graphql.ts` by `mobile-docs.mjs` (77 operations, 19
+fragments), with real variables and no error allowed, destructive ones (`Logout`, `DeleteAccount`) last with their own users;
+its last step fails when an operation of the generated files was not executed and prints `MOBILE-DOCUMENTS: 77 of 77 executed`.
+Phase 10 (`phase10-time-travel.mjs`) runs on the throwaway backend and is described under "Development clock control".
 To extend it for a new phase, add `scripts/smoke/phaseN-<topic>.mjs` exporting `steps` (`{ name, run(ctx) }`,
-helpers in `lib.mjs`) and register it in `scripts/smoke/run.mjs`; keep earlier phases' steps passing.
+helpers in `lib.mjs`) and register it in a stage of `scripts/smoke/run.mjs`; keep earlier phases' steps passing.
 
 ## Identity in development (P2-02)
 

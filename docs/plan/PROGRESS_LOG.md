@@ -684,3 +684,33 @@
   - P6-05: the production profile supplies `GEZGIN_TOKEN_SECRET`; a dependency advisory audit once a network is available.
   - P6-06: override the dev admin password and token key before a LAN bind.
   - P6-07: the accepted residuals go to HANDOFF section 7.
+
+## 2026-11-30 02:27 — P6-04 — DONE
+- Owner: coordinator (journey, dev clock control and mobile-document runner by backend-dev) · Fix rounds: 0 · Review: none. The Coordinator checked the security-relevant parts: the `/dev/**` rule is registered only in `dev`, the controllers are `@Profile("dev")`, and the system clock bean is `@Profile("!dev")`.
+- Summary:
+  - A development-only clock control (`DevClock`, `/dev/clock`, `/dev/jobs/run`, `ADMIN` only).
+  - Five new smoke modules on the main database:
+    - Phase 6: account, settings, push tokens, static pages, feedback, deletion.
+    - Phase 7: explore, the city page, places, the visit map.
+    - Phase 8: the admin operations, with the audit log compared exactly against the writes.
+    - Phase 9: all 77 mobile documents, read from the generated files.
+  - Phase 10 runs on a throwaway database and a second backend:
+    - ADM-9 badge and challenge creation;
+    - five ranked users with a tie;
+    - tokens expiring after the jump;
+    - a jump inside the grace period, then past it: the archive frozen, three winner badges and `MONTHLY_CHAMPION` notifications;
+    - the new month at 0 with totals kept;
+    - a late deletion leaving the archive unchanged.
+  - The journey found no backend defect and no mobile document problem.
+- Key paths:
+  - `backend/src/main/java/com/gezgin/common/dev/`, `backend/src/main/java/com/gezgin/gamification/DevJobsController.java`, `common/security/{SecurityConfig,ApiAccessDeniedHandler}.java`
+  - `scripts/api-smoke.sh`, `scripts/smoke/{run,lib,mobile-docs}.mjs`, `scripts/smoke/phase6..phase10-*.mjs`
+  - TESTING §1.4 and §7; LOCAL_DEV "Development clock control"; API_CONTRACT §11
+- Verification (Coordinator runs):
+  - `bash scripts/verify-all.sh` → `VERIFY-ALL: PASS` (backend 1674 run / 0 failed; mobile 118 suites, 1616 tests).
+  - `bash scripts/api-smoke.sh --reset` → `API-SMOKE: PASS` (STEPS main 80, timetravel 7; `MOBILE-DOCUMENTS: 77 of 77 executed`).
+  - `bash scripts/api-smoke.sh` without reset → `API-SMOKE: PASS`, the same counts.
+  - Nothing was left running.
+- Tests changed on purpose: `PrivacyEnumerationIT` gained one assertion that no `/dev` path exists outside `dev`. No smoke assertion was removed or relaxed.
+- Decisions: D-089 · Human to-do: none
+- Follow-ups: STATE row P6-05 (the deployment guide states that `dev` is never activated in production).

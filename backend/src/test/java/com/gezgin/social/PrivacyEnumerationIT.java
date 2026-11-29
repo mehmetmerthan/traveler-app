@@ -328,6 +328,9 @@ class PrivacyEnumerationIT extends SocialTestBase {
         assertThat(paths).as("every REST path is classified in REST (static pages and media are the known ones)")
                 .isSubsetOf(Stream.concat(REST.keySet().stream(), Stream.of("/legal/{slug}", "/{slug}")).toList());
         assertThat(paths).contains("/api/media", "/api/media/files/{key}");
+        // The development clock control and job trigger (/dev/clock, /dev/jobs/run) exist only in the dev profile and return no
+        // user content; this application (profile test) has none of them, which DevClockAbsentIT proves from the other side.
+        assertThat(paths).as("no development path outside the dev profile").noneMatch(path -> path.startsWith("/dev"));
     }
 
     // ---- the probes ---------------------------------------------------------------------------

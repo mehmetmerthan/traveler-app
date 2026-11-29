@@ -1,7 +1,11 @@
 // Shared helpers for the API smoke journey: GraphQL calls, Mailpit, multipart upload, assertions.
 import { deflateSync, crc32 } from 'node:zlib';
 
-export const BASE = process.env.SMOKE_BASE_URL ?? 'http://127.0.0.1:58080';
+// The backend under test. The runner points it at the throwaway instance for the time-travel stage (useBackend).
+export let BASE = process.env.SMOKE_BASE_URL ?? 'http://127.0.0.1:58080';
+export function useBackend(url) {
+  BASE = url;
+}
 export const MAILPIT = process.env.SMOKE_MAILPIT_URL ?? 'http://127.0.0.1:58025';
 
 export class StepFailure extends Error {}
@@ -19,8 +23,8 @@ export function assertEqual(actual, expected, what) {
 }
 
 /** Runs a GraphQL operation. Returns { data, errors, code } where code is the first error's extensions.code. */
-export async function gql(query, variables = {}, token = null) {
-  const headers = { 'Content-Type': 'application/json' };
+export async function gql(query, variables = {}, token = null, extraHeaders = {}) {
+  const headers = { 'Content-Type': 'application/json', ...extraHeaders };
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(`${BASE}/graphql`, { method: 'POST', headers, body: JSON.stringify({ query, variables }) });
   const text = await res.text();
@@ -35,20 +39,32 @@ export async function gql(query, variables = {}, token = null) {
 }
 
 /** Like gql but fails the step when the call returns errors; returns data. */
-export async function gqlOk(query, variables = {}, token = null) {
-  const r = await gql(query, variables, token);
+export async function gqlOk(query, variables = {}, token = null, extraHeaders = {}) {
+  const r = await gql(query, variables, token, extraHeaders);
   if (r.errors.length > 0) fail(`unexpected GraphQL error ${r.code ?? '(no code)'}: ${r.errors[0].message}`);
   return r.data;
 }
 
-/** Newest-first search of the Mailpit mailbox of one recipient; retries because mail is sent after commit. */
-export async function waitForMailCode(recipient, { timeoutMs = 15000, intervalMs = 250 } = {}) {
+/** The ids of the messages Mailpit holds for one recipient (to remember what a later wait must not return). */
+export async function mailIds(recipient) {
+  const res = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${recipient}`)}`);
+  if (!res.ok) return new Set();
+  const body = await res.json();
+  return new Set((body.messages ?? []).map((m) => m.ID));
+}
+
+/**
+ * The six-digit code of the newest message to one recipient that is not in `exclude`; retries because mail is sent after commit.
+ * Pass the result of mailIds() taken before the action that sends the mail when the recipient has received mail before.
+ */
+export async function waitForMailCode(recipient, { timeoutMs = 15000, intervalMs = 250, exclude = new Set() } = {}) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const res = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${recipient}`)}`);
     if (res.ok) {
       const body = await res.json();
       for (const message of body.messages ?? []) {
+        if (exclude.has(message.ID)) continue;
         const match = /\b(\d{6})\b/.exec(message.Snippet ?? '');
         if (match) return match[1];
       }
@@ -121,4 +137,80 @@ export function uniqueIdentity() {
   const tag = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')}`;
   const username = `smk${tag}`;
   return { username, email: `${username}@smoke.gezgin.local`, password: `Smoke-${tag}-1a` };
+}
+
+export const ADMIN_LOGIN = { login: 'gezgin.admin', password: 'DevAdmin-Local-1' };
+
+/** Registers and verifies a fresh user; returns the identity, the access and refresh tokens and the account id. */
+export async function signUp(firstName, lastName, { label = 'api-smoke', platform = 'ANDROID' } = {}) {
+  const id = uniqueIdentity();
+  await gqlOk(
+    'mutation($i: RegisterInput!) { register(input: $i) { email } }',
+    { i: { firstName, lastName, username: id.username, email: id.email, password: id.password, passwordConfirmation: id.password } },
+  );
+  const code = await waitForMailCode(id.email);
+  const d = await gqlOk(
+    'mutation($i: VerifyEmailInput!) { verifyEmail(input: $i) { accessToken refreshToken account { id username } } }',
+    { i: { email: id.email, code, device: { label, platform } } },
+  );
+  const a = d.verifyEmail;
+  return { ...id, firstName, lastName, token: a.accessToken, refreshToken: a.refreshToken, id: a.account.id };
+}
+
+/** Signs in again and returns the new access and refresh tokens. */
+export async function signIn(login, password, label = 'api-smoke') {
+  const d = await gqlOk(
+    'mutation($i: LoginInput!) { login(input: $i) { accessToken refreshToken account { id username role } } }',
+    { i: { login, password, device: { label, platform: 'ANDROID' } } },
+  );
+  return { token: d.login.accessToken, refreshToken: d.login.refreshToken, id: d.login.account.id, role: d.login.account.role };
+}
+
+/** A fresh session of the development administrator (docs/ops/LOCAL_DEV.md). */
+export async function adminSession() {
+  return signIn(ADMIN_LOGIN.login, ADMIN_LOGIN.password, 'api-smoke admin');
+}
+
+/** A JSON REST call with an optional bearer token. Returns { status, body }. */
+export async function rest(method, path, token = null, body = undefined) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await res.text();
+  let parsed = null;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    /* leave null */
+  }
+  return { status: res.status, body: parsed };
+}
+
+/** The development clock control (dev profile, administrator token): state, set by instant, reset, run the due jobs. */
+export const devClock = {
+  async get(token) {
+    const r = await rest('GET', '/dev/clock', token);
+    assertEqual(r.status, 200, 'GET /dev/clock status');
+    return r.body;
+  },
+  async set(token, instant) {
+    const r = await rest('POST', '/dev/clock', token, { instant });
+    assertEqual(r.status, 200, 'POST /dev/clock status');
+    return r.body;
+  },
+  async reset(token) {
+    const r = await rest('POST', '/dev/clock', token, { reset: true });
+    assertEqual(r.status, 200, 'POST /dev/clock reset status');
+    return r.body;
+  },
+  async runJobs(token) {
+    const r = await rest('POST', '/dev/jobs/run', token);
+    assertEqual(r.status, 200, 'POST /dev/jobs/run status');
+    return r.body;
+  },
+};
+
+/** Letters only, derived from a unique username, so a name can be searched without matching earlier runs' users. */
+export function letters(username) {
+  return username.slice(3).replace(/[0-9]/g, (d) => 'abcdefghij'[Number(d)]);
 }
