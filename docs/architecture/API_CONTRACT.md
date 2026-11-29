@@ -228,7 +228,7 @@ platform; feedback text 1 to 2000 after trimming, `appVersion` 1 to 32; an omitt
 must belong to the viewer and be unattached (`MEDIA_INVALID` otherwise).
 
 **Places and check-ins** (contract final since P3-01). *Implemented in P3-02:* `placeCategories`, `nearbyPlaces`, `searchPlaces`,
-`place`. The check-in operations and queries are implemented by P3-03 and P3-07 and answer `NOT_IMPLEMENTED` until then. Notes: §11, "Places and check-ins decisions (P3-01)". Schema files: `place.graphqls`
+`place`. *Implemented in P3-03:* `checkInRules`, `checkIn`, `userCheckIns`, `placeCheckIns`, `createCheckIn`, `updateCheckIn`, `deleteCheckIn`. `visitedPlaces` and `visitedRegions` are implemented by P3-07 and answer `NOT_IMPLEMENTED` until then. Notes: §11, "Places and check-ins decisions (P3-01)" and "Check-in implementation notes (P3-03)". Schema files: `place.graphqls`
 (categories, `Place`, search), `checkin.graphqls` (`CheckIn`, `CheckInResult`, mutations, `checkInRules`),
 `visit.graphqls` (visit map), `gamification.graphqls` (result shapes that Phase 5 fills), `common.graphqls` (`PageInfo`,
 `PositionInput`). All operations are authenticated; all inputs are `input` objects named `<Operation>Input`.
@@ -239,15 +239,15 @@ must belong to the viewer and be unattached (`MEDIA_INVALID` otherwise).
 | `nearbyPlaces` (query) *(implemented)* | authenticated | `position: PositionInput!`, `query?` (name filter, at least 2 characters), `limit` (default 20, 1 to 50) | `[NearbyPlace!]!` (`place`, `distanceMeters`), nearest first | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `RATE_LIMITED` |
 | `searchPlaces` (query) *(implemented)* | authenticated | `text!` (2 to 100), `near?`, `limit` (default 20, 1 to 50) | `[PlaceSearchResult!]!` (`place`, `distanceMeters?`) | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `RATE_LIMITED` |
 | `place(id)` (query) *(implemented)* | authenticated | `id` | `Place!` (with the viewer's visit info) | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `PLACE_NOT_FOUND` |
-| `checkInRules` (query) | authenticated | none | `CheckInRules!` (`maxPhotos`, `captionMaxLength`, `maxUploadBytes`) | `UNAUTHENTICATED` |
-| `checkIn(id)` (query) | authenticated | `id` | `CheckIn!` | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND` (unknown, deleted, blocked or suspended author, hidden by privacy) |
-| `userCheckIns` (query) | authenticated | `userId!`, `placeId?` (only visits at that place), `first` (default 20, max 50), `after?` | `CheckInConnection!`, newest first; empty when the user's content is hidden | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND` (unknown, blocked, suspended user), `PLACE_NOT_FOUND` |
-| `placeCheckIns` (query) | authenticated | `placeId!`, `first`, `after?` | `CheckInConnection!` with only the check-ins the viewer may see (BR-13.3) | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `PLACE_NOT_FOUND` |
+| `checkInRules` (query) *(implemented)* | authenticated | none | `CheckInRules!` (`maxPhotos`, `captionMaxLength`, `maxUploadBytes`) | `UNAUTHENTICATED` |
+| `checkIn(id)` (query) *(implemented)* | authenticated | `id` | `CheckIn!` | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND` (unknown, deleted, blocked or suspended author, hidden by privacy) |
+| `userCheckIns` (query) *(implemented)* | authenticated | `userId!`, `placeId?` (only visits at that place), `first` (default 20, max 50), `after?` | `CheckInConnection!`, newest first; empty when the user's content is hidden | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND` (unknown, blocked, suspended user), `PLACE_NOT_FOUND` |
+| `placeCheckIns` (query) *(implemented)* | authenticated | `placeId!`, `first`, `after?` | `CheckInConnection!` with only the check-ins the viewer may see (BR-13.3) | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `PLACE_NOT_FOUND` |
 | `visitedPlaces(userId)` (query) | authenticated | `userId!` | `[VisitedPlace!]!` (one per place, plain list), empty when hidden | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND` |
 | `visitedRegions(userId)` (query) | authenticated | `userId!` | `VisitedRegions!` (`cities`, `countries`), empty when hidden | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND` |
-| `createCheckIn` | authenticated | `clientRequestId!`, `placeId!`, `position?` (`latitude`, `longitude`, `accuracyMeters?`, `isMocked`), `caption?`, `mediaIds` (ordered) | `CheckInResult!` | in BR-3 order: `UNAUTHENTICATED`, `ACCOUNT_SUSPENDED`, (replay returns the stored result), `VALIDATION_FAILED` (`fields`), `PLACE_NOT_FOUND`, `LOCATION_REQUIRED`, `LOCATION_INACCURATE` (`maxAccuracyMeters`), `TOO_FAR_FROM_PLACE` (`distanceMeters`, `allowedMeters`), `RATE_LIMITED` (`retryAfterSeconds`) |
-| `updateCheckIn` | authenticated | `checkInId!`, `caption?` (null unchanged, empty clears), `mediaIds?` (null unchanged, a list replaces the set) | `UpdateCheckInPayload { checkIn }` | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND`, `FORBIDDEN` |
-| `deleteCheckIn` | authenticated | `checkInId!` | `DeleteCheckInPayload { success, user }` | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND`, `FORBIDDEN` |
+| `createCheckIn` *(implemented)* | authenticated | `clientRequestId!`, `placeId!`, `position?` (`latitude`, `longitude`, `accuracyMeters?`, `isMocked`), `caption?`, `mediaIds` (ordered) | `CheckInResult!` | in BR-3 order: `UNAUTHENTICATED`, `ACCOUNT_SUSPENDED`, (replay returns the stored result), `VALIDATION_FAILED` (`fields`), `PLACE_NOT_FOUND`, `LOCATION_REQUIRED`, `LOCATION_INACCURATE` (`maxAccuracyMeters`), `TOO_FAR_FROM_PLACE` (`distanceMeters`, `allowedMeters`), `RATE_LIMITED` (`retryAfterSeconds`) |
+| `updateCheckIn` *(implemented)* | authenticated | `checkInId!`, `caption?` (null unchanged, empty clears), `mediaIds?` (null unchanged, a list replaces the set) | `UpdateCheckInPayload { checkIn }` | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND`, `FORBIDDEN` |
+| `deleteCheckIn` *(implemented)* | authenticated | `checkInId!` | `DeleteCheckInPayload { success, user }` | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND`, `FORBIDDEN` |
 
 Types: `PlaceCategory` (code, name, iconKey), `Place` (id, name, category, address?, locality?, adminArea?,
 provinceCode?, countryCode, latitude, longitude, photo?, grantsBadge, obtainableBadges, viewerVisitCount,
@@ -542,3 +542,44 @@ No schema or error-code change. How the four place operations behave where the c
 - **Photos.** `Place.photo` is null for every place in this version: Google photo names expire and photo URLs need the server key,
   so the adapter does not request photos (storage policy of P3-02). The columns `photo_url` and `photo_attribution` exist for
   seed or admin data.
+
+### Check-in implementation notes (P3-03)
+
+- **Order and answers.** `createCheckIn` follows BR-3 exactly and the first failure answers. Authentication is checked before the
+  resolver runs; an account that was suspended or whose email is unverified after sign-in has no usable session (D-047), so
+  `ACCOUNT_SUSPENDED` is only reachable from `login`, and a signed-in call of such an account is `UNAUTHENTICATED`. A malformed
+  `clientRequestId` is `VALIDATION_FAILED` before the replay lookup (there is nothing to look up). Within the input step all
+  violations are reported together in `fields` (`clientRequestId`, `placeId`, `caption`, `mediaIds`, `position.latitude`,
+  `position.longitude`, `position.accuracyMeters`; rules `Format`, `Size`, `Unique`, `Range`, `Unavailable`).
+- **Replay (BR-3.2).** Decided before any other check, so a retry that would now fail rate limits or validation still gets the
+  stored result. The result is rebuilt from the stored check-in: the check-in as it is now (an edited caption shows), the stored
+  `scoringEligible` and `nonScoringReason`, and the stored awards; `user` is the current profile. A replay of a check-in that was
+  deleted since is `NOT_FOUND` and creates nothing (the request id stays used).
+- **Location and distance.** Missing accuracy is `LOCATION_INACCURATE`; accuracy equal to `checkin.maxAccuracyMeters` passes. The
+  distance is the haversine of ARCHITECTURE section 3.4 in meters; `TOO_FAR_FROM_PLACE` is raised when it is greater than the
+  effective radius (exactly at the radius passes) and reports `distanceMeters` rounded up and `allowedMeters`.
+- **Rate limits.** The hourly window is the sliding 60 minutes before the request (a check-in exactly one hour old no longer
+  counts); the daily window is the current Europe/Istanbul calendar day. Deleted check-ins count. `retryAfterSeconds` is
+  the time until the limit lets one more check-in in (when both apply, the longer wait), rounded up, at least 1.
+- **Not scoring (BR-3.8 to BR-3.10).** The cooldown window is the last `checkin.samePlaceCooldownHours` hours exclusive of its
+  start (a check-in exactly that old does not count); deleted ones count. Implausible travel compares with the viewer's most
+  recent check-in, deleted ones included, by the positions of the two places (not the unverified device positions); a check-in in
+  the same instant is an unbounded speed. When several reasons apply the most serious is reported: `MOCKED_LOCATION`, then
+  `IMPLAUSIBLE_TRAVEL`, then `SAME_PLACE_COOLDOWN`. `checkin.moderation_flag` is set (`MOCKED_LOCATION` or `IMPLAUSIBLE_TRAVEL`,
+  whichever applied, mocked first) for BR-3.9 and BR-3.10 whatever reason was reported; a cooldown is not flagged.
+- **Editing.** `NOT_FOUND` for an unknown or deleted check-in and for one the viewer may not see, then `FORBIDDEN`, then input
+  validation. `editedAt` is set only when the caption or the photo list actually changes. Photos that are removed are deleted at
+  once (rows now, files after commit); `mediaIds` names kept photos by their current media id.
+- **Deleting.** The photos of a deleted check-in are deleted at once (rows now, files after commit), so their URLs stop working.
+  The visit and the counters are recounted in the same transaction (a place with no remaining visit has no `user_place_visit`
+  row). A repeated delete by the owner answers `success: true` without publishing an event.
+- **Lists.** Cursors are opaque and encode the position `(createdAt, id)` in microseconds (a time outside 1970 to 9999 is a malformed cursor); `first` outside 1 to 50 and a bad
+  cursor are `VALIDATION_FAILED` (field `first` or `after`). `placeCheckIns` filters each author through the visibility policy;
+  because that decision is per author it examines at most 1000 rows per request, after which it returns what it has with
+  `hasNextPage: true` and a cursor that continues after the last examined row.
+- **Events and awards (binding for P5-02 to P5-04).** `com.gezgin.checkin.CheckInCreated` and `CheckInDeleted` are published
+  inside the transaction. Phase 5 listeners (synchronous `@EventListener`, ordered points, badges, challenges) record their awards in
+  `CheckInCreated.awards()`; the check-in service stores that snapshot in `checkin.awards` and builds `CheckInResult` from it,
+  and a replay restores it. See `CheckInAwards` for the accumulator and `CheckInRewardsController` for the three reward lists that
+  P5-03 and P5-04 resolve from the stored ids.
+

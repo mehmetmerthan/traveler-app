@@ -2,7 +2,7 @@ package com.gezgin.checkin;
 
 import java.util.List;
 
-/** GraphQL inputs of the check-in contract (API_CONTRACT section 10, "Places and check-ins"). Validation arrives with P3-03. */
+/** GraphQL inputs of the check-in contract (API_CONTRACT section 10, "Places and check-ins"). Validation is in {@code CheckInValidation} and {@code CheckInService}. */
 public final class CheckInInputs {
 
     private CheckInInputs() {}

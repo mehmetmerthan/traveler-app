@@ -37,8 +37,8 @@ The "PRD name" column maps to the model names in PRD §28 (DATA-2).
 
 | Entity | PRD name | Key fields | Invariants |
 |---|---|---|---|
-| `checkin` | CheckIn | id, user_id, place_id, caption, client_request_id, device_lat, device_lng, device_accuracy_m, distance_m, scoring_eligible, ineligible_reason, like_count, comment_count, created_at, deleted_at | unique (user_id, client_request_id); device_* never exposed (BR-3.11) |
-| `checkin_photo` | CheckInPhoto | id, checkin_id, media_id, position | ≤ 5 per check-in; unique (checkin, position) |
+| `checkin` | CheckIn | id, user_id, place_id, caption, client_request_id, device_lat, device_lng, device_accuracy_m, device_mocked, distance_m, scoring_eligible, ineligible_reason, moderation_flag, awards, like_count, comment_count, created_at, edited_at, deleted_at | unique (user_id, client_request_id); device_* never exposed (BR-3.11); `device_mocked`, `moderation_flag`, `awards` and `edited_at` were added by P3-03 (see section 10, "Check-ins (V8, P3-03)") |
+| `checkin_photo` | CheckInPhoto | checkin_id, position, media_id | the photo limit is a runtime setting (`checkin.maxPhotos`); primary key (checkin, position); a media object is in at most one row (the baseline `id` column was dropped, section 10) |
 | `user_place_visit` | — | user_id, place_id, visit_count, first_visit_at, last_visit_at | PK (user, place); visit_count counts non-deleted valid check-ins |
 | `media_object` | CheckInPhoto | id, owner_id, storage_key, thumb_key, content_type, width, height, bytes, attached_to_type, attached_to_id, created_at | unattached objects expire (BR-17.3) |
 
@@ -122,6 +122,7 @@ Migrations are Flyway SQL files in `backend/src/main/resources/db/migration`; Hi
 | V5 | `V5__settings_feedback.sql` | `notification_preference`, `feedback` |
 | V6 | `V6__place.sql` | `place_category` (the 16 seeded rows), `place`, `user_place_visit` |
 | V7 | `V7__seed_landmark_places.sql` | the 25 landmark places of SEED_CATALOG section 3.1 (provider `SEED`) |
+| V8 | `V8__checkin.sql` | `checkin` (with its audit, moderation and awards columns), `checkin_photo`, and the indexes of the check-in queries |
 
 - `app_config` holds only overrides. A missing row means the default declared in code
   (`com.gezgin.common.settings.Settings`, one entry per BR-2 key) applies. Reads go through
@@ -197,3 +198,42 @@ A module that stores files removes them after commit, not inside `erase`.
 - `user_place_visit`: primary key (user, place); `user_id` cascades with the account (D-049: the row only holds the user's own
   counter and dates, so no eraser is needed); `place_id` has no cascade (a place with visits is never deleted). P3-03 writes it in
   the check-in transaction, place detail reads it. `ix_user_place_visit_place` serves per-place counts.
+
+### Check-ins (V8, P3-03)
+
+- `checkin`: one row per valid check-in, soft-deleted by `deleted_at` (BR-6.2); the row stays so deleted check-ins keep counting for
+  the cooldown, the rate limits and the implausible-travel comparison. `user_id` cascades with the account (the check-in eraser,
+  order 15, removes the rows explicitly first); `place_id` has no cascade. `caption` is `TEXT` because its limit is a runtime
+  setting; it is trimmed and null when empty. Created times are stored with microsecond precision (the application truncates the
+  clock instant), which is also the precision of list cursors.
+- Deviations from section 3: `device_mocked` (the mocked flag of BR-3.10) is stored with the position and accuracy for audit; the
+  device columns are `NOT NULL` because a saved check-in always has a position and an accuracy; `distance_m` is the measured
+  distance rounded up to whole meters; `edited_at` is D-056; `moderation_flag` (`IMPLAUSIBLE_TRAVEL` or `MOCKED_LOCATION`, null
+  otherwise) is the list that P4-05 and P6-01 read (partial index `ix_checkin_flagged`) and is independent of the reported
+  `ineligible_reason` (a check-in that is both mocked and in cooldown reports `MOCKED_LOCATION` and is flagged; a cooldown alone
+  is not flagged); `awards` (`jsonb`, `{}` by default) is the snapshot of what Phase 5 awarded to the check-in (points lines, badge
+  ids, completed challenge ids, challenge progress) so a replay (BR-3.2) reproduces the original result; check constraint
+  `ck_checkin_reason` ties `scoring_eligible` to `ineligible_reason`; `like_count` and `comment_count` exist from the start for
+  Phase 4 and are not maintained yet.
+- `checkin_photo`: primary key (`checkin_id`, `position`) replaces the baseline surrogate `id` (nothing references a photo row);
+  `media_id` is unique and references `media_object` with `ON DELETE CASCADE`, so deleting the media (replacement, account
+  deletion) removes the row. A check-in's photos are deleted with the check-in on soft delete (rows now, files after commit).
+- Indexes: `ix_checkin_user_created (user_id, created_at DESC, id DESC)` (journal, rate limits, previous check-in, all including deleted
+  rows), `ix_checkin_user_place_created (user_id, place_id, created_at DESC)` (cooldown, visits at one place),
+  `ix_checkin_place_created (place_id, created_at DESC, id DESC) WHERE deleted_at IS NULL` (place lists),
+  `ix_checkin_created (created_at DESC, id DESC) WHERE deleted_at IS NULL` (feed), `ix_checkin_flagged` (moderation).
+- `user_place_visit` (V6) is written by the check-in pipeline: an upsert on create, a recount from the remaining non-deleted check-ins
+  on delete (a place with none has no row, so a row always means at least one visit). `user_stats` counters are maintained in the same
+  transaction: `checkin_count` counts every non-deleted valid check-in (also non-scoring ones); `unique_place_count` changes when a visit row
+  appears or disappears; `city_count` and `country_count` change when no other visited place shares the city (BR-1.3: the plate
+  code in Turkey, a place without province has no city; elsewhere country code and first-level area, case-insensitive) or the country.
+- Serialization and lock order: every create, edit and delete of a user's check-ins takes the same locks in the same order: the
+  `user_account` row (`FOR NO KEY UPDATE`: it waits for account deletion, which locks the row `FOR UPDATE`, but not for foreign-key
+  `FOR KEY SHARE` locks), then the `user_stats` row (`FOR UPDATE`), then the check-in row, then media rows. Concurrent check-ins of one
+  user run one after the other (BR-22.3, BR-22.4), a duplicate request finds the first one's row, and an account deletion racing a
+  check-in call cannot deadlock: the call either completes and is then erased, or fails cleanly as `UNAUTHENTICATED` / `NOT_FOUND`.
+  The unique constraint `uq_checkin_user_request` is the final guard.
+- Account deletion: the media eraser (order 10) removes the user's media rows, which cascades to `checkin_photo`, and queues the
+  files; the check-in eraser (order 15) then deletes the check-ins. No counter on other users or places exists yet that a check-in feeds
+  (`place.checkin_count_30d` is not maintained, likes and comments arrive with Phase 4, which must correct its own counters).
+

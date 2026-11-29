@@ -378,3 +378,7 @@ CLAUDE.md     Entry point for every agent
   they are refreshed before being served again (D-057, H-014).
 - Place text matching scans folded `LIKE` patterns without trigram indexes; revisit if the
   `place` table grows into the hundreds of thousands (D-057).
+- `placeCheckIns` examines at most 1000 rows per request; a long stretch of hidden check-ins
+  can yield an empty page with `hasNextPage: true` and a continuation cursor (D-060).
+- A deleted check-in still counts for the travel check of the next one, so deleting a mistaken
+  check-in does not clear an implausible-travel flag (D-060).

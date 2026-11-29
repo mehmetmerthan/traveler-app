@@ -11,10 +11,11 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * The places, check-in and visit-map contract (P3-01, API_CONTRACT section 10): every operation needs a token, is mapped
- * and answers a schema-valid document with NOT_IMPLEMENTED to a signed-in caller until P3-03 and P3-07 implement it (the places
- * operations are implemented by P3-02 and tested in the place package; here they only keep the authentication case).
- * The behaviour is tested by those tasks, which replace the stub assertions of this class operation by operation.
+ * The places, check-in and visit-map contract (API_CONTRACT section 10): every operation needs a token, is mapped and
+ * answers a schema-valid document. The places operations (P3-02) and the check-in operations (P3-03) are implemented and
+ * tested by behavior in the place package and in {@code CheckInCreateIT}, {@code CheckInEditIT}, {@code CheckInDeleteIT} and
+ * {@code CheckInReadIT}; here they only keep the authentication case. The visit-map queries still answer NOT_IMPLEMENTED
+ * until P3-07 replaces them, and this class replaces their stub assertions then.
  */
 class CheckInContractIT extends IntegrationTestBase {
 
@@ -96,9 +97,11 @@ class CheckInContractIT extends IntegrationTestBase {
         assertThat(response.errorCode()).isEqualTo("UNAUTHENTICATED");
     }
 
-    /** The operations of the places contract that P3-02 implemented; their behavior is tested in the place package. */
+    /** The operations that P3-02 and P3-03 implemented; their behavior is tested in the place and check-in packages. */
     private static final java.util.Set<String> IMPLEMENTED = java.util.Set.of("placeCategories", "nearbyPlaces",
-            "nearbyPlaces with defaults", "searchPlaces", "searchPlaces without position", "place");
+            "nearbyPlaces with defaults", "searchPlaces", "searchPlaces without position", "place", "checkInRules",
+            "checkIn", "userCheckIns", "userCheckIns at a place", "placeCheckIns", "createCheckIn",
+            "createCheckIn without optional fields", "updateCheckIn", "deleteCheckIn");
 
     static Stream<Arguments> notImplementedOperations() {
         return operations().filter(arguments -> !IMPLEMENTED.contains((String) arguments.get()[0]));

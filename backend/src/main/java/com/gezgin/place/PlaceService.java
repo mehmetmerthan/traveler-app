@@ -239,6 +239,11 @@ class PlaceService {
         }
     }
 
+    /** The API views of the stored places with these ids for {@code viewer}; unknown ids are absent. */
+    Map<UUID, PlaceView> viewsOf(UUID viewer, java.util.Collection<UUID> ids) {
+        return views(viewer, repository.findAll(ids));
+    }
+
     /** The API views of the rows, with the viewer's visits and the landmark rule filled in with two queries. */
     private Map<UUID, PlaceView> views(UUID viewer, List<PlaceRow> rows) {
         Map<UUID, PlaceView> result = new LinkedHashMap<>();

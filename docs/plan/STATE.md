@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P3 — Places, check-ins and the personal map
-- **Next task:** P3-06 (mobile) while P3-03 runs
-- **In flight:** P3-03 (backend-dev)
-- **Notes:** P3-01, P3-02, P3-04 and P3-05 committed. P3-03 (review required) is in flight; P3-06 can run beside it.
-- **Last updated:** 2026-11-29 12:58 by the Coordinator
+- **Next task:** P3-07 (backend) beside P3-06
+- **In flight:** P3-06 (mobile-dev)
+- **Notes:** P3-01 to P3-05 committed. P3-06 is in flight; P3-07 (visited places and regions) can run beside it; then P3-08 and P3-GATE.
+- **Last updated:** 2026-11-29 13:22 by the Coordinator
 
 ## Tasks
 
@@ -57,11 +57,11 @@
 |---|---|---|---|---|---|
 | P3-01 | Contract: places and check-ins | backend-dev | DONE | 2026-11-29 12:06 | 12 queries, 3 mutations with stubs in 5 new schema files; 402 backend tests; D-056 |
 | P3-02 | Backend: places | backend-dev | DONE | 2026-11-29 12:40 | 16 categories, 25 verified landmark places (2 catalog corrections), database and Google adapters, nearby, search, detail; 533 backend tests; D-057 |
-| P3-03 | Backend: check-in lifecycle | backend-dev | IN_PROGRESS | 2026-11-29 12:46 | From P2-05 review: wire `createCheckIn.mediaIds` to `MediaService.attach` (`AttachmentType.CHECKIN`); `MediaService.photos(ids)` does no visibility check, so every caller must gate on `VisibilityPolicy` first; add an `AccountDataEraser` for check-ins (D-049). From P3-01 (D-056): add a `checkin.edited_at` column (not in DATA_MODEL §3); points breakdown and gamification lists stay empty until P5-02 to P5-04; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT`. From P3-02 (D-057): use `PlaceDirectory.find(id)` for the effective radius and region fields; write `user_place_visit`; remove `VERIFIED_CORRECTIONS` from `PlaceSeedIT` so all 25 landmark rows are compared strictly with the corrected SEED_CATALOG §3.1 |
+| P3-03 | Backend: check-in lifecycle | backend-dev | DONE | 2026-11-29 13:22 | BR-3 pipeline, idempotency, counters, edit, soft delete, reads, in-transaction events; 648 backend tests; review APPROVE (4 MINOR fixed in 1 round); D-060 |
 | P3-04 | Mobile: check-in flow | mobile-dev | DONE | 2026-11-29 12:44 | Nearby, compose, result with every failure state; stable request id; 813 mobile tests; D-058 |
 | P3-05 | Mobile: place detail | mobile-dev | DONE | 2026-11-29 12:58 | Place screen with hero, visit card, static map preview, badge area, paginated check-ins; react-native-maps 1.29.11 behind `MapSurface`; 848 mobile tests; D-059 |
-| P3-06 | Mobile: check-in history, detail and editing | mobile-dev | TODO | — | From P3-04 (D-058): the result screen's "View check-in" opens `/check-in/[checkInId]`, a placeholder until this task. From P3-05 (D-059): replace or extend `PlaceCheckInItem` (reads only the `PlaceCheckInFields` fragment) with `CheckInCard`; `userCheckIns` can use the `placeCheckIns` field-policy pattern |
-| P3-07 | Backend: visited places and regions | backend-dev | TODO | — | From P3-01 (D-056): `visitedPlaces` is a plain list of lean entries; `userCheckIns(userId, placeId)` serves the marker sheet; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT` |
+| P3-06 | Mobile: check-in history, detail and editing | mobile-dev | IN_PROGRESS | 2026-11-29 12:59 | From P3-04 (D-058): the result screen's "View check-in" opens `/check-in/[checkInId]`, a placeholder until this task. From P3-05 (D-059): replace or extend `PlaceCheckInItem` (reads only the `PlaceCheckInFields` fragment) with `CheckInCard`; `userCheckIns` can use the `placeCheckIns` field-policy pattern |
+| P3-07 | Backend: visited places and regions | backend-dev | TODO | — | From P3-01 (D-056): `visitedPlaces` is a plain list of lean entries; `userCheckIns(userId, placeId)` serves the marker sheet; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT`. From P3-03 (D-060): read `user_place_visit` directly (a row always means at least one non-deleted visit) |
 | P3-08 | Mobile: personal visit map | mobile-dev | TODO | — | From P3-05 (D-059): reuse `MapSurface` (`src/features/map/`, props `interactive`, `points`, `onPointPress`; library mocked in `jest.setup.js`); the designed `MapMarker` and cluster marker of DESIGN_SYSTEM §9.6 are still to build |
 | P3-GATE | Phase 3 gate | coordinator | TODO | — | |
 
@@ -70,10 +70,10 @@
 | ID | Title | Owner | Status | Updated | Notes |
 |---|---|---|---|---|---|
 | P4-01 | Contract: social, feed, discovery, notifications and moderation | backend-dev | TODO | — | |
-| P4-02 | Backend: follow, privacy and blocking | backend-dev | TODO | — | From P2-05 review: fill `VisibilityPolicy` follow-edge and block lookups (the decision table is already tested), add a batch form for lists and feeds (avoid N+1), add the BR-12.6 auto-accept of pending requests to `setPrivacy` |
-| P4-03 | Backend: feed, likes and comments | backend-dev | TODO | — | |
+| P4-02 | Backend: follow, privacy and blocking | backend-dev | TODO | — | From P2-05 review: fill `VisibilityPolicy` follow-edge and block lookups (the decision table is already tested), add a batch form for lists and feeds (avoid N+1), add the BR-12.6 auto-accept of pending requests to `setPrivacy`. From P3-03 review: every check-in read goes through `CheckInAccess`; `placeCheckIns` filters per author with a 1000-row scan bound, so consider a policy-provided SQL predicate |
+| P4-03 | Backend: feed, likes and comments | backend-dev | TODO | — | From P3-03 review (NOTE-7): likes and comments referencing `checkin` need `ON DELETE CASCADE` or an eraser ordered before `CheckInAccountEraser` (order 15); maintain `checkin.like_count` / `comment_count` (exist, not maintained) and correct other users' counters on erasure |
 | P4-04 | Backend: notifications and push | backend-dev | TODO | — | From P2-05: `NotificationPreferenceService.isPushEnabled` is ready for the push sender |
-| P4-05 | Backend: search, explore, reports and feedback | backend-dev | TODO | — | From P3-02: `place.checkin_count_30d` exists but nothing maintains it; popular places (BR-19.4) need it maintained or computed from `checkin` |
+| P4-05 | Backend: search, explore, reports and feedback | backend-dev | TODO | — | From P3-02: `place.checkin_count_30d` exists but nothing maintains it; popular places (BR-19.4) need it maintained or computed from `checkin`. From P3-03: popular places can compute from `checkin` (`ix_checkin_place_created`, `scoring_eligible`); flagged check-ins for moderation are `checkin.moderation_flag` (`ix_checkin_flagged`) |
 | P4-06 | Mobile: home feed, likes and comments | mobile-dev | TODO | — | |
 | P4-07 | Mobile: user profiles and follow flows | mobile-dev | TODO | — | |
 | P4-08 | Mobile: explore and search | mobile-dev | TODO | — | |
@@ -86,9 +86,9 @@
 | ID | Title | Owner | Status | Updated | Notes |
 |---|---|---|---|---|---|
 | P5-01 | Contract: gamification | backend-dev | TODO | — | |
-| P5-02 | Backend: points engine | backend-dev | TODO | — | |
-| P5-03 | Backend: badge engine and catalog | backend-dev | TODO | — | |
-| P5-04 | Backend: challenge engine | backend-dev | TODO | — | |
+| P5-02 | Backend: points engine | backend-dev | TODO | — | From P3-03 (D-060): listen to `CheckInCreated` / `CheckInDeleted` (synchronous, in-transaction, `@Order` points → badges → challenges) and record lines in `CheckInAwards` (stored as `checkin.awards`, replayed); award first-visit bonuses from the event flags (a non-scoring first visit is the first visit, literal BR-4.4); normalize `cityKey` case if it becomes a ledger source id; a zero amount is a no-op |
+| P5-03 | Backend: badge engine and catalog | backend-dev | TODO | — | From P3-03 (D-060): add new badge ids to `CheckInAwards` and resolve them to summaries in `gamification/CheckInRewardsController`; reuse the landmark-zone rows of D-057 |
+| P5-04 | Backend: challenge engine | backend-dev | TODO | — | From P3-03 (D-060): add completed challenge ids and progress to `CheckInAwards` and resolve them in `gamification/CheckInRewardsController` |
 | P5-05 | Backend: leaderboards and monthly close | backend-dev | TODO | — | |
 | P5-06 | Backend: statistics | backend-dev | TODO | — | |
 | P5-07 | Mobile: badge artwork system | mobile-dev | TODO | — | From P1-01 review (NOTE-3): rank colors fail 3:1 against `surface` (gold 2.30, silver 1.86, bronze 3.09); give medals a ring or outline. From P3-05 (D-059): the place screen's obtainable-badge rows use a medal glyph; swap in `BadgeArt` |
@@ -102,7 +102,7 @@
 
 | ID | Title | Owner | Status | Updated | Notes |
 |---|---|---|---|---|---|
-| P6-01 | Backend: admin API | backend-dev | TODO | — | |
+| P6-01 | Backend: admin API | backend-dev | TODO | — | From P3-03: flagged check-ins (implausible travel, mocked location) are `checkin.moderation_flag` with index `ix_checkin_flagged` |
 | P6-02 | Security and privacy audit | coordinator | TODO | — | |
 | P6-03 | Mobile: completeness and consistency pass | mobile-dev | TODO | — | From P1-02 (D-043): BottomSheet has no swipe-to-dismiss (decide from device-QA expectations); confirm `/dev/gallery` stays unreachable in production. From P2-06 (D-053): consider adopting `account.language` on first sign-in when no local choice exists. From P3-04 (D-058): consider a discard confirmation when closing compose (`useLeaveGuard`) |
 | P6-04 | End-to-end API journey and fixes | coordinator | TODO | — | |

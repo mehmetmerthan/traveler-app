@@ -2,6 +2,8 @@ package com.gezgin.place;
 
 import com.gezgin.common.settings.RuntimeSettings;
 import com.gezgin.common.settings.Settings;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -33,10 +35,20 @@ public class PlaceDirectory {
 
     private final PlaceRepository repository;
     private final RuntimeSettings settings;
+    private final PlaceService service;
 
-    PlaceDirectory(PlaceRepository repository, RuntimeSettings settings) {
+    PlaceDirectory(PlaceRepository repository, RuntimeSettings settings, PlaceService service) {
         this.repository = repository;
         this.settings = settings;
+        this.service = service;
+    }
+
+    /**
+     * The API views of the places with these ids as {@code viewerId} sees them (with the viewer's visit fields), for
+     * modules that embed a place in their own types. Unknown ids are absent from the result.
+     */
+    public Map<UUID, PlaceViews.PlaceView> views(UUID viewerId, Collection<UUID> placeIds) {
+        return placeIds.isEmpty() ? Map.of() : service.viewsOf(viewerId, placeIds);
     }
 
     /** The place, or empty when no place has this id (callers answer PLACE_NOT_FOUND). */

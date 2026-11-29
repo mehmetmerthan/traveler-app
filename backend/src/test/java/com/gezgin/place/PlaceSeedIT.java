@@ -29,15 +29,6 @@ class PlaceSeedIT extends PlaceTestBase {
     private static final Pattern LANDMARK_ROW = Pattern.compile("\\|\\s*\\d+\\s*\\|\\s*`(LM_[A-Z_]+)`\\s*\\|\\s*([^|]+?)\\s*\\|"
             + "\\s*([^|]+?)\\s*\\|\\s*([A-Z_]+)\\s*\\|\\s*(\\d{2})\\s*\\|\\s*([\\d.]+)\\s*\\|\\s*([\\d.]+)\\s*\\|\\s*(\\d+)\\s*\\|");
 
-    /**
-     * Positions verified in P3-02 against Wikidata and OpenStreetMap that differ from the catalog baseline by more than
-     * 100 m (see DECISIONS_PROPOSED): the Topkapi entry pointed 177 m off the palace and the Safranbolu entry 977 m off
-     * the old bazaar. Every other landmark is seeded with its catalog position.
-     */
-    private static final Map<String, double[]> VERIFIED_CORRECTIONS = Map.of(
-            "LM_TOPKAPI", new double[] {41.0130, 28.9840},
-            "LM_SAFRANBOLU", new double[] {41.2494, 32.6833});
-
     private static String catalogSection(String from, String to) throws IOException {
         String text = Files.readString(CATALOG, StandardCharsets.UTF_8);
         return text.substring(text.indexOf(from), text.indexOf(to));
@@ -71,7 +62,7 @@ class PlaceSeedIT extends PlaceTestBase {
     }
 
     @Test
-    void twentyFiveLandmarkPlacesWithVerifiedPositionsAndZoneRadius_BR18_7() throws IOException {
+    void twentyFiveLandmarkPlacesMatchTheCatalogStrictly_BR18_7() throws IOException {
         Matcher matcher = LANDMARK_ROW.matcher(catalogSection("### 3.1", "### 3.2"));
         Map<String, Object[]> expected = new LinkedHashMap<>();
         while (matcher.find()) {
@@ -91,12 +82,11 @@ class PlaceSeedIT extends PlaceTestBase {
             String code = (String) row.get("external_id");
             Object[] want = expected.get(code);
             assertThat(want).as(code).isNotNull();
-            double[] verified = VERIFIED_CORRECTIONS.get(code);
             assertThat(row.get("name")).as(code).isEqualTo(want[0]);
             assertThat(row.get("category_code")).as(code).isEqualTo(want[1]);
             assertThat(row.get("province_code")).as(code).isEqualTo(want[2]);
-            assertThat((double) row.get("latitude")).as(code).isEqualTo(verified != null ? verified[0] : (double) want[3]);
-            assertThat((double) row.get("longitude")).as(code).isEqualTo(verified != null ? verified[1] : (double) want[4]);
+            assertThat((double) row.get("latitude")).as(code).isEqualTo((double) want[3]);
+            assertThat((double) row.get("longitude")).as(code).isEqualTo((double) want[4]);
             assertThat(row.get("checkin_radius_m")).as(code + " zone radius").isEqualTo(want[5]);
             assertThat(row.get("country_code")).isEqualTo("TR");
             assertThat(row.get("admin_area")).as(code).isEqualTo(

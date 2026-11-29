@@ -1,0 +1,357 @@
+package com.gezgin.checkin;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.core.simple.JdbcClient.StatementSpec;
+import org.springframework.stereotype.Repository;
+
+/**
+ * SQL access to {@code checkin}, {@code checkin_photo}, {@code user_place_visit} (written here, read by the place module)
+ * and the counters of {@code user_stats} that the check-in pipeline maintains. Every statement is parameterized.
+ */
+@Repository
+class CheckInRepository {
+
+    /** A row of {@code checkin} without the device audit columns, which no code path reads back. */
+    record CheckInRow(
+            UUID id,
+            UUID userId,
+            UUID placeId,
+            String caption,
+            Instant createdAt,
+            Instant editedAt,
+            Instant deletedAt,
+            boolean scoringEligible,
+            NonScoringReason nonScoringReason,
+            String awardsJson) {
+
+        boolean deleted() {
+            return deletedAt != null;
+        }
+    }
+
+    /** What is stored for a new check-in. */
+    record NewCheckIn(
+            UUID id,
+            UUID userId,
+            UUID placeId,
+            String caption,
+            UUID clientRequestId,
+            double deviceLatitude,
+            double deviceLongitude,
+            double deviceAccuracyMeters,
+            boolean deviceMocked,
+            int distanceMeters,
+            boolean scoringEligible,
+            NonScoringReason nonScoringReason,
+            NonScoringReason moderationFlag,
+            Instant createdAt) {}
+
+    /** The most recent check-in of a user with the position of its place. */
+    record Previous(Instant createdAt, double latitude, double longitude) {}
+
+    /** The visit summary of one (user, place) after a recount. */
+    record Visit(int count, Instant firstAt, Instant lastAt) {}
+
+    private static final String COLUMNS = """
+            id, user_id, place_id, caption, created_at, edited_at, deleted_at, scoring_eligible, ineligible_reason,
+            awards::text AS awards""";
+
+    private static final RowMapper<CheckInRow> ROW = (rs, n) -> new CheckInRow(
+            rs.getObject("id", UUID.class),
+            rs.getObject("user_id", UUID.class),
+            rs.getObject("place_id", UUID.class),
+            rs.getString("caption"),
+            instant(rs, "created_at"),
+            instant(rs, "edited_at"),
+            instant(rs, "deleted_at"),
+            rs.getBoolean("scoring_eligible"),
+            rs.getString("ineligible_reason") == null ? null : NonScoringReason.valueOf(rs.getString("ineligible_reason")),
+            rs.getString("awards"));
+
+    private final JdbcClient jdbc;
+
+    CheckInRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    private static Instant instant(ResultSet rs, String column) throws SQLException {
+        OffsetDateTime value = rs.getObject(column, OffsetDateTime.class);
+        return value == null ? null : value.toInstant();
+    }
+
+    private static OffsetDateTime utc(Instant instant) {
+        return instant == null ? null : OffsetDateTime.ofInstant(instant, ZoneOffset.UTC);
+    }
+
+    // ---- serialization ----------------------------------------------------------------------
+
+    /**
+     * Takes the global lock order of everything that changes a user's check-ins: the account row first
+     * ({@code FOR NO KEY UPDATE}: it waits for an account deletion, which holds {@code FOR UPDATE}, but not for the
+     * {@code FOR KEY SHARE} locks that foreign keys take), then the statistics row, later the check-in row and the media.
+     * Account deletion locks the account row first too, so the two can never wait for each other. Every check-in or
+     * deletion of one user runs one after the other, so the counters, the visit rows and the first-visit decisions stay
+     * right (BR-22.3, BR-22.4).
+     *
+     * @return false when the account or its statistics row is gone (a deletion won the race)
+     */
+    boolean lockUser(UUID userId) {
+        boolean account = jdbc.sql("SELECT id FROM user_account WHERE id = :id FOR NO KEY UPDATE")
+                .param("id", userId).query(UUID.class).optional().isPresent();
+        return account && jdbc.sql("SELECT user_id FROM user_stats WHERE user_id = :id FOR UPDATE")
+                .param("id", userId).query(UUID.class).optional().isPresent();
+    }
+
+    // ---- check-ins --------------------------------------------------------------------------
+
+    Optional<CheckInRow> find(UUID id) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM checkin WHERE id = :id").param("id", id).query(ROW).optional();
+    }
+
+    /** The check-in row locked until the end of the transaction. */
+    Optional<CheckInRow> findForUpdate(UUID id) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM checkin WHERE id = :id FOR UPDATE")
+                .param("id", id).query(ROW).optional();
+    }
+
+    Optional<CheckInRow> findByRequest(UUID userId, UUID clientRequestId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM checkin WHERE user_id = :user AND client_request_id = :request")
+                .param("user", userId).param("request", clientRequestId).query(ROW).optional();
+    }
+
+    void insert(NewCheckIn row) {
+        jdbc.sql("""
+                INSERT INTO checkin (id, user_id, place_id, caption, client_request_id, device_lat, device_lng,
+                                     device_accuracy_m, device_mocked, distance_m, scoring_eligible, ineligible_reason,
+                                     moderation_flag, created_at)
+                VALUES (:id, :user, :place, :caption, :request, :lat, :lng, :accuracy, :mocked, :distance, :eligible,
+                        :reason, :flag, :createdAt)
+                """)
+                .param("id", row.id()).param("user", row.userId()).param("place", row.placeId())
+                .param("caption", row.caption()).param("request", row.clientRequestId())
+                .param("lat", row.deviceLatitude()).param("lng", row.deviceLongitude())
+                .param("accuracy", row.deviceAccuracyMeters()).param("mocked", row.deviceMocked())
+                .param("distance", row.distanceMeters()).param("eligible", row.scoringEligible())
+                .param("reason", row.nonScoringReason() == null ? null : row.nonScoringReason().name())
+                .param("flag", row.moderationFlag() == null ? null : row.moderationFlag().name())
+                .param("createdAt", utc(row.createdAt())).update();
+    }
+
+    void setAwards(UUID id, String json) {
+        jdbc.sql("UPDATE checkin SET awards = CAST(:awards AS jsonb) WHERE id = :id")
+                .param("awards", json).param("id", id).update();
+    }
+
+    void update(UUID id, String caption, Instant editedAt) {
+        jdbc.sql("UPDATE checkin SET caption = :caption, edited_at = :editedAt WHERE id = :id")
+                .param("caption", caption).param("editedAt", utc(editedAt)).param("id", id).update();
+    }
+
+    void softDelete(UUID id, Instant now) {
+        jdbc.sql("UPDATE checkin SET deleted_at = :now WHERE id = :id AND deleted_at IS NULL")
+                .param("now", utc(now)).param("id", id).update();
+    }
+
+    /** Deletes every check-in of the user (account deletion); photos go with them by cascade. */
+    int deleteAllOf(UUID userId) {
+        return jdbc.sql("DELETE FROM checkin WHERE user_id = :user").param("user", userId).update();
+    }
+
+    // ---- rate limits, cooldown, travel (every one of them counts deleted check-ins, BR-6.2) --------------------
+
+    /** Creation times of the user's check-ins after {@code since} (exclusive), oldest first. */
+    List<Instant> createdAfter(UUID userId, Instant since) {
+        return jdbc.sql("SELECT created_at FROM checkin WHERE user_id = :user AND created_at > :since ORDER BY created_at, id")
+                .param("user", userId).param("since", utc(since))
+                .query((rs, n) -> instant(rs, "created_at")).list();
+    }
+
+    int countSince(UUID userId, Instant since) {
+        return jdbc.sql("SELECT count(*) FROM checkin WHERE user_id = :user AND created_at >= :since")
+                .param("user", userId).param("since", utc(since)).query(Integer.class).single();
+    }
+
+    boolean existsAtPlaceAfter(UUID userId, UUID placeId, Instant since) {
+        return jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM checkin WHERE user_id = :user AND place_id = :place AND created_at > :since)
+                """)
+                .param("user", userId).param("place", placeId).param("since", utc(since))
+                .query(Boolean.class).single();
+    }
+
+    Optional<Previous> latest(UUID userId) {
+        return jdbc.sql("""
+                SELECT c.created_at, p.latitude, p.longitude FROM checkin c JOIN place p ON p.id = c.place_id
+                WHERE c.user_id = :user ORDER BY c.created_at DESC, c.id DESC LIMIT 1
+                """)
+                .param("user", userId)
+                .query((rs, n) -> new Previous(instant(rs, "created_at"), rs.getDouble("latitude"), rs.getDouble("longitude")))
+                .optional();
+    }
+
+    // ---- photos ------------------------------------------------------------------------------
+
+    List<UUID> photoMediaIds(UUID checkInId) {
+        return jdbc.sql("SELECT media_id FROM checkin_photo WHERE checkin_id = :id ORDER BY position")
+                .param("id", checkInId).query(UUID.class).list();
+    }
+
+    /** The media ids of the photos of several check-ins, each list in the author's order. */
+    Map<UUID, List<UUID>> photoMediaIds(Collection<UUID> checkInIds) {
+        Map<UUID, List<UUID>> result = new HashMap<>();
+        if (checkInIds.isEmpty()) {
+            return result;
+        }
+        jdbc.sql("SELECT checkin_id, media_id FROM checkin_photo WHERE checkin_id IN (:ids) ORDER BY checkin_id, position")
+                .param("ids", new ArrayList<>(checkInIds))
+                .query((rs, n) -> {
+                    result.computeIfAbsent(rs.getObject("checkin_id", UUID.class), k -> new ArrayList<>())
+                            .add(rs.getObject("media_id", UUID.class));
+                    return null;
+                }).list();
+        return result;
+    }
+
+    void insertPhoto(UUID checkInId, int position, UUID mediaId) {
+        jdbc.sql("INSERT INTO checkin_photo (checkin_id, position, media_id) VALUES (:checkin, :position, :media)")
+                .param("checkin", checkInId).param("position", position).param("media", mediaId).update();
+    }
+
+    void deletePhotos(UUID checkInId) {
+        jdbc.sql("DELETE FROM checkin_photo WHERE checkin_id = :id").param("id", checkInId).update();
+    }
+
+    // ---- visits and counters ----------------------------------------------------------------------
+
+    /**
+     * Counts one more visit of the user at the place (BR-5 step 2).
+     *
+     * @return the visit count after the change; 1 means the user had not visited the place before
+     */
+    int addVisit(UUID userId, UUID placeId, Instant at) {
+        return jdbc.sql("""
+                INSERT INTO user_place_visit (user_id, place_id, visit_count, first_visit_at, last_visit_at)
+                VALUES (:user, :place, 1, :at, :at)
+                ON CONFLICT (user_id, place_id) DO UPDATE
+                SET visit_count = user_place_visit.visit_count + 1,
+                    first_visit_at = LEAST(user_place_visit.first_visit_at, EXCLUDED.first_visit_at),
+                    last_visit_at = GREATEST(user_place_visit.last_visit_at, EXCLUDED.last_visit_at)
+                RETURNING visit_count
+                """)
+                .param("user", userId).param("place", placeId).param("at", utc(at))
+                .query(Integer.class).single();
+    }
+
+    /**
+     * Recounts the visit of the user at the place from the remaining non-deleted check-ins (BR-6.3): the row is updated,
+     * or removed when none remains, so a place without visits has no row.
+     *
+     * @return the visit after the change, empty when none remains
+     */
+    Optional<Visit> recountVisit(UUID userId, UUID placeId) {
+        Visit remaining = jdbc.sql("""
+                SELECT count(*) AS visits, min(created_at) AS first_at, max(created_at) AS last_at
+                FROM checkin WHERE user_id = :user AND place_id = :place AND deleted_at IS NULL
+                """)
+                .param("user", userId).param("place", placeId)
+                .query((rs, n) -> new Visit(rs.getInt("visits"), instant(rs, "first_at"), instant(rs, "last_at")))
+                .single();
+        if (remaining.count() == 0) {
+            jdbc.sql("DELETE FROM user_place_visit WHERE user_id = :user AND place_id = :place")
+                    .param("user", userId).param("place", placeId).update();
+            return Optional.empty();
+        }
+        jdbc.sql("""
+                UPDATE user_place_visit SET visit_count = :count, first_visit_at = :first, last_visit_at = :last
+                WHERE user_id = :user AND place_id = :place
+                """)
+                .param("count", remaining.count()).param("first", utc(remaining.firstAt()))
+                .param("last", utc(remaining.lastAt())).param("user", userId).param("place", placeId).update();
+        return Optional.of(remaining);
+    }
+
+    /**
+     * Whether the user has visited another place in the same city (BR-1.3): {@code cityKey} is the plate code (no colon)
+     * or {@code CC:Admin area}. The visit rows are exactly the places with a non-deleted valid check-in.
+     */
+    boolean visitedOtherPlaceInCity(UUID userId, UUID placeId, String cityKey) {
+        int colon = cityKey.indexOf(':');
+        String sql = """
+                SELECT EXISTS (SELECT 1 FROM user_place_visit v JOIN place p ON p.id = v.place_id
+                               WHERE v.user_id = :user AND v.place_id <> :place AND\s""";
+        StatementSpec spec;
+        if (colon < 0) {
+            spec = jdbc.sql(sql + "p.country_code = 'TR' AND p.province_code = :code)").param("code", cityKey);
+        } else {
+            spec = jdbc.sql(sql + "p.country_code = :country AND lower(btrim(p.admin_area)) = lower(:area))")
+                    .param("country", cityKey.substring(0, colon)).param("area", cityKey.substring(colon + 1));
+        }
+        return spec.param("user", userId).param("place", placeId).query(Boolean.class).single();
+    }
+
+    boolean visitedOtherPlaceInCountry(UUID userId, UUID placeId, String countryCode) {
+        return jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM user_place_visit v JOIN place p ON p.id = v.place_id
+                               WHERE v.user_id = :user AND v.place_id <> :place AND p.country_code = :country)
+                """)
+                .param("user", userId).param("place", placeId).param("country", countryCode)
+                .query(Boolean.class).single();
+    }
+
+    /** Adds the deltas to the counters of {@code user_stats} (BR-5 step 3, BR-6.7). */
+    void adjustStats(UUID userId, int checkIns, int places, int cities, int countries) {
+        jdbc.sql("""
+                UPDATE user_stats SET checkin_count = checkin_count + :checkIns,
+                                      unique_place_count = unique_place_count + :places,
+                                      city_count = city_count + :cities,
+                                      country_count = country_count + :countries
+                WHERE user_id = :user
+                """)
+                .param("checkIns", checkIns).param("places", places).param("cities", cities)
+                .param("countries", countries).param("user", userId).update();
+    }
+
+    // ---- lists -------------------------------------------------------------------------------
+
+    /**
+     * One page of non-deleted check-ins, newest first ({@code created_at desc, id desc}), strictly after the cursor.
+     * {@code userId} and {@code placeId} are optional filters.
+     */
+    List<CheckInRow> page(UUID userId, UUID placeId, CheckInCursor after, int limit) {
+        StringBuilder sql = new StringBuilder("SELECT " + COLUMNS + " FROM checkin WHERE deleted_at IS NULL");
+        if (userId != null) {
+            sql.append(" AND user_id = :user");
+        }
+        if (placeId != null) {
+            sql.append(" AND place_id = :place");
+        }
+        if (after != null) {
+            sql.append(" AND (created_at, id) < (:afterAt, :afterId)");
+        }
+        sql.append(" ORDER BY created_at DESC, id DESC LIMIT :limit");
+        StatementSpec spec = jdbc.sql(sql.toString()).param("limit", limit);
+        if (userId != null) {
+            spec = spec.param("user", userId);
+        }
+        if (placeId != null) {
+            spec = spec.param("place", placeId);
+        }
+        if (after != null) {
+            spec = spec.param("afterAt", utc(after.createdAt())).param("afterId", after.id());
+        }
+        return spec.query(ROW).list();
+    }
+}

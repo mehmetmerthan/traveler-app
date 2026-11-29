@@ -12,9 +12,11 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -114,6 +116,21 @@ public class MediaService {
     @Transactional
     public void discard(UUID mediaId) {
         repository.delete(mediaId).ifPresent(keys -> deleteFilesAfterCommit(List.of(keys)));
+    }
+
+    /**
+     * The ids among {@code ids} that are uploads of {@code ownerId} and still unattached: what a check-in may use as new
+     * photos (BR-3.3). Unknown, foreign and attached ids are absent.
+     */
+    @Transactional(readOnly = true)
+    public Set<UUID> unattachedUploadsOf(UUID ownerId, Collection<UUID> ids) {
+        Set<UUID> usable = new HashSet<>();
+        for (MediaRow row : repository.findAll(ids)) {
+            if (row.ownerId().equals(ownerId) && !row.attached()) {
+                usable.add(row.id());
+            }
+        }
+        return usable;
     }
 
     /** The photos for the given media ids; unknown ids are absent from the result. */
