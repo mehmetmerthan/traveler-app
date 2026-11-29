@@ -415,3 +415,12 @@
 - Decisions: D-077 · Human to-do: none
 - Device QA: 6 items added to HANDOFF §4 (overlay stacking, timing and haptics, skipping, screen readers, large badge art at large fonts, reduce motion and replays).
 - Follow-ups: STATE row P5-10 (reuse the celebration for completions outside the check-in flow).
+
+## 2026-11-29 18:41 — P5-09 — DONE
+- Owner: mobile-dev · Fix rounds: 0 · Review: none
+- Summary: The badge collection (`/badges`, `?userId=` for others) with the "x / 50" summary, the hometown plate, monthly winner badges as special achievements, groups and an All / Earned / Locked filter, tiles in three labelled states and every loading, error, empty, hidden and not-found state; the badge detail with large art, condition, earned date or progress, reward and the related place or city; the statistics screen with every `UserStatistics` figure and an 81-cell province grid, private when the server answers null; the composed profile Overview for own and other profiles (badges preview, progress, hometown, map preview, key statistics, special achievements) with per-section states driven only by server fields; the hometown plate on profile headers.
+- Key paths: `mobile/src/features/badges/`, `mobile/src/features/statistics/`, `mobile/src/features/profile/{profile-overview,overview-section,profile-header}.tsx`, `mobile/src/lib/routes.ts`, DESIGN_SYSTEM §10.2, §10.8, §10.12
+- Verification (Coordinator run): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (108 suites, 1492 tests; codegen OK; i18n 970 keys each; expo-doctor 20/20). Committed alone with a path-limited add while P5-03 runs; no schema file differs from HEAD.
+- Decisions: D-078 (refines D-067 point 6) · Human to-do: none
+- Device QA: 5 items added to HANDOFF §4 (grid at small widths and large fonts, medal and plate sizes, the province grid, refresh after a new badge, copy and screen readers).
+- Follow-ups: STATE row P6-03 (viewer state for obtainable badges as an optional contract addition; five files Prettier would reformat).

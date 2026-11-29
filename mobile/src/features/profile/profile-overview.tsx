@@ -1,88 +1,36 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import {
+  AchievementsList,
+  BadgeProgressSummary,
+  BadgesPreview,
+  hasAchievements,
+} from '@/features/badges/overview-badges';
+import { useBadgeCollection } from '@/features/badges/use-badge-collection';
 import { VisitMapPreview } from '@/features/map/visit-map-preview';
 import { useRefetchOnRefocus } from '@/features/places/use-refetch-on-refocus';
 import { useIncomingRequestCount } from '@/features/social/use-follow-requests';
+import { OverviewStatistics } from '@/features/statistics/overview-statistics';
 import { routes } from '@/lib/routes';
 import {
-  Button,
+  BadgeArt,
   Card,
   CounterBadge,
   Divider,
   Icon,
   ListItem,
-  StatTile,
   Text,
   useTheme,
   type IconName,
 } from '@/ui';
 
-/** One section of the Overview: a title, an optional action, and a body or a designed empty state. */
-function Section({
-  testID,
-  icon,
-  title,
-  actionLabel,
-  onAction,
-  children,
-}: {
-  testID: string;
-  icon: IconName;
-  title: string;
-  actionLabel?: string;
-  onAction?: () => void;
-  children: ReactNode;
-}) {
-  const { spacing } = useTheme();
-  return (
-    <Card testID={testID} style={{ gap: spacing.md }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <Icon name={icon} size="md" color="primary" />
-        <Text variant="title3" accessibilityRole="header" style={{ flex: 1 }}>
-          {title}
-        </Text>
-        {actionLabel && onAction ? (
-          <Button
-            testID={`${testID}-action`}
-            label={actionLabel}
-            variant="ghost"
-            size="sm"
-            onPress={onAction}
-          />
-        ) : null}
-      </View>
-      {children}
-    </Card>
-  );
-}
-
-/** The quiet empty state inside a section: says what will appear and why it is not there yet. */
-function SectionEmpty({ testID, text }: { testID: string; text: string }) {
-  const { colors, spacing, radii } = useTheme();
-  return (
-    <View
-      testID={testID}
-      style={{
-        padding: spacing.lg,
-        borderRadius: radii.sm,
-        backgroundColor: colors.sunken,
-      }}
-    >
-      <Text variant="body" color="textSecondary">
-        {text}
-      </Text>
-    </View>
-  );
-}
+import { OverviewSection, SectionEmpty } from './overview-section';
 
 /** What the Overview shows of a profile: the own `ProfileFields` or another user's. */
 export type OverviewUser = {
-  earnedBadgesCount: number;
-  checkInsCount: number;
-  hometown?: { name: string } | null;
+  hometown?: { name: string; artworkKey?: string } | null;
 };
 
 /** The entries to the follower lists and the requests, only on the own profile. */
@@ -152,12 +100,14 @@ function ConnectionEntries({ userId }: { userId: string }) {
 }
 
 /**
- * Overview tab (PRF-3, OPR-2). Counts that the server already sends are real; the badge
- * collection, progress and achievements arrive in Phase 5 and show designed empty states until
- * then. The visit map (P3-08) is real: a static preview of the visited places that opens the map
- * screen. On the own profile the sections lead to their editors and the follow lists and
- * requests are listed; on another user's profile everything is read-only and the sections that
- * only the owner can fill are left out.
+ * Overview tab (PRF-3, OPR-2). Every section is real: the earned badges, the overall badge
+ * progress, the hometown plate, the visit map preview, the headline statistics and the monthly
+ * winner badges (special achievements). What a viewer may see is the server's decision: hidden
+ * badges and statistics arrive as `isContentHidden` and null and show a quiet private line; the
+ * client compares nothing. On the own profile the sections lead to their editors and the follow
+ * lists and requests are listed; on another user's profile everything is read-only, the hometown
+ * section appears only when one is set, the achievements only when there are some, and the
+ * owner-only entries are left out (D-067).
  */
 export function ProfileOverview({
   user,
@@ -170,36 +120,34 @@ export function ProfileOverview({
 }) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
+  const badges = useBadgeCollection(userId);
+  const { refetch: refetchBadges } = badges;
+  // A badge earned since the last visit: ask again when this tab is seen.
+  useRefetchOnRefocus(() => void refetchBadges().catch(() => undefined));
+  const openCollection = () => router.push(own ? routes.badges : routes.userBadges(userId));
 
   return (
     <View testID="profile-overview" style={{ gap: spacing.lg, paddingTop: spacing.lg }}>
-      <Section
+      <OverviewSection
         testID="profile-entry-badges"
         icon="medal-outline"
         title={t('profile.overview.badges')}
-        actionLabel={own ? t('profile.overview.open') : undefined}
-        onAction={own ? () => router.push(routes.badges) : undefined}
+        actionLabel={t('profile.overview.open')}
+        onAction={openCollection}
       >
-        {user.earnedBadgesCount > 0 ? (
-          <Text variant="body">
-            {t('profile.overview.badgesEarned', { count: user.earnedBadgesCount })}
-          </Text>
-        ) : (
-          <SectionEmpty
-            testID="profile-badges-empty"
-            text={own ? t('profile.overview.badgesEmpty') : t('profile.overview.badgesEmptyOther')}
-          />
-        )}
-        {own ? (
-          <SectionEmpty
-            testID="profile-progress-empty"
-            text={t('profile.overview.progressEmpty')}
-          />
-        ) : null}
-      </Section>
+        <BadgesPreview state={badges} own={own} userId={userId} />
+      </OverviewSection>
+
+      <OverviewSection
+        testID="profile-entry-progress"
+        icon="progress-star"
+        title={t('profile.overview.progress')}
+      >
+        <BadgeProgressSummary state={badges} />
+      </OverviewSection>
 
       {own || user.hometown ? (
-        <Section
+        <OverviewSection
           testID="profile-entry-hometown"
           icon="home-city-outline"
           title={t('shell.hometown')}
@@ -212,15 +160,30 @@ export function ProfileOverview({
           }
           onAction={own ? () => router.push(routes.hometown) : undefined}
         >
-          <Text variant="body" color={user.hometown ? 'textPrimary' : 'textSecondary'}>
-            {user.hometown
-              ? t('profile.hometownChip', { province: user.hometown.name })
-              : t('profile.overview.hometownEmpty')}
-          </Text>
-        </Section>
+          {user.hometown ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              {user.hometown.artworkKey ? (
+                <BadgeArt
+                  testID="profile-hometown-art"
+                  artworkKey={user.hometown.artworkKey}
+                  group="ACHIEVEMENT"
+                  size="md"
+                  name={t('badgeArt.hometown', { province: user.hometown.name })}
+                />
+              ) : null}
+              <Text variant="body" style={{ flex: 1 }}>
+                {t('profile.hometownChip', { province: user.hometown.name })}
+              </Text>
+            </View>
+          ) : (
+            <Text variant="body" color="textSecondary">
+              {t('profile.overview.hometownEmpty')}
+            </Text>
+          )}
+        </OverviewSection>
       ) : null}
 
-      <Section
+      <OverviewSection
         testID="profile-entry-map"
         icon="map-outline"
         title={t('shell.visitMap')}
@@ -236,44 +199,29 @@ export function ProfileOverview({
             />
           }
         />
-      </Section>
+      </OverviewSection>
 
-      <Section
+      <OverviewSection
         testID="profile-entry-stats"
         icon="chart-line"
         title={t('shell.statistics')}
-        actionLabel={own ? t('profile.overview.open') : undefined}
-        onAction={own ? () => router.push(routes.statistics(userId)) : undefined}
+        actionLabel={t('profile.overview.open')}
+        onAction={() => router.push(routes.statistics(userId))}
       >
-        <View style={{ flexDirection: 'row', gap: spacing.md }}>
-          <StatTile
-            style={{ flex: 1 }}
-            value={user.checkInsCount}
-            label={t('profile.stats.checkIns')}
-          />
-          <StatTile
-            style={{ flex: 1 }}
-            value={user.earnedBadgesCount}
-            label={t('profile.stats.badges')}
-          />
-        </View>
-      </Section>
+        <OverviewStatistics userId={userId} />
+      </OverviewSection>
 
-      {own ? (
-        <>
-          <Section
-            testID="profile-achievements"
-            icon="star-circle-outline"
-            title={t('profile.overview.achievements')}
-          >
-            <SectionEmpty
-              testID="profile-achievements-empty"
-              text={t('profile.overview.achievementsEmpty')}
-            />
-          </Section>
-          <ConnectionEntries userId={userId} />
-        </>
+      {hasAchievements(badges, own) ? (
+        <OverviewSection
+          testID="profile-achievements"
+          icon="star-circle-outline"
+          title={t('profile.overview.achievements')}
+        >
+          <AchievementsList state={badges} own={own} userId={userId} />
+        </OverviewSection>
       ) : null}
+
+      {own ? <ConnectionEntries userId={userId} /> : null}
     </View>
   );
 }

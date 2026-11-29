@@ -964,15 +964,15 @@
       "open": "Aç",
       "change": "Değiştir",
       "choose": "Seç",
-      "badgesEarned": "{{count}} rozet kazanıldı",
       "badgesEmpty": "Henüz rozetin yok. İlkini kazanmak için gittiğin yerlerde check-in yap.",
-      "progressEmpty": "Keşfettikçe genel rozet ilerlemen burada görünecek.",
       "hometownEmpty": "Henüz bir memleket seçmedin.",
       "mapEmpty": "Gezdiğin yerler haritanda işaretlenecek.",
       "achievements": "Özel başarılar",
       "achievementsEmpty": "Açtığın nadir başarılar burada gösterilecek.",
       "badgesEmptyOther": "Henüz rozet yok.",
-      "mapEmptyOther": "Gösterilecek gezilen yer yok."
+      "mapEmptyOther": "Gösterilecek gezilen yer yok.",
+      "progress": "Rozet ilerlemesi",
+      "progressLine": "{{total}} rozetten {{earned}} tanesi kazanıldı"
     },
     "photos": {
       "library": "Kütüphaneden seç",
@@ -1335,5 +1335,98 @@
       "gone": "Bu kişiye artık ulaşılamıyor",
       "failedTitle": "Engel kaldırılamadı"
     }
+  },
+  "badges": {
+    "summary": "{{earned}} / {{total}}",
+    "summaryLabel": "{{total}} rozetten {{earned}} tanesi kazanıldı",
+    "summaryCaption": "rozet kazanıldı",
+    "progressShort": "{{current}} / {{target}}",
+    "filterLabel": "Rozetleri göster",
+    "filter": {
+      "all": "Tümü",
+      "earned": "Kazanılan",
+      "locked": "Kilitli"
+    },
+    "groups": {
+      "LANDMARK": "Simge yapılar",
+      "CITY": "Şehirler",
+      "ACHIEVEMENT": "Başarılar",
+      "MONTHLY": "Ayın birincileri"
+    },
+    "groupSingle": {
+      "LANDMARK": "Simge yapı",
+      "CITY": "Şehir",
+      "ACHIEVEMENT": "Başarı",
+      "MONTHLY": "Ayın birincisi"
+    },
+    "collectionTitle": "Koleksiyon",
+    "specialTitle": "Özel başarılar",
+    "specialBody": "Ayın birincisi rozetleri koleksiyondan ayrı tutulur.",
+    "privateTitle": "Bu hesap gizli",
+    "privateBody": "Rozetlerini görmek için bu gezgini takip et. Rozet sayısı görünür kalır.",
+    "privateOverview": "Bu gezginin rozetleri gizli.",
+    "loadErrorTitle": "Rozetler yüklenemedi",
+    "empty": {
+      "earnedOwnTitle": "Henüz rozet kazanmadın",
+      "earnedOwnBody": "İlk rozetin için simge yapılarda ve şehirlerde check-in yap.",
+      "earnedOtherTitle": "Henüz rozet yok",
+      "earnedOtherBody": "Bu gezgin henüz rozet kazanmadı.",
+      "otherTitle": "Gösterilecek bir şey yok",
+      "otherBody": "Bu görünümde rozet bulunmuyor."
+    },
+    "detail": {
+      "goneTitle": "Bu rozet kullanılamıyor",
+      "goneBody": "Kaldırılmış olabilir ya da senin için görünür değil.",
+      "special": "Özel",
+      "hiddenTitle": "İlerleme gizli",
+      "hiddenBody": "Rozetin ne olduğunu görebilirsin ama bu gezginin ne kadar ilerlediğini göremezsin.",
+      "earned": "Kazanıldı",
+      "earnedOn": "{{date}} tarihinde kazanıldı",
+      "notEarned": "Henüz kazanılmadı",
+      "progress": "{{target}} üzerinden {{current}}",
+      "howTitle": "Nasıl kazanılır",
+      "reward": "Kazanınca +{{points}}",
+      "placeTitle": "Nerede kazanılır",
+      "openPlace": "Mekanı açar",
+      "cityTitle": "Bu rozetin şehri",
+      "openCity": "Şehri açar"
+    }
+  },
+  "statistics": {
+    "privateTitle": "Bu hesap gizli",
+    "privateBody": "İstatistiklerini görmek için bu gezgini takip et.",
+    "privateOverview": "Bu gezginin istatistikleri gizli.",
+    "loadErrorTitle": "İstatistikler yüklenemedi",
+    "totalsTitle": "Gezi özeti",
+    "pointsTitle": "Puanlar",
+    "highlightsTitle": "Öne çıkanlar",
+    "categoriesTitle": "Kategoriye göre mekanlar",
+    "categoriesEmpty": "Gittiğin mekanlar burada kategorilere ayrılacak.",
+    "categoryLabel": "{{category}}: {{count}}",
+    "provincesTitle": "Türkiye",
+    "provincesOf": "{{total}} ilden {{visited}} tanesi gezildi",
+    "figures": {
+      "checkIns": "Check-in",
+      "places": "Mekan",
+      "cities": "Şehir",
+      "countries": "Ülke",
+      "badges": "Kazanılan rozet",
+      "challenges": "Tamamlanan görev",
+      "totalPoints": "Toplam puan",
+      "monthlyPoints": "Bu ay",
+      "streak": "En uzun seri",
+      "topPlace": "En çok gidilen mekan",
+      "topCity": "En çok gidilen şehir"
+    },
+    "days": {
+      "one": "{{count}} gün",
+      "other": "{{count}} gün"
+    },
+    "visits": {
+      "one": "{{count}} ziyaret",
+      "other": "{{count}} ziyaret"
+    },
+    "nameAndVisits": "{{name}}, {{visits}}",
+    "none": "Henüz ziyaret yok"
   }
 }

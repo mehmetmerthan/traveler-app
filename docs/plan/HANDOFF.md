@@ -223,6 +223,13 @@ the list above.)*
 - [ ] The largest badge art fits a small phone with title, description and reward at 200 % font scale.
 - [ ] System reduce motion: no confetti, no count-up, no pop, and the overlay appears quickly; on a replay (retry after a lost answer) the reward rows read clearly as new without the overlay.
 
+**P5-09 — Badges, statistics and profile Overview** (needs the backend from P5-03 and P5-06)
+- [ ] The three-across badge grid on the narrowest phone and at large font scales: names wrap to two lines, tiles stay tappable, and earned, locked and in-progress look distinct on a real display.
+- [ ] The monthly medal's month banner at `md` and the hometown plate at `sm` in the profile header; the large detail art on small phones.
+- [ ] The 81-cell province grid: plate codes legible at nine columns, visited versus unvisited contrast.
+- [ ] A badge earned through a check-in appears when returning to the Overview or the collection (refetch on focus, pull to refresh).
+- [ ] Turkish and English copy, Turkish number formatting ("12.800") and month labels ("Kas 2026"); screen-reader flow on tiles, the detail hero and the province grid.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

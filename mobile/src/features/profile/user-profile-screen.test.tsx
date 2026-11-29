@@ -4,11 +4,13 @@ import { router } from 'expo-router';
 import { useSessionStore } from '@/features/auth/session-store';
 import { UserCheckInsDocument } from '@/features/checkin/checkin-operations';
 import { checkInFixture, connectionFixture, graphqlError } from '@/features/checkin/test-utils';
+import { badgeCollectionMock, monthlyBadge, userBadge } from '@/features/badges/test-utils';
 import { visitMapMock } from '@/features/map/test-utils';
+import { statisticsMock } from '@/features/statistics/test-utils';
 import { followOperationMock, followPayload, userProfileMock } from '@/features/social/test-utils';
 import { routes } from '@/lib/routes';
 
-import { renderWithApi } from './test-utils';
+import { province, renderWithApi } from './test-utils';
 import { UserProfileScreen } from './user-profile-screen';
 
 const mockRedirect = jest.fn();
@@ -40,7 +42,13 @@ afterEach(() => useSessionStore.setState({ status: 'loading', userId: null }));
 /** Opens another traveler's profile with the overview's map answered (an empty map). */
 async function open(mocks: object[], { id = 'user-2', map = true } = {}) {
   const view = await renderWithApi(<UserProfileScreen userId={id} />, {
-    mocks: [...mocks, visitMapMock(id)] as never,
+    mocks: [
+      ...mocks,
+      visitMapMock(id),
+      // Quiet defaults for the Overview sections a test does not care about.
+      { ...badgeCollectionMock(id), maxUsageCount: Number.POSITIVE_INFINITY },
+      { ...statisticsMock(id), maxUsageCount: Number.POSITIVE_INFINITY },
+    ] as never,
   });
   await view.release();
   await screen.findByTestId('profile-name');
@@ -71,16 +79,65 @@ describe('other user profile: header and states', () => {
   });
 
   it('shows the overview with the map and without owner-only sections', async () => {
-    await open([userProfileMock('user-2', { earnedBadgesCount: 2 })]);
+    await open([
+      userProfileMock('user-2', { earnedBadgesCount: 2 }),
+      badgeCollectionMock('user-2', { badges: [userBadge('galata', 'locked')] }),
+      statisticsMock('user-2'),
+    ]);
     expect(screen.getByTestId('profile-overview')).toBeTruthy();
     expect(await screen.findByTestId('profile-map-empty')).toBeTruthy();
-    expect(screen.getByText('2 badges earned')).toBeTruthy();
+    expect(await screen.findByTestId('profile-badges-empty')).toHaveTextContent('No badges yet.');
+    // No hometown set and no monthly badge: those sections are left out; owner-only parts too.
     expect(screen.queryByTestId('profile-entry-hometown')).toBeNull();
     expect(screen.queryByTestId('profile-achievements')).toBeNull();
-    expect(screen.queryByTestId('profile-entry-badges-action')).toBeNull();
+    expect(screen.queryByTestId('profile-entry-requests')).toBeNull();
     // The map opens the visit map of this user.
     await fireEvent.press(screen.getByTestId('profile-entry-map-action'));
     expect(router.push).toHaveBeenCalledWith(routes.visitMap('user-2'));
+  });
+
+  it('shows the badges, progress, statistics and achievements of a public profile and opens them', async () => {
+    await open([
+      userProfileMock('user-2', { hometown: province('35', 'Izmir') }),
+      badgeCollectionMock('user-2', {
+        badges: [userBadge('topkapi', 'earned'), userBadge('galata', 'locked')],
+        earnedCount: 7,
+        monthly: [monthlyBadge('2026-10')],
+      }),
+      statisticsMock('user-2'),
+    ]);
+    const preview = await screen.findByTestId('profile-badges-preview');
+    expect(screen.getByTestId('profile-progress-text')).toHaveTextContent('7 of 50 badges earned');
+    expect(await screen.findByLabelText('Check-ins: 58')).toBeTruthy();
+    expect(screen.getByTestId('profile-hometown-badge')).toBeTruthy();
+    expect(screen.getByTestId('profile-entry-hometown')).toBeTruthy();
+    expect(screen.getByTestId('profile-achievements-list')).toBeTruthy();
+    // No owner-only edit action on the hometown.
+    expect(screen.queryByTestId('profile-entry-hometown-action')).toBeNull();
+
+    await fireEvent.press(within(preview).getByTestId('profile-badge-topkapi'));
+    expect(router.push).toHaveBeenLastCalledWith(routes.badge('topkapi', { userId: 'user-2' }));
+    await fireEvent.press(screen.getByTestId('profile-monthly-monthly-champion-2026-10'));
+    expect(router.push).toHaveBeenLastCalledWith(
+      routes.badge('monthly-champion', { userId: 'user-2', month: '2026-10' }),
+    );
+    await fireEvent.press(screen.getByTestId('profile-entry-badges-action'));
+    expect(router.push).toHaveBeenLastCalledWith(routes.userBadges('user-2'));
+    await fireEvent.press(screen.getByTestId('profile-entry-stats-action'));
+    expect(router.push).toHaveBeenLastCalledWith(routes.statistics('user-2'));
+  });
+
+  it('shows quiet private lines when the server hides the badges and the statistics', async () => {
+    await open([
+      userProfileMock('user-2'),
+      badgeCollectionMock('user-2', { hidden: true, earnedCount: 5 }),
+      statisticsMock('user-2', null),
+    ]);
+    expect(await screen.findByTestId('profile-badges-private')).toBeTruthy();
+    expect(await screen.findByTestId('profile-stats-private')).toBeTruthy();
+    expect(screen.queryByTestId('profile-badges-preview')).toBeNull();
+    expect(screen.queryByTestId('profile-progress-text')).not.toBeNull();
+    expect(screen.queryByTestId('profile-achievements')).toBeNull();
   });
 
   it('opens the followers and following lists from the counts', async () => {

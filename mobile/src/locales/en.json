@@ -964,15 +964,15 @@
       "open": "Open",
       "change": "Change",
       "choose": "Choose",
-      "badgesEarned": "{{count}} badges earned",
       "badgesEmpty": "No badges yet. Check in at places you visit to earn your first one.",
-      "progressEmpty": "Your overall badge progress will show up here as you explore.",
       "hometownEmpty": "You have not chosen a hometown yet.",
       "mapEmpty": "The places you visit will be pinned on your map.",
       "achievements": "Special achievements",
       "achievementsEmpty": "Rare achievements you unlock will be shown here.",
       "badgesEmptyOther": "No badges yet.",
-      "mapEmptyOther": "No visited places to show yet."
+      "mapEmptyOther": "No visited places to show yet.",
+      "progress": "Badge progress",
+      "progressLine": "{{earned}} of {{total}} badges earned"
     },
     "photos": {
       "library": "Choose from library",
@@ -1335,5 +1335,98 @@
       "gone": "This person is no longer available",
       "failedTitle": "Could not unblock"
     }
+  },
+  "badges": {
+    "summary": "{{earned}} / {{total}}",
+    "summaryLabel": "{{earned}} of {{total}} badges earned",
+    "summaryCaption": "badges earned",
+    "progressShort": "{{current}} / {{target}}",
+    "filterLabel": "Show badges",
+    "filter": {
+      "all": "All",
+      "earned": "Earned",
+      "locked": "Locked"
+    },
+    "groups": {
+      "LANDMARK": "Landmarks",
+      "CITY": "Cities",
+      "ACHIEVEMENT": "Achievements",
+      "MONTHLY": "Monthly winners"
+    },
+    "groupSingle": {
+      "LANDMARK": "Landmark",
+      "CITY": "City",
+      "ACHIEVEMENT": "Achievement",
+      "MONTHLY": "Monthly winner"
+    },
+    "collectionTitle": "Collection",
+    "specialTitle": "Special achievements",
+    "specialBody": "Monthly winner badges are kept apart from the collection.",
+    "privateTitle": "This account is private",
+    "privateBody": "Follow this traveler to see their badges. Their badge count stays visible.",
+    "privateOverview": "The badges of this traveler are private.",
+    "loadErrorTitle": "Badges could not be loaded",
+    "empty": {
+      "earnedOwnTitle": "No badges earned yet",
+      "earnedOwnBody": "Check in at landmarks and cities to earn your first badge.",
+      "earnedOtherTitle": "No badges earned yet",
+      "earnedOtherBody": "This traveler has not earned a badge yet.",
+      "otherTitle": "Nothing to show",
+      "otherBody": "There are no badges in this view."
+    },
+    "detail": {
+      "goneTitle": "This badge is not available",
+      "goneBody": "It may have been removed, or it is not visible to you.",
+      "special": "Special",
+      "hiddenTitle": "Progress is private",
+      "hiddenBody": "You can see what this badge is, but not how far this traveler has come.",
+      "earned": "Earned",
+      "earnedOn": "Earned on {{date}}",
+      "notEarned": "Not earned yet",
+      "progress": "{{current}} of {{target}}",
+      "howTitle": "How to earn it",
+      "reward": "+{{points}} when earned",
+      "placeTitle": "Where to earn it",
+      "openPlace": "Opens the place",
+      "cityTitle": "City of this badge",
+      "openCity": "Opens the city"
+    }
+  },
+  "statistics": {
+    "privateTitle": "This account is private",
+    "privateBody": "Follow this traveler to see their statistics.",
+    "privateOverview": "The statistics of this traveler are private.",
+    "loadErrorTitle": "Statistics could not be loaded",
+    "totalsTitle": "Travel totals",
+    "pointsTitle": "Points",
+    "highlightsTitle": "Highlights",
+    "categoriesTitle": "Places by category",
+    "categoriesEmpty": "Visited places will be grouped by category here.",
+    "categoryLabel": "{{category}}: {{count}}",
+    "provincesTitle": "Turkey",
+    "provincesOf": "{{visited}} of {{total}} provinces visited",
+    "figures": {
+      "checkIns": "Check-ins",
+      "places": "Places",
+      "cities": "Cities",
+      "countries": "Countries",
+      "badges": "Badges earned",
+      "challenges": "Challenges completed",
+      "totalPoints": "Total points",
+      "monthlyPoints": "This month",
+      "streak": "Longest streak",
+      "topPlace": "Most visited place",
+      "topCity": "Most visited city"
+    },
+    "days": {
+      "one": "{{count}} day",
+      "other": "{{count}} days"
+    },
+    "visits": {
+      "one": "{{count}} visit",
+      "other": "{{count}} visits"
+    },
+    "nameAndVisits": "{{name}}, {{visits}}",
+    "none": "No visits yet"
   }
 }

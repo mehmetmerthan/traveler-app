@@ -11,7 +11,11 @@ import {
   photo as checkInPhoto,
 } from '@/features/checkin/test-utils';
 
+import { BadgeCollectionDocument } from '@/features/badges/badge-operations';
+import { badgeCollectionMock, monthlyBadge, userBadge } from '@/features/badges/test-utils';
 import { visitMapMock } from '@/features/map/test-utils';
+import { UserStatisticsDocument } from '@/features/statistics/statistics-operations';
+import { statisticsMock } from '@/features/statistics/test-utils';
 import { requestCountMock } from '@/features/social/test-utils';
 
 import { OwnProfileDocument } from './profile-operations';
@@ -35,6 +39,9 @@ const renderWithApi: typeof renderApi = (ui, options) =>
     mocks: [
       ...options.mocks,
       { ...requestCountMock(0), maxUsageCount: Number.POSITIVE_INFINITY },
+      // Quiet defaults for the Overview sections a test does not care about.
+      { ...badgeCollectionMock('user-1'), maxUsageCount: Number.POSITIVE_INFINITY },
+      { ...statisticsMock('user-1'), maxUsageCount: Number.POSITIVE_INFINITY },
     ] as never,
   });
 
@@ -155,21 +162,94 @@ describe('own profile', () => {
 });
 
 describe('own profile tabs', () => {
-  it('shows designed empty states for the sections that arrive later', async () => {
+  it('shows designed empty states for an own profile without badges, visits or achievements', async () => {
     const { release } = await renderWithApi(<ProfileScreen />, {
-      mocks: [success(), visitMapMock('user-1')],
+      mocks: [
+        success(),
+        visitMapMock('user-1'),
+        badgeCollectionMock('user-1', { badges: [userBadge('galata', 'locked')] }),
+        statisticsMock('user-1', { totalCheckIns: 0 }),
+      ],
     });
     await release();
     await screen.findByTestId('profile-name');
     await release();
     await screen.findByTestId('profile-map-empty');
 
-    expect(screen.getByTestId('profile-badges-empty')).toBeTruthy();
-    expect(screen.getByTestId('profile-progress-empty')).toBeTruthy();
+    expect(await screen.findByTestId('profile-badges-empty')).toBeTruthy();
     expect(screen.getByTestId('profile-map-empty')).toBeTruthy();
     expect(screen.getByTestId('profile-achievements-empty')).toBeTruthy();
-    // Counts the server already sends are real.
-    expect(screen.getByLabelText('Check-ins: 58')).toBeTruthy();
+    expect(screen.getByTestId('profile-progress-text')).toHaveTextContent('0 of 50 badges earned');
+    expect(await screen.findByLabelText('Check-ins: 0')).toBeTruthy();
+  });
+
+  it('composes the overview from badges, progress, hometown, statistics and special achievements', async () => {
+    const { release } = await renderWithApi(<ProfileScreen />, {
+      mocks: [
+        success({ hometown: province('06', 'Ankara') }),
+        visitMapMock('user-1'),
+        badgeCollectionMock('user-1', {
+          badges: [
+            userBadge('topkapi', 'earned'),
+            userBadge('galata', 'locked'),
+            userBadge('istanbul', 'earned', { badge: { group: 'CITY', name: 'Istanbul' } }),
+          ],
+          earnedCount: 12,
+          monthly: [monthlyBadge('2026-10')],
+          hometown: { code: '06', name: 'Ankara' },
+        }),
+        statisticsMock('user-1'),
+      ],
+    });
+    await release();
+    await screen.findByTestId('profile-name');
+    await release();
+
+    // Hometown plate in the header and in its section, next to the text.
+    expect(screen.getByTestId('profile-hometown-badge')).toBeTruthy();
+    expect(screen.getByTestId('profile-hometown')).toBeTruthy();
+    expect(screen.getByTestId('profile-hometown-art')).toBeTruthy();
+    // Earned badges only, as tiles that open the badge.
+    const preview = await screen.findByTestId('profile-badges-preview');
+    expect(within(preview).getByTestId('profile-badge-topkapi')).toBeTruthy();
+    expect(within(preview).queryByTestId('profile-badge-galata')).toBeNull();
+    await fireEvent.press(within(preview).getByTestId('profile-badge-topkapi'));
+    expect(router.push).toHaveBeenLastCalledWith(routes.badge('topkapi'));
+    // Progress, statistics and the monthly winner badges as special achievements.
+    expect(screen.getByTestId('profile-progress-text')).toHaveTextContent('12 of 50 badges earned');
+    expect(await screen.findByLabelText('Places: 41')).toBeTruthy();
+    const achievements = screen.getByTestId('profile-achievements-list');
+    await fireEvent.press(
+      within(achievements).getByTestId('profile-monthly-monthly-champion-2026-10'),
+    );
+    expect(router.push).toHaveBeenLastCalledWith(
+      routes.badge('monthly-champion', { month: '2026-10' }),
+    );
+    expect(screen.queryByTestId('profile-achievements-empty')).toBeNull();
+  });
+
+  it('shows retryable errors in the badge and statistics sections while the header stays', async () => {
+    const { release } = await renderWithApi(<ProfileScreen />, {
+      mocks: [
+        success(),
+        visitMapMock('user-1'),
+        {
+          request: { query: BadgeCollectionDocument, variables: { userId: 'user-1' } },
+          result: graphqlError('INTERNAL_ERROR'),
+        },
+        {
+          request: { query: UserStatisticsDocument, variables: { userId: 'user-1' } },
+          result: graphqlError('INTERNAL_ERROR'),
+        },
+      ],
+    });
+    await release();
+    await screen.findByTestId('profile-name');
+    await release();
+    expect(await screen.findByTestId('profile-badges-error')).toBeTruthy();
+    expect(await screen.findByTestId('profile-stats-error')).toBeTruthy();
+    expect(screen.getByTestId('profile-entry-badges-action')).toBeTruthy();
+    expect(screen.queryByTestId('profile-achievements')).toBeNull();
   });
 
   it('opens badges, the visit map and statistics from their sections', async () => {

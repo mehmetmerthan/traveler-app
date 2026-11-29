@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, View } from 'react-native';
 
-import { Chip, StatTile, Tag, Text, useTheme } from '@/ui';
+import { BadgeArt, Chip, StatTile, Tag, Text, useTheme } from '@/ui';
 
 import { ProfileAvatar, ProfileCover } from './profile-images';
 import { socialPlatformIcons, type SocialPlatformCode } from './social-links';
@@ -15,7 +15,7 @@ export type ProfileHeaderUser = {
   bio?: string | null;
   avatar?: { url: string } | null;
   cover?: { url: string } | null;
-  hometown?: { code: string; name: string } | null;
+  hometown?: { code: string; name: string; artworkKey?: string } | null;
   followersCount: number;
   followingCount: number;
   uniquePlacesCount: number;
@@ -27,8 +27,8 @@ export type ProfileHeaderUser = {
  * Header of a profile (PRF-1, OPR-1): cover, avatar that overlaps its lower edge, name, username,
  * bio, hometown chip, social links, the four counters and a slot for the actions under them (Edit
  * profile on the own profile, the follow controls on another one). The follower and following
- * tiles open their lists when a handler is given. The hometown is a plain text chip until the
- * artwork arrives (P5-07).
+ * tiles open their lists when a handler is given. The hometown shows its province plate (the
+ * hometown badge, BR-8: a profile attribute, no points) next to the text chip.
  */
 export function ProfileHeader({
   user,
@@ -82,12 +82,23 @@ export function ProfileHeader({
       {user.hometown || user.socialLinks.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
           {user.hometown ? (
-            <Tag
-              testID="profile-hometown"
-              tone="accent"
-              icon="home-city-outline"
-              label={t('profile.hometownChip', { province: user.hometown.name })}
-            />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+              {user.hometown.artworkKey ? (
+                <BadgeArt
+                  testID="profile-hometown-badge"
+                  artworkKey={user.hometown.artworkKey}
+                  group="ACHIEVEMENT"
+                  size="sm"
+                  name={t('badgeArt.hometown', { province: user.hometown.name })}
+                />
+              ) : null}
+              <Tag
+                testID="profile-hometown"
+                tone="accent"
+                icon="home-city-outline"
+                label={t('profile.hometownChip', { province: user.hometown.name })}
+              />
+            </View>
           ) : null}
           {user.socialLinks.map((link) => (
             <Chip

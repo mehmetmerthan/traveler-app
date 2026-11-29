@@ -55,7 +55,16 @@ export const routes = {
   followRequests: href('/follow-requests'),
   // Gamification
   badges: href('/badges'),
-  badge: (badgeId: string) => href(`/badge/${enc(badgeId)}`),
+  /** The badge collection of another user; the own collection is `badges`. */
+  userBadges: (userId: string) => href(`/badges?userId=${enc(userId)}`),
+  /** One badge; `userId` shows another user's state, `month` ('YYYY-MM') picks a monthly winner badge. */
+  badge: (badgeId: string, options: { userId?: string; month?: string } = {}) => {
+    const query = [
+      options.userId ? `userId=${enc(options.userId)}` : null,
+      options.month ? `month=${enc(options.month)}` : null,
+    ].filter(Boolean);
+    return href(`/badge/${enc(badgeId)}${query.length > 0 ? `?${query.join('&')}` : ''}`);
+  },
   challenges: href('/challenges'),
   leaderboardFilters: href('/leaderboard-filters'),
   // Notifications
