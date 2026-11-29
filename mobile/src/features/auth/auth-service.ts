@@ -2,6 +2,7 @@ import type { ApolloClient } from '@apollo/client';
 
 import { AppError, normalizeError } from '@/lib/api';
 import type { TokenStore } from '@/lib/storage/token-store';
+import { withTimeout } from '@/lib/timeout';
 
 import {
   ChangePasswordDocument,
@@ -15,6 +16,9 @@ import {
   VerifyEmailDocument,
 } from './auth-operations';
 import { useCooldownStore, type CodeKind } from './cooldown-store';
+
+/** How long sign-out waits for work that must run before the session ends (a technical limit). */
+const beforeSignOutTimeoutMs = 4000;
 
 /** The part of Apollo's client the service needs; tests pass a mock of exactly this. */
 export type AuthClient = Pick<ApolloClient, 'mutate' | 'clearStore'>;
@@ -37,6 +41,12 @@ export type AuthServiceOptions = {
   onSignedIn: (userId: string) => void;
   /** Marks the app session as signed out (the session store). */
   onSignedOut: () => void;
+  /**
+   * Runs first when the user signs out, while the session is still valid: the push token is
+   * removed from the server (BR-15.6). Best effort and bounded in time: a failure or a slow
+   * network never keeps the user signed in.
+   */
+  beforeSignOut?: () => Promise<void>;
   /** Device description stored with the session; omitted when unknown. */
   device?: { label?: string; platform?: 'IOS' | 'ANDROID' };
 };
@@ -54,6 +64,7 @@ export function createAuthService({
   tokenStore,
   onSignedIn,
   onSignedOut,
+  beforeSignOut,
   device,
 }: AuthServiceOptions) {
   async function mutate<TData>(options: Parameters<AuthClient['mutate']>[0]): Promise<TData> {
@@ -74,6 +85,19 @@ export function createAuthService({
   }) {
     await tokenStore.setTokens({ accessToken: auth.accessToken, refreshToken: auth.refreshToken });
     onSignedIn(auth.account.id);
+  }
+
+  async function runBeforeSignOut(): Promise<void> {
+    if (!beforeSignOut) return;
+    try {
+      await withTimeout(
+        beforeSignOut(),
+        beforeSignOutTimeoutMs,
+        () => new Error('beforeSignOut timed out'),
+      );
+    } catch {
+      // Best effort: the token stays on the server until it moves to another account or expires.
+    }
   }
 
   async function endLocalSession(): Promise<void> {
@@ -150,6 +174,7 @@ export function createAuthService({
      * signed out.
      */
     async signOut(): Promise<void> {
+      await runBeforeSignOut();
       const refreshToken = await tokenStore.getRefreshToken().catch(() => null);
       if (refreshToken) {
         try {

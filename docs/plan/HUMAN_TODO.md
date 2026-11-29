@@ -39,7 +39,7 @@
 - Needed for: development builds in the cloud and the Expo push service.
 - What works without it: all automated checks; local native builds if Android Studio is installed.
 - What the owner must do: create an Expo account and link the project when asked in `docs/ops/MOBILE_RUN.md`.
-- Where it plugs in: to be filled by P6-06.
+- Where it plugs in: the EAS project id in `extra.eas.projectId` of `mobile/app.config.ts` — without it the app gets no Expo push token and push stays silently off (D-070). Push only works in a development or release build, not in Expo Go. The rest is completed by P6-06.
 - Added by: planning session
 
 ## H-004 — Firebase project for Android push
@@ -47,7 +47,7 @@
 - Needed for: push notifications on Android.
 - What works without it: in-app notifications; push is logged instead of sent.
 - What the owner must do: create a Firebase project, add the Android app with the package from D-008, provide the credentials as documented.
-- Where it plugs in: to be filled by P4-04 and P6-06.
+- Where it plugs in: the app needs `google-services.json` referenced from `mobile/app.config.ts` and FCM credentials uploaded to EAS for the Expo push service (P4-09); the backend's Expo push adapter switch is documented by P4-04 in `docs/ops/`; build details are completed by P6-06.
 - Added by: planning session
 
 ## H-005 — Apple Developer account
@@ -55,7 +55,7 @@
 - Needed for: iOS builds on devices, iOS push, App Store release. iOS builds also need macOS or a cloud build service.
 - What works without it: Android path; all automated checks.
 - What the owner must do: enroll, then follow `docs/ops/MOBILE_RUN.md`.
-- Where it plugs in: to be filled by P6-06.
+- Where it plugs in: APNs credentials through EAS for iOS push (P4-09); build and signing details are completed by P6-06.
 - Added by: planning session
 
 ## H-006 — SMTP provider

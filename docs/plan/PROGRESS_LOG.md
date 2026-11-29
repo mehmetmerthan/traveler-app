@@ -336,3 +336,12 @@
 - Verification (Coordinator runs): `bash scripts/verify-backend.sh` → PASS before review (1091); after the fix round the full gate `bash scripts/verify-all.sh` → `VERIFY-ALL: PASS` (backend 1098 run / 0 failed; mobile 90 suites, 1210 tests, with P4-08 committed). `PrivacyEnumerationIT` now probes the feed, likers, comments and the four mutations in all four scenarios.
 - Decisions: D-069 · Human to-do: none
 - Follow-ups: STATE row P4-04 (events, re-like rule, deleted check-ins).
+
+## 2026-11-29 16:33 — P4-09 — DONE
+- Owner: mobile-dev · Fix rounds: 0 · Review: none
+- Summary: Notification center (paged, localized Turkish and English sentences for all eight types, actor avatars, read and unread styling, tap marks read and opens the target, "Mark all read", pull to refresh, refresh on focus, skeleton, empty, error and offline states); the Home bell with the server's unread count; push behind a mockable `PushService` port with an Expo adapter: registration only when permission is already granted, the only permission prompt in an invitation card in the center, token rotation, unregister on sign-out before the session is cleared (bounded to 4 s), warm and cold push taps resolved through `notification(id)`, foreground banners refreshing the count. The P2-06 preference switches already called the server; the settings copy now says they control push only (BR-15.5).
+- Key paths: `mobile/src/features/notifications/`, `mobile/src/lib/push/`, `mobile/app/_layout.tsx`, `mobile/src/features/auth/auth-service.ts` (`beforeSignOut`), DESIGN_SYSTEM §9.6, §9.6a, §10.2, §10.10
+- Verification (Coordinator run): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (97 suites, 1293 tests; codegen OK; i18n 823 keys each; expo-doctor 20/20). Committed alone with a path-limited add while P4-04 runs; no schema file changed.
+- Decisions: D-070 · Human to-do: H-003, H-004, H-005 updated (EAS project id, Firebase, APNs, development build)
+- Device QA: 5 items added to HANDOFF §4 (permission flow, real push taps in every app state, sign-out, visuals and accessibility, refresh and offline).
+- Follow-ups: STATE row P6-03 (unused placeholder copy, scroll to a commented comment).

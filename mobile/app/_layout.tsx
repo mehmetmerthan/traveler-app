@@ -13,6 +13,9 @@ import { createAuthService } from '@/features/auth/auth-service';
 import { createRestoredSession } from '@/features/auth/session-source';
 import { restoreSession, useRestoreSession, useSession } from '@/features/auth/session-store';
 import { SessionUnreachable } from '@/features/auth/session-unreachable';
+import { PushBridge } from '@/features/notifications/push-bridge';
+import { PushProvider } from '@/features/notifications/push-context';
+import { createAppPushRuntime } from '@/features/notifications/push-runtime';
 import { ConnectivityBanner } from '@/features/system/connectivity-banner';
 import { AppErrorBoundary, ErrorFallback } from '@/features/system/error-boundary';
 import { RestAccessProvider, type RestAccess } from '@/lib/api';
@@ -87,6 +90,7 @@ export default function RootLayout() {
   const runtime = useMemo(() => createAppApiRuntime(), []);
   const { ready } = useAppFonts();
   const { status, signIn, signOut } = useSession();
+  const pushRuntime = useMemo(() => createAppPushRuntime(runtime.client), [runtime]);
   const source = useMemo(
     () => createRestoredSession({ tokenStore: runtime.tokenStore, client: runtime.client }),
     [runtime],
@@ -98,12 +102,14 @@ export default function RootLayout() {
         tokenStore: runtime.tokenStore,
         onSignedIn: signIn,
         onSignedOut: signOut,
+        // The device token leaves the server before the session ends (BR-15.6).
+        beforeSignOut: pushRuntime.registration.unregister,
         device:
           Platform.OS === 'ios' || Platform.OS === 'android'
             ? { platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID' }
             : undefined,
       }),
-    [runtime, signIn, signOut],
+    [runtime, pushRuntime, signIn, signOut],
   );
   const rest = useMemo<RestAccess>(
     () => ({
@@ -134,14 +140,17 @@ export default function RootLayout() {
               <ApolloProvider client={runtime.client}>
                 <RestAccessProvider value={rest}>
                   <AuthProvider service={authService}>
-                    <ToastProvider>
-                      <CelebrationProvider>
-                        <RefetchOnReconnect />
-                        <ConnectivityBanner>
-                          <ThemedStack onRetryRestore={() => restoreSession(source)} />
-                        </ConnectivityBanner>
-                      </CelebrationProvider>
-                    </ToastProvider>
+                    <PushProvider value={pushRuntime}>
+                      <ToastProvider>
+                        <CelebrationProvider>
+                          <RefetchOnReconnect />
+                          <PushBridge />
+                          <ConnectivityBanner>
+                            <ThemedStack onRetryRestore={() => restoreSession(source)} />
+                          </ConnectivityBanner>
+                        </CelebrationProvider>
+                      </ToastProvider>
+                    </PushProvider>
                   </AuthProvider>
                 </RestAccessProvider>
               </ApolloProvider>

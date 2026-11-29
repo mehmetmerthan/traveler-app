@@ -121,6 +121,8 @@ export function createAppCache() {
           followers: cursorList(['userId']),
           following: cursorList(['userId']),
           incomingFollowRequests: cursorList(false),
+          // The viewer's notification center: one list per viewer, newest first.
+          notifications: cursorList(false),
           // Search results: one list per search text. The explore "see all" list is one list per
           // section and position.
           searchUsers: cursorList(['text']),

@@ -4,6 +4,7 @@ import { FlatList, View } from 'react-native';
 import { ChallengesEntry } from '@/features/challenges/challenges-entry';
 import { CheckInCard } from '@/features/checkin/check-in-card';
 import { NotificationBell } from '@/features/notifications/notification-bell';
+import { useUnreadNotificationCount } from '@/features/notifications/use-unread-count';
 import { useRefetchOnRefocus } from '@/features/places/use-refetch-on-refocus';
 import { useOwnProfile } from '@/features/profile/use-own-profile';
 import { CheckInCardFooter } from '@/features/social/check-in-card-footer';
@@ -30,10 +31,17 @@ export function HomeScreen() {
   const openProfile = useOpenProfile();
   const { refetch: refetchFeed, loaded } = feed;
   const { refetch: refetchProfile } = profile;
+  const { refetch: refetchUnread } = useUnreadNotificationCount();
 
   const refetchAll = useCallback(
-    () => Promise.all([refetchFeed(), refetchProfile().catch(() => undefined)]),
-    [refetchFeed, refetchProfile],
+    () =>
+      Promise.all([
+        refetchFeed(),
+        refetchProfile().catch(() => undefined),
+        // The bell's count: coming back from the notification center updates it.
+        refetchUnread().catch(() => undefined),
+      ]),
+    [refetchFeed, refetchProfile, refetchUnread],
   );
   const { refreshing, onRefresh } = useRefresh(refetchAll);
   // A check-in made or a person followed on another screen shows up when the tab is seen again.

@@ -11,7 +11,8 @@ import { useUnreadNotificationCount } from './use-unread-count';
 export function NotificationBell() {
   const { t } = useTranslation();
   const { spacing } = useTheme();
-  const unread = useUnreadNotificationCount();
+  // Home asks the server again whenever it is focused (see `HomeScreen`); the query is shared.
+  const { count: unread } = useUnreadNotificationCount();
 
   return (
     <View>
@@ -28,7 +29,7 @@ export function NotificationBell() {
           pointerEvents="none"
           style={{ position: 'absolute', top: spacing.xxs, right: spacing.xxs }}
         >
-          <CounterBadge count={unread} />
+          <CounterBadge count={unread} testID="notification-badge" />
         </View>
       ) : null}
     </View>

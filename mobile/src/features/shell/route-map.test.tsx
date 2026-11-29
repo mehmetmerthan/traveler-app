@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { createAppCache } from '@/lib/apollo';
+import { unreadCountMock } from '@/features/notifications/test-utils';
 import { initI18n } from '@/lib/i18n';
 import { languages } from '@/lib/i18n/languages';
 import { routes } from '@/lib/routes';
@@ -51,6 +52,7 @@ function serveOwnProfile() {
         result: { data: ownProfileData() },
         maxUsageCount: Number.POSITIVE_INFINITY,
       },
+      unreadCountMock(),
     ]),
     cache: createAppCache(),
   });

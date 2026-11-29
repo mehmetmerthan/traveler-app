@@ -193,6 +193,13 @@ the list above.)*
 - [ ] City page from search and from the Cities tab of the visit map: hero, group chips wrapping on a narrow phone and at large font scales, switching groups, paging, the "No badge for this city yet" card, the not-found state for a stale link.
 - [ ] Airplane mode on Explore, Search and City (per-group notices, the offline panel) and automatic reload when back online; screen-reader labels of rows, section headers and the selected group chip; reduce motion.
 
+**P4-09 — Notification center and push** (needs the backend from P4-04; real push needs H-003, H-004 and H-005 and a development build)
+- [ ] The permission dialog on iOS and Android 13+ appears only after "Continue" in the invitation card; the Android "Gezgin notifications" channel exists; denied then blocked: "Try again" and "Open settings" behave, and returning from settings with permission granted hides the card.
+- [ ] With a real token: registration after a grant and after signing in again; tapping a push in the foreground, background and killed states opens the right screen; a foreground push shows the banner and updates the bell; a push whose actor was blocked meanwhile opens the center.
+- [ ] Sign-out removes the token: a signed-out device receives no push.
+- [ ] Visuals: unread rows against read rows, the actor avatar with its corner glyph, rows without an actor, the bell badge; Turkish wrapping at large font scales; 44 pt targets; the screen-reader label ("sentence. time. Unread"); reduce motion.
+- [ ] Pull to refresh, "Show more" and the offline state in airplane mode.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

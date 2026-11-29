@@ -8,8 +8,35 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-// Importing the notifications module logs an Expo Go warning under Jest; no test needs its natives.
-jest.mock('expo-notifications', () => ({}));
+// Importing the notifications module logs an Expo Go warning under Jest, and its natives do not exist
+// here. The defaults describe a device that never asked: no permission, no token, no launch tap.
+// Tests of the push logic use the fake `PushService` of the notifications feature instead.
+jest.mock('expo-notifications', () => {
+  const subscription = () => ({ remove: jest.fn() });
+  return {
+    AndroidImportance: { DEFAULT: 5 },
+    getPermissionsAsync: jest.fn(async () => ({
+      status: 'undetermined',
+      granted: false,
+      canAskAgain: true,
+    })),
+    requestPermissionsAsync: jest.fn(async () => ({
+      status: 'denied',
+      granted: false,
+      canAskAgain: true,
+    })),
+    getExpoPushTokenAsync: jest.fn(async () => {
+      throw new Error('push tokens are not available under Jest');
+    }),
+    setNotificationHandler: jest.fn(),
+    setNotificationChannelAsync: jest.fn(async () => null),
+    addPushTokenListener: jest.fn(subscription),
+    addNotificationReceivedListener: jest.fn(subscription),
+    addNotificationResponseReceivedListener: jest.fn(subscription),
+    getLastNotificationResponseAsync: jest.fn(async () => null),
+    clearLastNotificationResponseAsync: jest.fn(async () => undefined),
+  };
+});
 
 // The native map view has no JavaScript implementation: every test gets a plain view and marker.
 // The marker renders its custom content and passes `onPress` on, so tests press what the user

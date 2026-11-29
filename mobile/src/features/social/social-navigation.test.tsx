@@ -4,6 +4,7 @@ import path from 'node:path';
 
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
+import { unreadCountMock } from '@/features/notifications/test-utils';
 import { createAppCache } from '@/lib/apollo';
 import { initI18n } from '@/lib/i18n';
 
@@ -50,7 +51,10 @@ afterEach(() => {
 function serve(mocks: object[]) {
   mockClient = new ApolloClient({
     link: new MockLink(
-      mocks.map((mock) => ({ ...mock, maxUsageCount: Number.POSITIVE_INFINITY })) as never,
+      [...mocks, unreadCountMock()].map((mock) => ({
+        ...mock,
+        maxUsageCount: Number.POSITIVE_INFINITY,
+      })) as never,
     ),
     cache: createAppCache(),
   });

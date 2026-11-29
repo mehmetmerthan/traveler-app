@@ -8,6 +8,7 @@ import { Observable } from 'rxjs';
 import { AuthProvider } from '@/features/auth/auth-provider';
 import { createAuthService, type AuthClient } from '@/features/auth/auth-service';
 import { useSessionStore } from '@/features/auth/session-store';
+import { unreadCountMock } from '@/features/notifications/test-utils';
 import { RestAccessProvider, type RestAccess } from '@/lib/api';
 import { ConnectivityProvider, createManualConnectivity } from '@/lib/connectivity';
 import { createAppCache } from '@/lib/apollo';
@@ -147,7 +148,8 @@ export async function renderWithApi(
   ui: ReactElement,
   { mocks, imageService, rest, tokens, offline = false }: RenderApiOptions,
 ) {
-  const gate = createGate(mocks);
+  // The Home bell asks for its count wherever Home renders; a test of the badge puts its own first.
+  const gate = createGate([...mocks, unreadCountMock()]);
   const client = new ApolloClient({ link: gate.link, cache: createAppCache() });
   const tokenStore = createMemoryTokenStore(tokens);
   const service = createAuthService({

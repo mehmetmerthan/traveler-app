@@ -42,6 +42,14 @@ type Documents = {
     "\n  query HomeFeed($after: String) {\n    homeFeed(after: $after) {\n      edges {\n        cursor\n        node {\n          ...CheckInFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.HomeFeedDocument,
     "\n  query VisitMap($userId: ID!) {\n    user(id: $userId) {\n      id\n      isContentHidden\n    }\n    visitedPlaces(userId: $userId) {\n      placeId\n      name\n      category\n      latitude\n      longitude\n      visitCount\n      firstVisitAt\n      lastVisitAt\n    }\n    visitedRegions(userId: $userId) {\n      cities {\n        key\n        name\n        provinceCode\n        countryCode\n        placesCount\n        lastVisitAt\n      }\n      countries {\n        countryCode\n        name\n        placesCount\n        lastVisitAt\n      }\n    }\n  }\n": typeof types.VisitMapDocument,
     "\n  query UserPlaceCheckIns($userId: ID!, $placeId: ID!, $after: String) {\n    userCheckIns(userId: $userId, placeId: $placeId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CheckInFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.UserPlaceCheckInsDocument,
+    "\n  fragment NotificationFields on Notification {\n    id\n    type\n    target\n    createdAt\n    readAt\n    isRead\n    month\n    actor {\n      ...UserRowFields\n    }\n    checkIn {\n      id\n      place {\n        id\n        name\n      }\n    }\n    comment {\n      id\n    }\n    badge {\n      id\n      name\n    }\n    challenge {\n      id\n      title\n    }\n  }\n": typeof types.NotificationFieldsFragmentDoc,
+    "\n  query Notifications($after: String) {\n    notifications(first: 20, after: $after) {\n      edges {\n        cursor\n        node {\n          ...NotificationFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.NotificationsDocument,
+    "\n  query Notification($id: ID!) {\n    notification(id: $id) {\n      ...NotificationFields\n    }\n  }\n": typeof types.NotificationDocument,
+    "\n  query UnreadNotificationCount {\n    unreadNotificationCount\n  }\n": typeof types.UnreadNotificationCountDocument,
+    "\n  mutation MarkNotificationRead($input: MarkNotificationReadInput!) {\n    markNotificationRead(input: $input) {\n      notification {\n        id\n        readAt\n        isRead\n      }\n      unreadCount\n    }\n  }\n": typeof types.MarkNotificationReadDocument,
+    "\n  mutation MarkAllNotificationsRead {\n    markAllNotificationsRead {\n      unreadCount\n    }\n  }\n": typeof types.MarkAllNotificationsReadDocument,
+    "\n  mutation RegisterPushToken($input: RegisterPushTokenInput!) {\n    registerPushToken(input: $input) {\n      success\n    }\n  }\n": typeof types.RegisterPushTokenDocument,
+    "\n  mutation UnregisterPushToken($input: UnregisterPushTokenInput!) {\n    unregisterPushToken(input: $input) {\n      success\n    }\n  }\n": typeof types.UnregisterPushTokenDocument,
     "\n  fragment PlaceCardFields on Place {\n    id\n    name\n    address\n    locality\n    adminArea\n    countryCode\n    latitude\n    longitude\n    category {\n      code\n      name\n      iconKey\n    }\n  }\n": typeof types.PlaceCardFieldsFragmentDoc,
     "\n  query NearbyPlaces($position: PositionInput!, $query: String) {\n    nearbyPlaces(position: $position, query: $query) {\n      distanceMeters\n      place {\n        ...PlaceCardFields\n      }\n    }\n  }\n": typeof types.NearbyPlacesDocument,
     "\n  query PlaceCard($id: ID!) {\n    place(id: $id) {\n      ...PlaceCardFields\n    }\n  }\n": typeof types.PlaceCardDocument,
@@ -119,6 +127,14 @@ const documents: Documents = {
     "\n  query HomeFeed($after: String) {\n    homeFeed(after: $after) {\n      edges {\n        cursor\n        node {\n          ...CheckInFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.HomeFeedDocument,
     "\n  query VisitMap($userId: ID!) {\n    user(id: $userId) {\n      id\n      isContentHidden\n    }\n    visitedPlaces(userId: $userId) {\n      placeId\n      name\n      category\n      latitude\n      longitude\n      visitCount\n      firstVisitAt\n      lastVisitAt\n    }\n    visitedRegions(userId: $userId) {\n      cities {\n        key\n        name\n        provinceCode\n        countryCode\n        placesCount\n        lastVisitAt\n      }\n      countries {\n        countryCode\n        name\n        placesCount\n        lastVisitAt\n      }\n    }\n  }\n": types.VisitMapDocument,
     "\n  query UserPlaceCheckIns($userId: ID!, $placeId: ID!, $after: String) {\n    userCheckIns(userId: $userId, placeId: $placeId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CheckInFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.UserPlaceCheckInsDocument,
+    "\n  fragment NotificationFields on Notification {\n    id\n    type\n    target\n    createdAt\n    readAt\n    isRead\n    month\n    actor {\n      ...UserRowFields\n    }\n    checkIn {\n      id\n      place {\n        id\n        name\n      }\n    }\n    comment {\n      id\n    }\n    badge {\n      id\n      name\n    }\n    challenge {\n      id\n      title\n    }\n  }\n": types.NotificationFieldsFragmentDoc,
+    "\n  query Notifications($after: String) {\n    notifications(first: 20, after: $after) {\n      edges {\n        cursor\n        node {\n          ...NotificationFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.NotificationsDocument,
+    "\n  query Notification($id: ID!) {\n    notification(id: $id) {\n      ...NotificationFields\n    }\n  }\n": types.NotificationDocument,
+    "\n  query UnreadNotificationCount {\n    unreadNotificationCount\n  }\n": types.UnreadNotificationCountDocument,
+    "\n  mutation MarkNotificationRead($input: MarkNotificationReadInput!) {\n    markNotificationRead(input: $input) {\n      notification {\n        id\n        readAt\n        isRead\n      }\n      unreadCount\n    }\n  }\n": types.MarkNotificationReadDocument,
+    "\n  mutation MarkAllNotificationsRead {\n    markAllNotificationsRead {\n      unreadCount\n    }\n  }\n": types.MarkAllNotificationsReadDocument,
+    "\n  mutation RegisterPushToken($input: RegisterPushTokenInput!) {\n    registerPushToken(input: $input) {\n      success\n    }\n  }\n": types.RegisterPushTokenDocument,
+    "\n  mutation UnregisterPushToken($input: UnregisterPushTokenInput!) {\n    unregisterPushToken(input: $input) {\n      success\n    }\n  }\n": types.UnregisterPushTokenDocument,
     "\n  fragment PlaceCardFields on Place {\n    id\n    name\n    address\n    locality\n    adminArea\n    countryCode\n    latitude\n    longitude\n    category {\n      code\n      name\n      iconKey\n    }\n  }\n": types.PlaceCardFieldsFragmentDoc,
     "\n  query NearbyPlaces($position: PositionInput!, $query: String) {\n    nearbyPlaces(position: $position, query: $query) {\n      distanceMeters\n      place {\n        ...PlaceCardFields\n      }\n    }\n  }\n": types.NearbyPlacesDocument,
     "\n  query PlaceCard($id: ID!) {\n    place(id: $id) {\n      ...PlaceCardFields\n    }\n  }\n": types.PlaceCardDocument,
@@ -294,6 +310,38 @@ export function graphql(source: "\n  query VisitMap($userId: ID!) {\n    user(id
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query UserPlaceCheckIns($userId: ID!, $placeId: ID!, $after: String) {\n    userCheckIns(userId: $userId, placeId: $placeId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CheckInFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"): (typeof documents)["\n  query UserPlaceCheckIns($userId: ID!, $placeId: ID!, $after: String) {\n    userCheckIns(userId: $userId, placeId: $placeId, after: $after) {\n      edges {\n        cursor\n        node {\n          ...CheckInFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment NotificationFields on Notification {\n    id\n    type\n    target\n    createdAt\n    readAt\n    isRead\n    month\n    actor {\n      ...UserRowFields\n    }\n    checkIn {\n      id\n      place {\n        id\n        name\n      }\n    }\n    comment {\n      id\n    }\n    badge {\n      id\n      name\n    }\n    challenge {\n      id\n      title\n    }\n  }\n"): (typeof documents)["\n  fragment NotificationFields on Notification {\n    id\n    type\n    target\n    createdAt\n    readAt\n    isRead\n    month\n    actor {\n      ...UserRowFields\n    }\n    checkIn {\n      id\n      place {\n        id\n        name\n      }\n    }\n    comment {\n      id\n    }\n    badge {\n      id\n      name\n    }\n    challenge {\n      id\n      title\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Notifications($after: String) {\n    notifications(first: 20, after: $after) {\n      edges {\n        cursor\n        node {\n          ...NotificationFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"): (typeof documents)["\n  query Notifications($after: String) {\n    notifications(first: 20, after: $after) {\n      edges {\n        cursor\n        node {\n          ...NotificationFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Notification($id: ID!) {\n    notification(id: $id) {\n      ...NotificationFields\n    }\n  }\n"): (typeof documents)["\n  query Notification($id: ID!) {\n    notification(id: $id) {\n      ...NotificationFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query UnreadNotificationCount {\n    unreadNotificationCount\n  }\n"): (typeof documents)["\n  query UnreadNotificationCount {\n    unreadNotificationCount\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation MarkNotificationRead($input: MarkNotificationReadInput!) {\n    markNotificationRead(input: $input) {\n      notification {\n        id\n        readAt\n        isRead\n      }\n      unreadCount\n    }\n  }\n"): (typeof documents)["\n  mutation MarkNotificationRead($input: MarkNotificationReadInput!) {\n    markNotificationRead(input: $input) {\n      notification {\n        id\n        readAt\n        isRead\n      }\n      unreadCount\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation MarkAllNotificationsRead {\n    markAllNotificationsRead {\n      unreadCount\n    }\n  }\n"): (typeof documents)["\n  mutation MarkAllNotificationsRead {\n    markAllNotificationsRead {\n      unreadCount\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RegisterPushToken($input: RegisterPushTokenInput!) {\n    registerPushToken(input: $input) {\n      success\n    }\n  }\n"): (typeof documents)["\n  mutation RegisterPushToken($input: RegisterPushTokenInput!) {\n    registerPushToken(input: $input) {\n      success\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UnregisterPushToken($input: UnregisterPushTokenInput!) {\n    unregisterPushToken(input: $input) {\n      success\n    }\n  }\n"): (typeof documents)["\n  mutation UnregisterPushToken($input: UnregisterPushTokenInput!) {\n    unregisterPushToken(input: $input) {\n      success\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

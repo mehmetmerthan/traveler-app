@@ -799,7 +799,8 @@ Inventory for later tasks; each is composed from the components above.
 - **Built (P4-06):** `LikeButton`, `CheckInCardFooter`, `CheckInSocialSlot`, `UserRow`, `CommentRow`, `LoadMoreFooter` and the comment composer; their specs are in section 10.7.
 - **Built (P4-07):** `FollowButton`, `RequestActions`, the `footer` slot of `UserRow` and the people and request screens; their specs are in section 10.8.
 - **Built (P4-08):** `PlaceRow` gained `note`, `CityRow` (`src/features/city/city-row.tsx`), `NearbyOptIn` and the explore parts; their specs are in section 10.9.
-- **Domain (later):** NotificationRow, BadgeArt, BadgeTile (earned/locked/progress),
+- **Built (P4-09):** `NotificationRow`, `NotificationRowsSkeleton`, `NotificationBell` and `PushOptIn`; their specs are in section 10.10.
+- **Domain (later):** BadgeArt, BadgeTile (earned/locked/progress),
   ChallengeCard, LeaderboardRow, PointsBreakdown. (`Celebration` and `PermissionPrompt` exist since P1-04, section 9.5.)
 
 ### 9.6a Application infrastructure (P1-04)
@@ -810,6 +811,7 @@ Not components, but what every feature screen builds on (all in `mobile/src/lib/
 |---|---|
 | `api` | `normalizeError(error)` returns an `AppError { code, details, retryable }`; `useErrorMessage()` returns the localized message for any failure (every API_CONTRACT section 5 code plus `NETWORK_ERROR`, `UNKNOWN` and a fallback; details such as `retryAfterSeconds`, `distanceMeters` and `allowedMeters`, `maxAccuracyMeters` and `maxBytes` enrich the text). `createApiRuntime` builds the Apollo client with the auth link (bearer token, one shared refresh on `UNAUTHENTICATED`, one replay, sign-out when the refresh is rejected) and an authenticated `fetch` for REST. |
 | `connectivity` | `ConnectivityProvider`, `useIsOffline()` and `useOnReconnect(callback)` (screens refetch what failed offline). The root layout also refetches every active query when the connection returns. |
+| `push` | `PushService` (mockable) and its Expo adapter `createExpoPushService`: foreground handler, Android channel, Expo push token (empty without an EAS project id), received, tap and launch-tap events. Provided to screens by `PushProvider` in `features/notifications` (section 10.10). |
 | `permissions` | One mockable helper per capability (`permissions.location`, `.camera`, `.photos`, `.notifications`) with the states `granted`, `denied`, `blocked`, `undetermined`; `usePermission(helper)`; `openAppSettings()`. |
 | `location` | `useLocationService()` gives `{ permission, getPosition() }` behind the mockable `LocationService` interface (the Expo adapter is the only code that touches `expo-location`; tests provide a fake through `LocationServiceProvider`). `getPosition()` reads one fresh foreground fix (`Accuracy.High`, a technical timeout in `location-settings.ts`) with its accuracy (`null` when the device reports none) and the platform's mocked flag (`false` where the platform does not report it), and rejects with a `LocationError` whose `reason` is `permission`, `services-disabled`, `timeout` or `unavailable`. Never background tracking. Also in `lib`: `newUuid()` (`expo-crypto`, for `clientRequestId`), `withTimeout`, `useCountdown(seconds)` and `useDebouncedValue(value, ms)`. |
 | `media` | `createAppImageService(cameraPermission)`: `pickFromLibrary({ maxCount, maxBytes? })`, `capture({ maxBytes? })`, `prepare(images)`; always JPEG, long edge bounded, values in `image-settings.ts`. |
@@ -1005,7 +1007,7 @@ mutation answers with `{ user, account }`, so the cache stays consistent without
 | Account info | Name, username, email (with a "Verified" tag) and member-since date, read-only, with a link to Edit profile. |
 | Change password | Current, new and confirmation fields (BR-16.4 rules for immediate feedback); `INVALID_CREDENTIALS` appears on the current-password field; success toast and back. |
 | Privacy | A switch for the private account with the effect of each state in plain words (BR-12.7); going public asks first because it accepts waiting follow requests (BR-12.6). The switch shows the new value at once and returns to the old one with a toast if saving fails. |
-| Notification preferences | One `Switch` row per type from the server (all eight, localized name and description). Optimistic: the switch flips at once and rolls back with a toast on failure. |
+| Notification preferences | One `Switch` row per type from the server (all eight, localized name and description; they control push only, BR-15.5, see section 10.10). Optimistic: the switch flips at once and rolls back with a toast on failure. |
 | Language | Türkçe and English as radio-style rows. The app switches at once, the choice is stored on the device and saved with `setLanguage`; cached `staticPage` text is dropped. |
 | Blocked users | Truthful empty state until P4-10. |
 | Help and support, Privacy policy, Terms of use | `staticPage` text in the app language: a paragraph that starts with "# " is a heading (`title3`, header role), the rest is body text; "last updated" line; Help links to Send feedback. |
@@ -1215,6 +1217,53 @@ Components and cache rules:
 - Cache policies: `City` is keyed by `code`, its `places` is one cursor list per `group` and `placeGroups` is replaced as a whole; `searchUsers` and `searchCities` are one cursor list per text; `exploreSection` is one cursor list per kind and position. The cursor merge identifies an edge by its node's id, or by the user or place the node carries (an explore entry has no id of its own).
 - The visit map's regions sheet opens `/city/[cityCode]` for a visited city (the key of `VisitedCity` is the city code).
 - Icons added: `map-marker-radius-outline`, `fire`, `medal-outline`, `crosshairs-gps`, `history`, `compass-off-outline`, `city-variant-outline` (all from the one icon set).
+
+### 10.10 Notification center and push (P4-09)
+
+The notification center, the bell count and push registration. The server sends no display text
+(BR-15.3): every sentence is built on the client from `type` and the references, in both
+languages. Where a notification leads is the server's `target` and its references; the one
+exception is a follow request, which opens the requests list (where it can be answered) instead of
+the requester's profile. Visibility, order, the unread count and the omission of notifications of
+blocked or suspended people are all the server's: the app never filters or counts.
+
+| Screen or part | Contents | States |
+|---|---|---|
+| Notification center (`/notifications`, `notifications/notifications-screen.tsx`) | Native header "Notifications". One virtualized `FlatList` of `NotificationRow`s, newest first, paged by cursor (end of list and "Show more notifications"). The list header holds the push invitation (below) and a right-aligned ghost "Mark all as read" button (`check-all`), which exists only when the list has rows and is disabled when the server's unread count is 0 and no row is visibly unread. Pull to refresh; the list and the bell count are asked again whenever the screen is focused again (not on the first focus) and when a push arrives. | **Loading:** six row skeletons ("Loading notifications"). **Empty:** "Nothing here yet" (`bell-outline`, `primary`). **Error and offline:** `ApiErrorState` with a safe retry, refetches by itself when the connection returns. **Next page failed:** danger `Notice` with "Try again" under the loaded rows. **Mark all failed:** an `error` toast with the localized reason; everything stays unread. |
+| `NotificationRow` (`notifications/notification-row.tsx`) | A pressable `Card` (`md` padding, the whole row is one control). Left: the actor's `md` avatar with a small type glyph on its lower right corner (a round disc in the type's soft color with a `medium` ring); a notification without an actor shows the type glyph in a round `avatarMd` disc instead. Middle: the sentence (`body`, or `bodyStrong` while unread) and the relative time (`caption`). **Unread:** the card is `primarySoft` (text `textPrimary`, time `onPrimarySoft`, both verified pairs) and an `accent` dot sits on the right; **read:** a plain `surface` card, time in `textSecondary`. The accessibility label is "sentence. time. Unread" and the control is a button. | A tap marks the notification read (without waiting for the server; the answer writes the new unread count and the row's read state) and navigates; a type or target the app does not know shows the neutral sentence "You have a new notification" and does not navigate. |
+| Type appearance | `NEW_FOLLOWER` `account-plus-outline` (primary soft), `FOLLOW_REQUEST` `account-clock-outline` (warning soft), `FOLLOW_REQUEST_ACCEPTED` `account-check-outline` (success soft), `CHECKIN_LIKED` `heart` (accent soft), `CHECKIN_COMMENTED` `comment-text-outline` (info soft), `BADGE_EARNED` `medal-outline` (warning soft), `CHALLENGE_COMPLETED` `flag-checkered` (success soft), `MONTHLY_CHAMPION` `trophy-outline` (warning soft). Each glyph uses the matching `on...Soft` foreground. | |
+| Sentences (`notifications.text.*`) | "{name} started following you", "{name} wants to follow you", "{name} accepted your follow request", "{name} liked your check-in at {place}", "{name} commented on your check-in at {place}", "You earned the {badge} badge", "You completed the challenge {title}", "You were the champion of {month}" (month as "October 2026" from `YYYY-MM`); the optional reference (place, badge, challenge) falls back to wording without it. Turkish equivalents live beside them. | |
+| Where a row opens | `NEW_FOLLOWER`, `FOLLOW_REQUEST_ACCEPTED`: the actor's profile (own profile tab when the actor is the viewer). `FOLLOW_REQUEST`: `/follow-requests`. `CHECKIN_LIKED`, `CHECKIN_COMMENTED`: `/check-in/[id]` (the check-in; the comment is not scrolled to yet). `BADGE_EARNED`: `/badge/[id]` (`/badges` without a badge). `CHALLENGE_COMPLETED`: `/challenges`. `MONTHLY_CHAMPION`: `/leaderboard`. The Phase 5 screens fill in later; the routes already exist. | |
+| Bell count (`notifications/notification-bell.tsx`) | The Home header bell shows a `CounterBadge` with the server's `unreadNotificationCount`, never a list length. It is read when Home mounts, again whenever Home is focused again (after the center), after a notification is marked read or all are (the mutation payload's count is written to the cache), and when a push arrives while the app is open. The label reads "Notifications, 3 unread". A failed read only hides the number. | |
+| Push invitation (`notifications/push-opt-in.tsx`) | The one place the app asks for push: a `Notice` (`info`, `bell-ring-outline`) at the top of the center, because someone who opens the center wants to hear about activity. It explains first ("Turn on notifications to hear about new followers..."); only its "Continue" button shows the system dialog (the Android channel is created first). After a grant the token is registered at once. **Refused:** "Notifications are off..." with "Try again". **Blocked:** "Open settings". "Not now" is remembered per account on the device (AsyncStorage key `gezgin.pushOptIn.dismissed.<userId>`). Nothing shows once the permission is granted. The app never asks at cold start, on sign-in or anywhere else. | |
+| Notification preferences (`/settings/notifications`, P2-06) | Unchanged: eight `Switch` rows calling `updateNotificationPreference`; the intro says they choose which notifications may send a push and that everything still appears in the center (BR-15.5). | |
+
+Push (`src/lib/push` and `src/features/notifications`):
+
+- `PushService` (`lib/push/push-port.ts`) is the mockable interface; the only code that touches
+  `expo-notifications` for push is `createExpoPushService` (`expo-push-service.ts`). It shows
+  foreground pushes as a banner without sound or icon badge, creates the Android channel, reads the
+  Expo push token with the EAS project id (`extra.eas.projectId`; no id or no Firebase/APNs
+  configuration gives `null` and the app carries on without push), and reports received pushes,
+  taps (warm start) and the launch tap (cold start, read once and cleared).
+- `createPushRegistration` (`push-registration.ts`) keeps the server's record right and **never
+  asks for the permission**: `sync()` registers the token (`registerPushToken`) only when the
+  permission is already granted, again when the app returns to the foreground and when the system
+  rotates the device token (the old token is removed); `unregister()` calls `unregisterPushToken`.
+  Operations run one at a time; failures are swallowed and retried at the next trigger.
+- Sign-out: `AuthService.signOut()` first runs `beforeSignOut` (the registration's `unregister`,
+  bounded to 4 s, failures ignored), then logs out and clears tokens, caches and the session, so the
+  removal is still authenticated and a signed-out device receives nothing (BR-15.6).
+- `PushBridge` (root layout, draws nothing) registers while signed in, refreshes the bell and the
+  open center when a push arrives, and handles taps: a push carries `{ notificationId, type }`; the
+  notification is read through `notification(id)` and opened like a tap in the list. The launch tap
+  is read once the router exists and is dropped when nobody is signed in. A notification the server
+  no longer lists, or an unreachable server, opens the center instead.
+- Provided through `PushProvider` (`usePush()`); tests provide fakes (`createFakePushRuntime` in
+  `notifications/test-utils.tsx`).
+- Cache: `notifications` is one cursor list per viewer (`cursorList(false)`); `Notification` is
+  normalized by `id`, so reading one updates every list that holds it; marking all read updates
+  every cached `Notification` and writes the count 0.
 
 ## 11. Badge artwork system
 

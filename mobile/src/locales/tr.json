@@ -78,6 +78,35 @@
     "discoverPlaces": "Mekanları keşfet",
     "signOut": "Çıkış yap"
   },
+  "notifications": {
+    "channelName": "Gezgin bildirimleri",
+    "title": "Bildirimler",
+    "loading": "Bildirimler yükleniyor",
+    "emptyTitle": "Henüz bir şey yok",
+    "emptyBody": "Yeni takipçiler, beğeniler, yorumlar ve ödüller burada görünecek.",
+    "more": "Daha fazla bildirim göster",
+    "moreErrorTitle": "Daha fazla bildirim yüklenemedi",
+    "markAllRead": "Tümünü okundu işaretle",
+    "unread": "Okunmadı",
+    "optIn": {
+      "title": "Güncellemeleri telefonunda al"
+    },
+    "text": {
+      "NEW_FOLLOWER": "{{name}} seni takip etmeye başladı",
+      "FOLLOW_REQUEST": "{{name}} seni takip etmek istiyor",
+      "FOLLOW_REQUEST_ACCEPTED": "{{name}} takip isteğini kabul etti",
+      "CHECKIN_LIKED": "{{name}} check-in'ini beğendi",
+      "CHECKIN_LIKEDWithPlace": "{{name}}, {{place}} check-in'ini beğendi",
+      "CHECKIN_COMMENTED": "{{name}} check-in'ine yorum yaptı",
+      "CHECKIN_COMMENTEDWithPlace": "{{name}}, {{place}} check-in'ine yorum yaptı",
+      "BADGE_EARNED": "Yeni bir rozet kazandın",
+      "BADGE_EARNEDNamed": "{{badge}} rozetini kazandın",
+      "CHALLENGE_COMPLETED": "Bir meydan okumayı tamamladın",
+      "CHALLENGE_COMPLETEDNamed": "{{challenge}} meydan okumasını tamamladın",
+      "MONTHLY_CHAMPION": "{{month}} şampiyonusun",
+      "UNKNOWN": "Yeni bir bildirimin var"
+    }
+  },
   "settingsGroups": {
     "you": "Hesabın",
     "app": "Uygulama",

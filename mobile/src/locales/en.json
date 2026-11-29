@@ -78,6 +78,35 @@
     "discoverPlaces": "Discover places",
     "signOut": "Sign out"
   },
+  "notifications": {
+    "channelName": "Gezgin notifications",
+    "title": "Notifications",
+    "loading": "Loading notifications",
+    "emptyTitle": "Nothing here yet",
+    "emptyBody": "New followers, likes, comments and rewards will show up here.",
+    "more": "Show more notifications",
+    "moreErrorTitle": "More notifications could not be loaded",
+    "markAllRead": "Mark all as read",
+    "unread": "Unread",
+    "optIn": {
+      "title": "Get updates on your phone"
+    },
+    "text": {
+      "NEW_FOLLOWER": "{{name}} started following you",
+      "FOLLOW_REQUEST": "{{name}} wants to follow you",
+      "FOLLOW_REQUEST_ACCEPTED": "{{name}} accepted your follow request",
+      "CHECKIN_LIKED": "{{name}} liked your check-in",
+      "CHECKIN_LIKEDWithPlace": "{{name}} liked your check-in at {{place}}",
+      "CHECKIN_COMMENTED": "{{name}} commented on your check-in",
+      "CHECKIN_COMMENTEDWithPlace": "{{name}} commented on your check-in at {{place}}",
+      "BADGE_EARNED": "You earned a new badge",
+      "BADGE_EARNEDNamed": "You earned the {{badge}} badge",
+      "CHALLENGE_COMPLETED": "You completed a challenge",
+      "CHALLENGE_COMPLETEDNamed": "You completed the challenge {{challenge}}",
+      "MONTHLY_CHAMPION": "You were the champion of {{month}}",
+      "UNKNOWN": "You have a new notification"
+    }
+  },
   "settingsGroups": {
     "you": "Your account",
     "app": "App",
