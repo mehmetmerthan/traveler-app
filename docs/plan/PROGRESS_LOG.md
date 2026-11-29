@@ -442,3 +442,12 @@
 - Verification (Coordinator runs): `bash scripts/verify-backend.sh` → PASS before review (1368); after the fix round the full gate once with P5-10 → `VERIFY-ALL: PASS` (backend 1376 run / 0 failed; mobile 111 suites, 1536 tests). `VisibilityMatrixIT` has the badges and badge-progress rows over all 14 relationships; `PrivacyEnumerationIT` probes both badge roots.
 - Decisions: D-080 (BR-7.4 clarified) · Human to-do: none
 - Follow-ups: STATE rows P5-04 (`grantReward`, `reevaluate`), P5-05 (`grantMonthlyWinner`, `MONTHLY_CHAMPION`), P6-01 (zone sync, deactivation counters), P5-GATE (badge points in the smoke).
+
+## 2026-11-29 19:29 — P5-11 — DONE
+- Owner: mobile-dev · Fix rounds: 0 · Review: none
+- Summary: The leaderboard tab with in-screen audience and period controls (the last choice kept per user), a podium for server ranks 1 to 3 with ink-ringed medals, rows with rank, identity, points and the special achievement badge, the viewer's own row in place or pinned from the viewer entry (or "Not ranked yet"), cursor paging with retry, refresh on pull, focus and reconnect, and four designed empty states. The `/leaderboard-filters` modal route was removed (with its placeholder copy and tests) in favor of the in-screen controls.
+- Key paths: `mobile/src/features/leaderboard/`, `mobile/src/lib/{apollo,routes}.ts`, `mobile/app/(app)/_layout.tsx`, DESIGN_SYSTEM §9, §10.1, §10.14
+- Verification (Coordinator run): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (112 suites, 1561 tests; codegen OK; i18n 1032 keys each; expo-doctor 20/20). Committed alone with a path-limited add while P5-04 runs; no schema file differs from HEAD.
+- Decisions: D-081 · Human to-do: none
+- Device QA: 5 items added to HANDOFF §4 (podium and large fonts, screen readers, the pinned row, paging and refresh, empty-state actions and the saved view).
+- Follow-ups: none.

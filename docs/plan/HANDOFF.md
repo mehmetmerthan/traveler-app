@@ -236,6 +236,13 @@ the list above.)*
 - [ ] The per-second countdown with a screen reader (not noisy); progress bar and "Completed" tag contrast; title and reward rows wrapping at the largest font scale; reward badge art at `sm` in locked and earned looks.
 - [ ] Pull to refresh and pagination on each tab; the offline banner and retry on a real connection loss; dates near midnight in another time zone; Turkish plural strings read aloud.
 
+**P5-11 — Leaderboard** (needs the backend from P5-05)
+- [ ] The podium in light and dark: the 2-1-3 arrangement, first place higher, ink rings visible on gold, silver and bronze, names truncating cleanly; at 200 % font scale on a narrow screen nothing clips (podium columns, segmented controls, the pinned row).
+- [ ] Screen readers on the segmented controls (group names, selected state) and on podium and row labels; the 44 pt target of the special badge.
+- [ ] The pinned viewer row on a long board (50+ rows): above the tab bar without overlap or double safe-area padding, and the in-place highlight when the own row loads.
+- [ ] "Show more", end-of-list paging, pull to refresh, refetch on tab focus and after airplane mode; the monthly medal at 40 pt in a row and its badge detail.
+- [ ] The empty-state actions ("Find people", "Check in"); the saved view survives a restart and is not reused by another account.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

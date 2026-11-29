@@ -8,7 +8,6 @@ import { Button, EmptyState, IconButton, Screen, useTheme, type IconName } from 
 /** Ids of the screens whose copy lives under `screens.<id>` in the locale files. */
 export const placeholderIds = [
   'home',
-  'leaderboard',
   'likers',
   'place',
   'visitMap',
@@ -16,7 +15,6 @@ export const placeholderIds = [
   'badges',
   'badge',
   'challenges',
-  'leaderboardFilters',
   'notifications',
 ] as const;
 

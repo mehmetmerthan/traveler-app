@@ -157,10 +157,6 @@
       "title": "Akışın yolda",
       "body": "Takip ettiklerinin check-in'leri burada görünecek."
     },
-    "leaderboard": {
-      "title": "Liderlik",
-      "body": "Gezginlerin puana göre sıralaması burada görünecek."
-    },
     "likers": {
       "title": "Beğenenler",
       "body": "Bu check-in'i beğenen kişiler burada görünecek."
@@ -194,10 +190,6 @@
     "challenges": {
       "title": "Meydan okumalar",
       "body": "Katılabileceğin meydan okumalar burada görünecek."
-    },
-    "leaderboardFilters": {
-      "title": "Liderlik filtreleri",
-      "body": "Dönemi ve kimlerle kıyaslanacağını seçme burada olacak."
     },
     "notifications": {
       "title": "Bildirimler",
@@ -1486,5 +1478,63 @@
     },
     "nameAndVisits": "{{name}}, {{visits}}",
     "none": "Henüz ziyaret yok"
+  },
+  "leaderboard": {
+    "loading": "Sıralama yükleniyor",
+    "audience": {
+      "label": "Kiminle karşılaştırılsın",
+      "GLOBAL": "Herkes",
+      "FRIENDS": "Arkadaşlar"
+    },
+    "period": {
+      "label": "Dönem",
+      "THIS_MONTH": "Bu ay",
+      "ALL_TIME": "Tüm zamanlar"
+    },
+    "caption": {
+      "THIS_MONTH": "{{month}} ayında kazanılan puanlar",
+      "ALL_TIME": "Başlangıçtan beri kazanılan puanlar"
+    },
+    "podium": "İlk üç",
+    "pointsUnit": "puan",
+    "rowLabel": "{{rank}}. sıra, {{name}}, @{{username}}, {{points}} puan. Profili açar.",
+    "specialBadge": "{{name}}, {{month}} ayın birincisi rozeti. Rozeti açar.",
+    "you": "Sen",
+    "yourRank": "Sıran",
+    "viewerLabel": "Sıran {{rank}}, {{points}} puanın var",
+    "unrankedLabel": "Henüz sıralamada değilsin",
+    "unrankedTitle": "Henüz sıralamada değilsin",
+    "unrankedHint": {
+      "THIS_MONTH": "Sıralamaya girmek için bu ay ilk puanlarını kazan.",
+      "ALL_TIME": "İlk puanlarını kazanıp sıralamaya girmek için bir yerde check-in yap."
+    },
+    "more": "Daha fazla göster",
+    "moreErrorTitle": "Sıralamanın devamı yüklenemedi",
+    "empty": {
+      "noFriends": {
+        "title": "Karşılaştırmak için biriyle bağlantı kur",
+        "body": "Arkadaşlar sıralaması, takip ettiğin kişileri ve seni gösterir. Kimin önde olduğunu görmek için birkaç gezgini takip et.",
+        "action": "Kişi bul"
+      },
+      "friendsQuiet": {
+        "THIS_MONTH": {
+          "title": "Arkadaşların henüz puan kazanmadı",
+          "body": "Takip ettiğin kimse bu ay puan kazanmadı. Bir check-in seni sıralamaya sokar."
+        },
+        "ALL_TIME": {
+          "title": "Arkadaşların henüz puan kazanmadı",
+          "body": "Takip ettiğin kimse henüz puan kazanmadı. Bir check-in seni sıralamaya sokar."
+        }
+      },
+      "month": {
+        "title": "Yeni bir ay, açık bir sıralama",
+        "body": "Bu ay henüz kimse puan kazanmadı. Bir yerde check-in yap, ilk sen ol.",
+        "action": "Check-in yap"
+      },
+      "generic": {
+        "title": "Henüz sıralamada kimse yok",
+        "body": "Check-in puanları gezginleri sıralamaya taşır. Biraz sonra tekrar bak."
+      }
+    }
   }
 }

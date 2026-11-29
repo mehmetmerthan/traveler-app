@@ -66,7 +66,6 @@ export const routes = {
     return href(`/badge/${enc(badgeId)}${query.length > 0 ? `?${query.join('&')}` : ''}`);
   },
   challenges: href('/challenges'),
-  leaderboardFilters: href('/leaderboard-filters'),
   // Notifications
   notifications: href('/notifications'),
   // Settings

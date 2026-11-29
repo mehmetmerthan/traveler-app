@@ -821,7 +821,8 @@ Inventory for later tasks; each is composed from the components above.
 - **Built (P5-07):** `BadgeArt` (`src/ui/components/badge-art/`): any badge drawn as vector art from its artwork key, group, tier, state (`earned`, `locked`, `inProgress` with a 0 to 1 progress) and size (`sm`, `md`, `lg`, `xl`); props `name`, `monthLabel`, `decorative`; also exports `describeBadgeArt` and `resolveBadgeArt` (what is drawn, without drawing it) and `hometownArtworkKey`. Full specification in section 11. Uses `react-native-svg`.
 - **Built (P5-08):** `Points`, `NotEligible` and `Rewards` (`src/features/checkin/result-parts.tsx`), `useResultCelebration` (queues the badge and challenge celebrations) and `useCountUp` (`src/features/checkin/`); specs in sections 10.3 and 10.3a. `Celebration` gained `detail`, `step`, `skipAllLabel`, `dismissAll()` and scrim-tap skipping (section 7.4).
 - **Built (P5-10):** `ChallengeCard`, `RemainingTime` and `ChallengeCardsSkeleton` (`src/features/challenges/challenge-card.tsx`), `ChallengeEmblem` and the device record of celebrated completions; specs in section 10.13.
-- **Domain (later):** LeaderboardRow, PointsBreakdown. (`Celebration` and `PermissionPrompt` exist since P1-04, section 9.5.)
+- **Built (P5-11):** `LeaderboardRow`, `Podium`, `ViewerRow`, `SpecialBadge` and `LeaderboardSkeleton` (`src/features/leaderboard/leaderboard-row.tsx`); specs in section 10.14.
+- **Domain (later):** PointsBreakdown. (`Celebration` and `PermissionPrompt` exist since P1-04, section 9.5.)
 
 ### 9.6a Application infrastructure (P1-04)
 
@@ -864,7 +865,7 @@ requirement stays reachable; record such changes here.
 | Check-in | Nearby places and search, Compose, Result and celebration, Check-in detail with comments, Edit check-in, Likers, Photo viewer | §7–9 |
 | Places | Place detail, City page, Search results (users, places, cities) | §10–11 |
 | Profile | Own profile (Overview, Check-ins), Other user's profile, Edit profile, Hometown picker, Followers, Following, Follow requests, Visit map, Statistics | §12–16, §19, §24 |
-| Gamification | Badge collection, Badge detail, Challenges (Active, Completed, Past), Leaderboard filters | §18–22 |
+| Gamification | Badge collection, Badge detail, Challenges (Active, Completed, Past), Leaderboard | §18–22 |
 | Notifications | Notification center | §23 |
 | Settings | Settings home, Account info, Change password, Privacy, Notification preferences, Language, Blocked users, Help and support, Send feedback, Privacy policy, Terms of use, Delete account | §25 |
 | Safety | Report dialog, Block confirmation | §27 |
@@ -910,7 +911,7 @@ are i18n keys translated by `FormField`.
 | Home feed | `/` | `(tabs)/index.tsx` | `feed/home-screen` (wordmark, notification bell, Challenges entry, the feed of check-in cards; section 10.7) |
 | Explore | `/explore` | `(tabs)/explore.tsx` | `explore/explore-screen` (section 10.9) |
 | Check-in (action) | `/check-in` redirects to `/new-check-in`; the bar opens the flow directly | `(tabs)/check-in.tsx` | none (action) |
-| Leaderboard | `/leaderboard` | `(tabs)/leaderboard.tsx` | `leaderboard/leaderboard-screen` |
+| Leaderboard (audience and period controls in the screen) | `/leaderboard` | `(tabs)/leaderboard.tsx` | `leaderboard/leaderboard-screen` (built in P5-11, section 10.14) |
 | Profile (own: Overview, Check-ins) | `/profile` | `(tabs)/profile.tsx` | `profile/profile-screen` |
 
 **Check-in** (modal stack `app/(app)/new-check-in/`, layout `checkin/check-in-flow-layout`; the
@@ -955,7 +956,6 @@ close button dismisses the whole modal):
 | Badge collection | `/badges` | `badges.tsx` |
 | Badge detail | `/badge/[badgeId]` | `badge/[badgeId].tsx` |
 | Challenges (Active, Completed, Past in-screen tabs) | `/challenges` | `challenges.tsx` (built in P5-10, section 10.13) |
-| Leaderboard filters (modal) | `/leaderboard-filters` | `leaderboard-filters.tsx` |
 | Notification center | `/notifications` | `notifications.tsx` |
 
 **Settings** (files under `app/(app)/settings/`)
@@ -1358,6 +1358,24 @@ and the bare numbers.
 | `RemainingTime` | A timer glyph and "3 days 5 hours left": days and hours, hours and minutes under a day, minutes and seconds under an hour, seconds under a minute, "Ending now" at 0. It counts down once per second from the server's `remainingSeconds` (`useCountdown`) and starts again from each new answer; the device clock and the end date are never read. Under an hour it is set in `label` weight and `textPrimary`. Units are localized plural strings (`challenges.time.*`). |
 | Celebration outside the check-in flow | Opening Challenges plays the extended `Celebration` (D-077) for each completion the device has not shown yet: trophy emblem (`ChallengeEmblem`), "Challenge completed", the title, the description, "+points"; several in a row show "1 of n", "Next" and "Skip all". Reduce motion follows the component. The device keeps, per user, a baseline time and the completed ids already shown (`celebrated-challenges.ts`); the check-in result records the completions it shows (celebrated or replayed). A completion plays only when it is newer than the baseline and not recorded, and it is recorded before it plays. |
 | Entry points | The Home header and the Profile Overview entry (`ChallengesEntry`, `challenges-entry`) open `/challenges`; a `CHALLENGE_COMPLETED` notification opens it too (section 10.10). No counts are shown on the entries: no server field gives one cheaply. |
+
+### 10.14 Leaderboard (P5-11)
+
+The tab shows one of the four views of BR-10.1 (audience Everyone or Friends, period This month or All time).
+The choice is made with two in-screen `SegmentedControl`s above the list, not in a modal, so switching is one
+tap; the route map therefore has no `/leaderboard-filters` route (decision proposed in the P5-11 report). The last choice
+is kept on the device per user (`gezgin.leaderboardView.<userId>` in the `PreferenceStore`); a damaged value
+reads as Everyone and This month. Ranks, points, the order, the month and the viewer's own place are the
+server's; the app never counts or sorts (the feature folder is covered by the no-rule-values guard).
+
+| Screen or part | Contents and behavior |
+|---|---|
+| Leaderboard (`/leaderboard`, `leaderboard/leaderboard-screen.tsx`) | `ScreenHeader` "Leaderboard", the two controls (group names "Who to compare with" and "Period"), a `caption` line ("Points earned in Nov 2026" from the server's `month`, or "Points earned since the start"), the `Podium`, then one `Card` row per rank from 4, a "Show more" footer (`LoadMoreFooter`, cursor paging; reaching the end of the list loads too), pull to refresh, a refresh when the tab is seen again and when the connection returns. The podium takes the entries whose server rank is 1, 2 or 3, never the first three rows by position. |
+| `Podium` | A `Card` with three columns in the order second, first, third. First place stands higher (no top padding against `lg`) and larger (`RankMedal` `lg` and avatar `lg` against `md`). Each column: `RankMedal`, avatar, first name (`bodyStrong`), `@username`, points (`numeralSmall`) and the special badge. The medals keep their `onRank` ink ring and visible number (sections 4.2 and 11.3), so the 3:1 non-text contrast and the rank without color are met. A column opens the profile; its spoken name is "Rank 2, Ada Lovelace, @ada, 1,200 points. Opens the profile." |
+| `LeaderboardRow` | A `Card` (`md` padding): `RankMedal` `sm` (a plain number from rank 4), avatar `md`, name (`bodyStrong`) over `@username` (`caption`), points (`numeralSmall`) over "points" (`caption`), and on the right the special achievement badge. The row opens the profile through `useOpenProfile` (the own profile tab for the viewer); the badge is its own 44 pt target. The viewer's own row (the server's `viewerRelationship` is `SELF`) sits on `primarySoft`. A private account shows exactly the basic identity the server sent (BR-10.8). |
+| `SpecialBadge` | `BadgeArt` `sm`, earned look, with the month label, for the user's most recent monthly winner badge (BR-10.9); nothing without one. Opens `/badge/[id]` with `userId` and `month`. Spoken name: "October Champion, monthly winner badge Oct 2026. Opens the badge." |
+| `ViewerRow` | Pinned under the list (outside the scroll) when the viewer is not among the loaded rows: a `primarySoft` `Card` with `RankMedal` `sm`, "You" with a primary `Tag` "Your rank", points and the special badge, all from `viewer`. Unranked (`isRanked` false): a flag glyph, "Not ranked yet" and "Earn your first points this month to join the ranking." (All time: "Check in somewhere to earn your first points and join the ranking."); no numbers. When the viewer's row is on a loaded page it is shown in place and nothing is pinned. |
+| States | **Loading:** `LeaderboardSkeleton` (podium and four rows; rows only for the next page). **Error or offline:** `ApiErrorState` with a safe retry. **Empty (designed):** Friends and the viewer follows nobody (read from the own profile's `followingCount`, only while the list is empty): "Follow people to compare" with "Find people" (opens search); Friends with follows: "No points among friends yet"; Everyone, This month: "A fresh month, an open board" with "Check in"; All time: "Nobody is ranked yet". The pinned `ViewerRow` stays under an empty list. **Next page failed:** `Notice` with retry that keeps the loaded rows. |
 
 ## 11. Badge artwork system
 

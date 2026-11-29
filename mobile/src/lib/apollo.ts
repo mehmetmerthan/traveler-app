@@ -127,6 +127,8 @@ export function createAppCache() {
           notifications: cursorList(false),
           // The viewer's challenges: one list per section (active, completed, past).
           challenges: cursorList(['section']),
+          // One leaderboard per view (audience and period); the viewer's own entry is replaced by the newest answer.
+          leaderboard: cursorList(['audience', 'period']),
           // Search results: one list per search text. The explore "see all" list is one list per
           // section and position.
           searchUsers: cursorList(['text']),

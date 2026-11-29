@@ -235,13 +235,6 @@ describe('pushed screens', () => {
     expect(screen.queryByRole('button', { name: 'Likes' })).toBeNull();
   });
 
-  it('opens the leaderboard filters from the Leaderboard tab', async () => {
-    signedIn();
-    await renderRouter(appRoot, { initialUrl: '/leaderboard' });
-    await fireEvent.press(await screen.findByTestId('leaderboard-filters'));
-    expect(await screen.findByTestId('screen-leaderboardFilters')).toBeTruthy();
-  });
-
   it('submits an Explore search to the search results', async () => {
     signedIn();
     await renderRouter(appRoot, { initialUrl: '/explore' });

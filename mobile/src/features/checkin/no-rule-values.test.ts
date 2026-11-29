@@ -10,6 +10,7 @@ import path from 'node:path';
 const roots = [
   'features/checkin',
   'features/challenges',
+  'features/leaderboard',
   'features/places',
   'features/feed',
   'features/social',

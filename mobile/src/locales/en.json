@@ -157,10 +157,6 @@
       "title": "Your feed is on its way",
       "body": "Check-ins from people you follow will appear here."
     },
-    "leaderboard": {
-      "title": "Leaderboard",
-      "body": "Rankings of travelers by points will appear here."
-    },
     "likers": {
       "title": "Likes",
       "body": "People who liked this check-in will appear here."
@@ -194,10 +190,6 @@
     "challenges": {
       "title": "Challenges",
       "body": "Challenges you can join will appear here."
-    },
-    "leaderboardFilters": {
-      "title": "Leaderboard filters",
-      "body": "Choosing the period and who to compare with will be here."
     },
     "notifications": {
       "title": "Notifications",
@@ -1486,5 +1478,63 @@
     },
     "nameAndVisits": "{{name}}, {{visits}}",
     "none": "No visits yet"
+  },
+  "leaderboard": {
+    "loading": "Loading the leaderboard",
+    "audience": {
+      "label": "Who to compare with",
+      "GLOBAL": "Everyone",
+      "FRIENDS": "Friends"
+    },
+    "period": {
+      "label": "Period",
+      "THIS_MONTH": "This month",
+      "ALL_TIME": "All time"
+    },
+    "caption": {
+      "THIS_MONTH": "Points earned in {{month}}",
+      "ALL_TIME": "Points earned since the start"
+    },
+    "podium": "Top three",
+    "pointsUnit": "points",
+    "rowLabel": "Rank {{rank}}, {{name}}, @{{username}}, {{points}} points. Opens the profile.",
+    "specialBadge": "{{name}}, monthly winner badge {{month}}. Opens the badge.",
+    "you": "You",
+    "yourRank": "Your rank",
+    "viewerLabel": "Your rank is {{rank}} with {{points}} points",
+    "unrankedLabel": "You are not ranked yet",
+    "unrankedTitle": "Not ranked yet",
+    "unrankedHint": {
+      "THIS_MONTH": "Earn your first points this month to join the ranking.",
+      "ALL_TIME": "Check in somewhere to earn your first points and join the ranking."
+    },
+    "more": "Show more",
+    "moreErrorTitle": "Could not load more of the leaderboard",
+    "empty": {
+      "noFriends": {
+        "title": "Follow people to compare",
+        "body": "Your friends board shows the people you follow and you. Follow a few travelers to see who is ahead.",
+        "action": "Find people"
+      },
+      "friendsQuiet": {
+        "THIS_MONTH": {
+          "title": "No points among friends yet",
+          "body": "Nobody you follow has earned points this month. A check-in puts you on the board."
+        },
+        "ALL_TIME": {
+          "title": "No points among friends yet",
+          "body": "Nobody you follow has earned points yet. A check-in puts you on the board."
+        }
+      },
+      "month": {
+        "title": "A fresh month, an open board",
+        "body": "Nobody has earned points this month yet. Check in somewhere to be first.",
+        "action": "Check in"
+      },
+      "generic": {
+        "title": "Nobody is ranked yet",
+        "body": "Points from check-ins put travelers on the board. Check back soon."
+      }
+    }
   }
 }

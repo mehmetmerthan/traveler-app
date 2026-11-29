@@ -103,7 +103,6 @@ const signedInScreens: [string, string, string][] = [
   ['Badges', String(routes.badges), 'screen-badges'],
   ['Badge', String(routes.badge('b1')), 'screen-badge'],
   ['Challenges', String(routes.challenges), 'screen-challenges'],
-  ['Leaderboard filters', String(routes.leaderboardFilters), 'screen-leaderboardFilters'],
   ['Notifications', String(routes.notifications), 'screen-notifications'],
   ['Settings', String(routes.settings), 'screen-settings'],
   ['Account info', String(routes.settingsAccount), 'screen-settingsAccount'],

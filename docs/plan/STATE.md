@@ -11,9 +11,9 @@
 
 - **Current phase:** P5 — Gamification
 - **Next task:** P5-04 (backend) with P5-11 (mobile) in parallel
-- **In flight:** none
+- **In flight:** P5-04 (backend-dev)
 - **Notes:** P5-01 to P5-03 and P5-07 to P5-10 committed. Next: P5-04 (challenge engine; review required) with P5-11 (leaderboard); then P5-05, P5-06 and P5-GATE.
-- **Last updated:** 2026-11-29 19:10 by the Coordinator
+- **Last updated:** 2026-11-29 19:29 by the Coordinator
 
 ## Tasks
 
@@ -88,14 +88,14 @@
 | P5-01 | Contract: gamification | backend-dev | DONE | 2026-11-29 17:34 | 6 queries in 5 new schema files with stubs; P3-01 types only grew; 1253 backend tests; D-074 |
 | P5-02 | Backend: points engine | backend-dev | DONE | 2026-11-29 18:13 | Ledger with BR-4.3 key, totals, check-in awards and reversals, re-earnable first visits, finalized months, history, award API; 1303 backend tests; review CHANGES_REQUIRED (finalized-month race) fixed in 1 round; D-076 |
 | P5-03 | Backend: badge engine and catalog | backend-dev | DONE | 2026-11-29 19:10 | 50 + 3 seeded badges, every BR-7.3 rule, once-only grants with points and notifications, collection and detail, flagged check-ins earn no place badges; 1376 backend tests; review CHANGES_REQUIRED fixed in 1 round; D-080 |
-| P5-04 | Backend: challenge engine | backend-dev | TODO | — | From P3-03 (D-060): add completed challenge ids and progress to `CheckInAwards` and resolve them in `gamification/CheckInRewardsController`. From P4-04 (D-071): create CHALLENGE_COMPLETED through NotificationDirectory, add the foreign key on notification.challenge_id and fill the Notification.challenge resolver. From P5-01 (D-074): challenges(section) is the viewer's own with server-computed remainingSeconds. From P5-02: award CHALLENGE_COMPLETED with PointLedger.award (source USER_CHALLENGE and its id), order GamificationOrder.CHALLENGES, fill PointTransaction.challengeTitle through a schema mapping. From P5-03: grant a challenge's reward badge with BadgeEngine.grantReward, then call BadgeEngine.reevaluate once (BR-5 step 7) |
+| P5-04 | Backend: challenge engine | backend-dev | IN_PROGRESS | 2026-11-29 19:11 | From P3-03 (D-060): add completed challenge ids and progress to `CheckInAwards` and resolve them in `gamification/CheckInRewardsController`. From P4-04 (D-071): create CHALLENGE_COMPLETED through NotificationDirectory, add the foreign key on notification.challenge_id and fill the Notification.challenge resolver. From P5-01 (D-074): challenges(section) is the viewer's own with server-computed remainingSeconds. From P5-02: award CHALLENGE_COMPLETED with PointLedger.award (source USER_CHALLENGE and its id), order GamificationOrder.CHALLENGES, fill PointTransaction.challengeTitle through a schema mapping. From P5-03: grant a challenge's reward badge with BadgeEngine.grantReward, then call BadgeEngine.reevaluate once (BR-5 step 7) |
 | P5-05 | Backend: leaderboards and monthly close | backend-dev | TODO | — | From P4-04 (D-071): create MONTHLY_CHAMPION (with its month) through NotificationDirectory. From P5-01 (D-074): confirm or refine dense ranks over the rows the viewer can see (record the outcome); the viewer entry is in every response. From P5-02: monthly_close (month, finalized_at) exists and P5-05 writes it; close the reversal race as DATA_MODEL §10 recommends (commit the marker before freezing, read the month rows FOR SHARE, never hold a month lock while needing stats rows). From P5-03: grant winner badges with BadgeEngine.grantMonthlyWinner(user, rank, month, at), which sends no BADGE_EARNED — the close creates MONTHLY_CHAMPION itself |
 | P5-06 | Backend: statistics | backend-dev | TODO | — | From P5-01 (D-074): userStatistics is nullable (null when hidden) and carries every BR-21.1 figure plus most visited place and city, longest streak, category distribution and province progress |
 | P5-07 | Mobile: badge artwork system | mobile-dev | DONE | 2026-11-29 17:59 | BadgeArt: 50 original glyphs, monthly medals, 81 hometown plates, colorless states, fallbacks, contrast ring; 1442 mobile tests; D-075 |
 | P5-08 | Mobile: check-in result and celebration | mobile-dev | DONE | 2026-11-29 18:20 | Breakdown with count-up, non-eligible cards, sequenced celebrations with skip, quiet replays, reduce motion; 1460 mobile tests; D-077 |
 | P5-09 | Mobile: badges, hometown, statistics and profile overview | mobile-dev | DONE | 2026-11-29 18:41 | Badge collection and detail, statistics with province grid, hometown plate, composed Overview for own and others; 1492 mobile tests; D-078 |
 | P5-10 | Mobile: challenges | mobile-dev | DONE | 2026-11-29 19:10 | Active, Completed and Past tabs with progress cards and a server-driven countdown, once-only celebrations outside the check-in flow; 1536 mobile tests; D-079 |
-| P5-11 | Mobile: leaderboard | mobile-dev | TODO | — | From P1-01 review (NOTE-3): podium rank colors need a ring or outline to reach 3:1 non-text contrast |
+| P5-11 | Mobile: leaderboard | mobile-dev | DONE | 2026-11-29 19:29 | In-screen filters, podium by server rank, special badges, pinned viewer row, paging, empty states; filters modal removed; 1561 mobile tests; D-081 |
 | P5-GATE | Phase 5 gate | coordinator | TODO | — | From P3-GATE: the Phase 3 smoke module asserts an empty points breakdown and empty badge and challenge lists (marked "Phase 5 fills them"); update those assertions when the smoke is extended. From P5-02: a first check-in now earns points (175 in the smoke's Phase 3 setup) |
 
 ### Phase 6 — Administration, hardening and handoff
