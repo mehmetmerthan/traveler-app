@@ -56,6 +56,8 @@ The mobile app never contains these numbers.
 | `leaderboard.pageSize` | 50 | Default page size |
 | `places.nearbyRadiusMeters` | 1000 | Nearby search radius for the check-in screen |
 | `places.cacheRefreshDays` | 30 | Provider-sourced place data older than this is refreshed |
+| `explore.previewSize` | 10 | Items in each explore section preview (the server clamps it to 1 to 10); added in P4-05 (D-073) |
+| `report.maxPerHour` | 10 | Reports one user may file in a sliding hour; added in P4-05 (D-073) |
 
 Per-category radius overrides and per-place radius overrides exist (SEED_CATALOG §1, §3).
 Effective radius = place override, else category override, else `checkin.defaultRadiusMeters`.

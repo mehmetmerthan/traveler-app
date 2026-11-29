@@ -24,7 +24,7 @@ class SettingsRegistryTest {
         for (SettingKey<?> key : Settings.all()) {
             registered.put(key.name(), key.defaultValue());
         }
-        assertThat(documented).as("BR-2 table was found and parsed").hasSize(21);
+        assertThat(documented).as("BR-2 table was found and parsed").hasSize(23);
         assertThat(registered).containsExactlyInAnyOrderEntriesOf(Map.copyOf(documented));
     }
 

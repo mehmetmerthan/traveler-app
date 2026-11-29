@@ -38,15 +38,15 @@ class PlaceRepository {
     /** Everything the text query needs. */
     record TextCriteria(String foldedText, Double latitude, Double longitude, int limit, Instant freshAfter) {}
 
-    private static final String SELECT = """
+    static final String SELECT = """
             p.id, p.provider, p.external_id, p.name, p.category_code, c.name_tr, c.name_en,
             c.checkin_radius_m AS category_radius_m, p.latitude, p.longitude, p.address, p.locality, p.admin_area,
             p.province_code, p.country_code, p.photo_url, p.photo_attribution, p.checkin_radius_m, p.last_synced_at""";
 
-    private static final String FROM = " FROM place p JOIN place_category c ON c.code = p.category_code ";
+    static final String FROM = " FROM place p JOIN place_category c ON c.code = p.category_code ";
 
     /** Seeded places are always served; a provider row only while its last sync is inside the refresh window (BR-18.3). */
-    private static final String FRESH = " (p.provider = 'SEED' OR p.last_synced_at >= :freshAfter) ";
+    static final String FRESH = " (p.provider = 'SEED' OR p.last_synced_at >= :freshAfter) ";
 
     private static final RowMapper<PlaceRow> ROW = (rs, n) -> map(rs);
 
@@ -56,7 +56,7 @@ class PlaceRepository {
         this.jdbc = jdbc;
     }
 
-    private static PlaceRow map(ResultSet rs) throws SQLException {
+    static PlaceRow map(ResultSet rs) throws SQLException {
         OffsetDateTime synced = rs.getObject("last_synced_at", OffsetDateTime.class);
         Double distance = null;
         if (hasColumn(rs, "distance")) {
@@ -183,7 +183,7 @@ class PlaceRepository {
         return spec.query(ROW).list();
     }
 
-    private static StatementSpec bindBox(StatementSpec spec, double latitude, double longitude, BoundingBox box) {
+    static StatementSpec bindBox(StatementSpec spec, double latitude, double longitude, BoundingBox box) {
         return spec.param("lat", latitude).param("lng", longitude)
                 .param("minLat", box.minLatitude()).param("maxLat", box.maxLatitude())
                 .param("minLng", box.minLongitude()).param("maxLng", box.maxLongitude());

@@ -12,9 +12,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * The Phase 4 contract (API_CONTRACT section 10, "Social" and the sections after it): every new operation needs a token,
- * is mapped, and its document, which selects every field of its payload, is valid against the schema. Until P4-02 to
- * P4-05 implement them, a signed-in caller gets NOT_IMPLEMENTED (API_CONTRACT section 9, step 4). Each backend task
- * removes its operations from {@link #stubs()} when it implements them and tests them by behavior.
+ * is mapped, and its document, which selects every field of its payload, is valid against the schema. Every operation of
+ * the phase is implemented (P4-02 to P4-05) and tested by behavior in the integration tests of its area; this class keeps
+ * the contract-level checks: a token first, and a document that selects every field of every payload is accepted.
  */
 class SocialContractIT extends IntegrationTestBase {
 
@@ -62,7 +62,7 @@ class SocialContractIT extends IntegrationTestBase {
         String follow = "{ user { " + USER + " } viewer { " + USER + " } }";
         String block = "{ userId isBlocked viewer { " + USER + " } }";
         return Stream.of(
-                Arguments.of("followers", "{ followers(userId: \"%s\", first: 10, after: \"x\") %s }"
+                Arguments.of("followers", "{ followers(userId: \"%s\", first: 10) %s }"
                         .formatted(ID, USER_CONNECTION)),
                 Arguments.of("following", "{ following(userId: \"%s\") %s }".formatted(ID, USER_CONNECTION)),
                 Arguments.of("incomingFollowRequests", """
@@ -131,30 +131,32 @@ class SocialContractIT extends IntegrationTestBase {
         assertThat(response.errorCode()).isEqualTo("UNAUTHENTICATED");
     }
 
-    /** Every Phase 4 operation, with a document that selects every field of its answer. */
-    static Stream<Arguments> stubs() {
+    /**
+     * The search, explore, city and report operations (P4-05): a document that selects every field of the answer, and the
+     * error code a signed-in caller gets for it (null: an answer; a report on a random id is NOT_FOUND).
+     */
+    static Stream<Arguments> discoveryOperations() {
         return Stream.of(
-                // search, explore, reports: P4-05
-                Arguments.of("searchUsers", "{ searchUsers(text: \"ayse\", first: 10, after: \"x\") %s }"
-                        .formatted(USER_CONNECTION)),
+                Arguments.of("searchUsers", "{ searchUsers(text: \"ayse\", first: 10) %s }".formatted(USER_CONNECTION), null),
                 Arguments.of("searchCities", """
-                        { searchCities(text: "ank", first: 10, after: "x") { edges { cursor node { %s } } %s } }"""
-                        .formatted(CITY, PAGE_INFO)),
+                        { searchCities(text: "ank", first: 10) { edges { cursor node { %s } } %s } }"""
+                        .formatted(CITY, PAGE_INFO), null),
                 Arguments.of("exploreSections with a position", """
                         { exploreSections(position: { latitude: 39.9, longitude: 32.8 }) { kind hasMore
-                          places { %s } } }""".formatted(EXPLORE_PLACE)),
-                Arguments.of("exploreSections without a position", "{ exploreSections { kind hasMore places { distanceMeters } } }"),
+                          places { %s } } }""".formatted(EXPLORE_PLACE), null),
+                Arguments.of("exploreSections without a position",
+                        "{ exploreSections { kind hasMore places { distanceMeters } } }", null),
                 Arguments.of("exploreSection", """
-                        { exploreSection(kind: BADGE_PLACES, position: { latitude: 39.9, longitude: 32.8 }, first: 10,
-                          after: "x") { edges { cursor node { %s } } %s } }""".formatted(EXPLORE_PLACE, PAGE_INFO)),
-                Arguments.of("city", "{ city(code: \"06\") { %s } }".formatted(CITY)),
+                        { exploreSection(kind: BADGE_PLACES, position: { latitude: 39.9, longitude: 32.8 }, first: 10)
+                          { edges { cursor node { %s } } %s } }""".formatted(EXPLORE_PLACE, PAGE_INFO), null),
+                Arguments.of("city", "{ city(code: \"06\") { %s } }".formatted(CITY), null),
                 Arguments.of("reportContent", """
                         mutation { reportContent(input: { targetType: COMMENT, targetId: "%s", reason: SPAM,
-                          note: "x" }) { reportId status alreadyReported } }""".formatted(ID)));
+                          note: "x" }) { reportId status alreadyReported } }""".formatted(ID), "NOT_FOUND"));
     }
 
     @ParameterizedTest(name = "{0} requires a token")
-    @MethodSource("stubs")
+    @MethodSource("discoveryOperations")
     void everyOperationRejectsAnonymousCallers(String name, String document) {
         GraphQlResponse response = graphql(document);
 
@@ -162,16 +164,16 @@ class SocialContractIT extends IntegrationTestBase {
         assertThat(response.errorCode()).isEqualTo("UNAUTHENTICATED");
     }
 
-    @ParameterizedTest(name = "{0} is mapped and answers NOT_IMPLEMENTED")
-    @MethodSource("stubs")
-    void everyOperationIsMappedAndNotImplementedYet(String name, String document) {
+    @ParameterizedTest(name = "{0} is mapped and its document is valid")
+    @MethodSource("discoveryOperations")
+    void everyOperationIsMappedAndItsDocumentIsAccepted(String name, String document, String expectedErrorCode) {
         TestUser user = createSignedInUser();
 
         GraphQlResponse response = graphql(document, user.accessToken());
 
-        // A schema or binding problem would answer VALIDATION_FAILED or INTERNAL_ERROR.
+        // A schema or binding problem would answer VALIDATION_FAILED or INTERNAL_ERROR; NOT_IMPLEMENTED is gone.
         assertThat(response.status()).isEqualTo(200);
-        assertThat(response.errorCode()).isEqualTo("NOT_IMPLEMENTED");
+        assertThat(response.errorCodeOrNull()).as(response.body()).isEqualTo(expectedErrorCode);
     }
 
     @Test
@@ -182,7 +184,8 @@ class SocialContractIT extends IntegrationTestBase {
             for (String reason : new String[] {"SPAM", "INAPPROPRIATE", "HARASSMENT", "FAKE", "OTHER"}) {
                 String document = ("mutation { reportContent(input: { targetType: %s, targetId: \"%s\", reason: %s })"
                         + " { reportId } }").formatted(target, ID, reason);
-                assertThat(graphql(document, user.accessToken()).errorCode()).isEqualTo("NOT_IMPLEMENTED");
+                // A random id is not a target the viewer can see: NOT_FOUND proves the document was bound.
+                assertThat(graphql(document, user.accessToken()).errorCode()).isEqualTo("NOT_FOUND");
             }
         }
     }

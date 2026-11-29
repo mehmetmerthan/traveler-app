@@ -1,6 +1,5 @@
 package com.gezgin.social;
 
-import com.gezgin.common.error.NotImplementedException;
 import com.gezgin.common.security.CurrentUser;
 import com.gezgin.social.SocialInputs.AcceptFollowRequestInput;
 import com.gezgin.social.SocialInputs.BlockUserInput;
@@ -24,16 +23,17 @@ import org.springframework.stereotype.Controller;
 /**
  * Resolvers of the follow, request and blocking operations (API_CONTRACT section 10, "Social"). Thin by design: the rules
  * are in {@link SocialGraph}, the payloads and lists in {@link SocialService}, every visibility decision in the
- * {@link VisibilityPolicy}. None is public, so anonymous callers are answered UNAUTHENTICATED first. {@code searchUsers}
- * stays a stub until P4-05.
+ * {@link VisibilityPolicy}. None is public, so anonymous callers are answered UNAUTHENTICATED first.
  */
 @Controller
 class SocialController {
 
     private final SocialService social;
+    private final UserSearch search;
 
-    SocialController(SocialService social) {
+    SocialController(SocialService social, UserSearch search) {
         this.social = social;
+        this.search = search;
     }
 
     private static UUID viewer() {
@@ -107,6 +107,6 @@ class SocialController {
 
     @QueryMapping
     UserConnectionView searchUsers(@Argument String text, @Argument Integer first, @Argument String after) {
-        throw new NotImplementedException("searchUsers");
+        return search.search(viewer(), text, first, after);
     }
 }

@@ -241,6 +241,12 @@ class CheckInRepository {
                 .param("id", checkInId).query(UUID.class).list();
     }
 
+    /** The check-in a photo (media id) belongs to, when it is attached to one. */
+    Optional<UUID> checkInOfPhoto(UUID mediaId) {
+        return jdbc.sql("SELECT checkin_id FROM checkin_photo WHERE media_id = :id").param("id", mediaId)
+                .query(UUID.class).optional();
+    }
+
     /** The media ids of the photos of several check-ins, each list in the author's order. */
     Map<UUID, List<UUID>> photoMediaIds(Collection<UUID> checkInIds) {
         Map<UUID, List<UUID>> result = new HashMap<>();

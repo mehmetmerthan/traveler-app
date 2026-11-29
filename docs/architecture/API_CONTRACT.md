@@ -327,12 +327,12 @@ UUID is `VALIDATION_FAILED` (rule `Format`). Until implemented, every operation 
 
 | Operation | Input | Payload | Behavior and error codes |
 |---|---|---|---|
-| `searchUsers(text, first, after)` (query) | `text` 2 to 100 characters after trimming | `UserConnection` | BR-19.1. Folded text (case, accents, Turkish dotted and dotless i) matched as prefix or contains against first name, last name, username and the full name. Order: prefix before contains, then username, then id. The viewer, blocked (either way) and suspended users are excluded; private users appear with basic identity and `isContentHidden`. Nodes carry `viewerRelationship`. `VALIDATION_FAILED`, `RATE_LIMITED` |
-| `searchCities(text, first, after)` (query) | as above | `CityConnection` | BR-19.3. The 81 provinces and other cities known from stored places, same folding; order prefix, name, code. `VALIDATION_FAILED`, `RATE_LIMITED` |
+| `searchUsers(text, first, after)` (query) *(implemented)* | `text` 2 to 100 characters after trimming | `UserConnection` | BR-19.1. Folded text (case, accents, Turkish dotted and dotless i) matched as prefix or contains against first name, last name, username and the full name. Order: prefix before contains, then username, then id. The viewer, blocked (either way) and suspended users are excluded; private users appear with basic identity and `isContentHidden`. Nodes carry `viewerRelationship`. `VALIDATION_FAILED`, `RATE_LIMITED` |
+| `searchCities(text, first, after)` (query) *(implemented)* | as above | `CityConnection` | BR-19.3. The 81 provinces and other cities known from stored places, same folding; order prefix, name, code. `VALIDATION_FAILED`, `RATE_LIMITED` |
 | `searchPlaces` (query) *(implemented)* | | | Unchanged (see "Places and check-ins"). |
-| `exploreSections(position?)` (query) | `position?` | `[ExploreSection!]!` | BR-19.4. With a position `NEARBY`, `POPULAR`, `BADGE_PLACES`; without one `NEARBY` is absent and `distanceMeters` is null. Each section has a server-sized preview (`places`) and `hasMore`. `VALIDATION_FAILED` (position out of range) |
-| `exploreSection(kind, position?, first, after)` (query) | | `ExplorePlaceConnection` | The full list of one section, same order as its preview. `NEARBY` without a position is `VALIDATION_FAILED` (field `position`, rule `Required`). |
-| `city(code)` (query) | plate code or `<country>:<area>` | `City!` | BR-19.5. `badge` is null until Phase 5. `placeGroups` (LANDMARKS, HISTORIC_TOURIST, OTHER, with counts) and `places(group, first, after)` (a `PlaceConnection`). `VALIDATION_FAILED`, `NOT_FOUND` (unknown city) |
+| `exploreSections(position?)` (query) *(implemented)* | `position?` | `[ExploreSection!]!` | BR-19.4. With a position `NEARBY`, `POPULAR`, `BADGE_PLACES`; without one `NEARBY` is absent and `distanceMeters` is null. Each section has a server-sized preview (`places`) and `hasMore`. `VALIDATION_FAILED` (position out of range) |
+| `exploreSection(kind, position?, first, after)` (query) *(implemented)* | | `ExplorePlaceConnection` | The full list of one section, same order as its preview. `NEARBY` without a position is `VALIDATION_FAILED` (field `position`, rule `Required`). |
+| `city(code)` (query) *(implemented)* | plate code or `<country>:<area>` | `City!` | BR-19.5. `badge` is null until Phase 5. `placeGroups` (LANDMARKS, HISTORIC_TOURIST, OTHER, with counts) and `places(group, first, after)` (a `PlaceConnection`). `VALIDATION_FAILED`, `NOT_FOUND` (unknown city) |
 
 *Notifications and push (P4-04, implemented).*
 
@@ -350,7 +350,7 @@ UUID is `VALIDATION_FAILED` (rule `Format`). Until implemented, every operation 
 
 | Operation | Input | Payload | Behavior and error codes |
 |---|---|---|---|
-| `reportContent` | `targetType` (`USER`, `CHECKIN`, `COMMENT`, `PHOTO`), `targetId`, `reason` (`SPAM`, `INAPPROPRIATE`, `HARASSMENT`, `FAKE`, `OTHER`), `note?` (at most 500 after trimming) | `ReportPayload { reportId, status, alreadyReported }` | BR-20.1: one OPEN report per (reporter, target); a repeat returns the open report with `alreadyReported: true` and changes nothing (the first reason and note stay); a target whose earlier report was resolved starts a new one. Order: input (`VALIDATION_FAILED`: `targetId` `Format`, `note` `Size`, own content `OwnContent`), target visible to the viewer (`NOT_FOUND`), existing open report, rate limit (`RATE_LIMITED`, repeats not counted). |
+| `reportContent` *(implemented)* | `targetType` (`USER`, `CHECKIN`, `COMMENT`, `PHOTO`), `targetId`, `reason` (`SPAM`, `INAPPROPRIATE`, `HARASSMENT`, `FAKE`, `OTHER`), `note?` (at most 500 after trimming) | `ReportPayload { reportId, status, alreadyReported }` | BR-20.1: one OPEN report per (reporter, target); a repeat returns the open report with `alreadyReported: true` and changes nothing (the first reason and note stay); a target whose earlier report was resolved starts a new one. Order: input (`VALIDATION_FAILED`: `targetId` `Format`, `note` `Size`, own content `OwnContent`), target visible to the viewer (`NOT_FOUND`), existing open report, rate limit (`RATE_LIMITED`, repeats not counted). |
 
 Types: `UserConnection` / `UserEdge`, `FollowRequest` with edge and connection, `BlockedUser` with edge and connection,
 `FollowPayload`, `BlockPayload`, `Comment` (id, checkInId, author, body, createdAt, viewerCanDelete) with edge and connection,
@@ -894,4 +894,51 @@ No schema or error-code change. How the four place operations behave where the c
 - **Order of checks.** `notification(id)` and `markNotificationRead`: malformed id `VALIDATION_FAILED` (`id` or `notificationId`,
   `Format`), then `NOT_FOUND`. `notifications`: `first` outside 1 to 50 is `VALIDATION_FAILED` (`first`, `Range`), a bad cursor
   (`after`, `Cursor`).
+- **No schema change, no codegen.** The `*.graphqls` files are untouched.
+
+### Search, explore and reports implementation notes (P4-05)
+
+- **Folding.** The text is trimmed (2 to 100 characters counted in code points, `VALIDATION_FAILED` on `text` with rule `Size`), folded with
+  `TextFolding` and matched against the stored values folded by the SQL function `gezgin_fold` (migration V12; a test proves it equals the
+  Java function), so `i`, `I`, the dotted capital I and the dotless i all match each other and Turkish letters match their plain forms.
+  `%` and `_` in the text are literals. The checks run in this order: input, page size and cursor, then the per-user limit (60 per minute,
+  `gezgin.social.searches-per-user-per-minute`, `gezgin.places.limits.searches-per-user-per-minute`; a request that fails validation is not counted).
+- **User search.** A user matches when the first name, the last name, the username or `first last` starts with the text (rank 0) or contains
+  it (rank 1). Order: rank, username (lower case, code-point order), id. The viewer, blocked users in either direction, suspended and
+  unverified users are filtered in SQL with `VisibilityPolicy.foundSql`, in the statement that cuts the page, so a page is never short
+  and `hasNextPage` is exact. Users are built by the profile module through the policy (a private account appears with basic identity).
+- **Cursors of ranked lists.** User search, city search and the explore and city place lists use one opaque cursor (`RankCursor`) that
+  holds the ascending sort tuple of the last row. A malformed cursor, or one whose id part is not a UUID where an id is expected, is
+  `VALIDATION_FAILED` on `after` with rule `Cursor`. Because it names a position by values, it stays valid when rows appear or vanish.
+- **City search.** The 81 provinces always exist (also with no stored place, `placesCount` 0) and the other cities come from the stored
+  places: country plus first-level area compared case-insensitively, keyed `CC:Name` with the first spelling in code-point order, exactly
+  `VisitedCity.key` (D-062). A place without an area, or a Turkish place without a province, belongs to no city. Provider rows older than
+  `places.cacheRefreshDays` are not counted or listed, as in place search. Order: prefix before contains, then folded name, then code.
+- **Explore.** `exploreSections` answers `NEARBY` (only with a position), `POPULAR`, `BADGE_PLACES`; `exploreSection` is the same query with a
+  page size and cursor, so a preview is the first rows of "see all". The preview size is the runtime setting `explore.previewSize`
+  (default 10), clamped to 1 to 10. `distanceMeters` is filled for every section when a position is given (rounded up; it never changes
+  the order of `POPULAR`). `NEARBY` uses the nearby radius setting and the provider path of `nearbyPlaces` and shares its per-user budget;
+  `POPULAR` and `BADGE_PLACES` have their own budget for "see all" (the same size, 60 per minute). Order: `NEARBY` distance (rounded up),
+  name, id; `POPULAR` recent check-ins descending, name, id; `BADGE_PLACES` distance with a position, otherwise recent check-ins, name, id.
+- **Popular.** `recentCheckInCount` counts scoring-eligible, not deleted check-ins of the last 30 days (`created_at >=` now minus 30
+  days) of every account that is not suspended, private accounts and users who block the viewer included: it is a global aggregate, the
+  same for every viewer, so ordering and cursors do not depend on who asks, and it reveals no identity (BR-13.5). A place without such
+  a check-in is not popular. `place.checkin_count_30d` stays unused: the count is computed from `checkin` (index `ix_checkin_popular`).
+- **Badge places and `grantsBadge`.** `BADGE_PLACES` lists exactly the places for which `Place.grantsBadge` is true; the SQL form of the
+  zone rule (`ExploreRepository.GRANTS_BADGE`) is tested against the Java rule (`LandmarkZones`) on a grid around a landmark.
+- **City page.** `city(code)` resolves a province code (`01` to `81`) or `CC:Area` in any spelling and answers the canonical key; an
+  unknown or malformed code is `NOT_FOUND`, a blank one `VALIDATION_FAILED` (`code`, `NotBlank`). Groups: `LANDMARKS` (the place grants a
+  badge), `HISTORIC_TOURIST` (not a landmark and category `HISTORIC_SITE`, `MUSEUM`, `ANCIENT_CITY`, `MONUMENT`, `PLACE_OF_WORSHIP` or
+  `TOURIST_AREA`), `OTHER`; every place is in exactly one group and the three counts add up to `placesCount`. Landmarks are ordered by name
+  (then id), the other groups by recent check-ins descending, then name, then id. `badge` is null.
+- **Reports.** `reportContent` checks in the order of section 10. Visibility is never decided in the moderation module: a user by the
+  policy (a private user can be reported: the basic profile is visible), a check-in and a photo (`Photo.id`) through
+  `CheckInDirectory`, a comment through `FeedDirectory` plus the visibility of its check-in. Hidden, blocked, suspended, deleted and
+  unknown targets are all `NOT_FOUND`; own content (a user, check-in, comment or photo of the reporter) is `VALIDATION_FAILED`
+  (`targetId`, `OwnContent`) and is checked once the target is known to exist. `note` is trimmed, empty means none, at most 500 code points.
+  A `targetId` that is not a UUID is `Format`. Both input violations are reported together.
+- **Report limit.** At most `report.maxPerHour` (default 10) new reports per user in a sliding hour (the reports with `created_at` in
+  the last hour, resolved ones included); the answer carries `retryAfterSeconds` until the oldest counted report leaves the window. A
+  repeat on an open report is answered before the limit and is not counted. One reporter's reports run one after the other (the
+  reporter's account row is locked), so duplicates and the limit are exact; `uq_report_open` is the final guard.
 - **No schema change, no codegen.** The `*.graphqls` files are untouched.

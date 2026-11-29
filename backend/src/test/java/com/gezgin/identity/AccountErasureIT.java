@@ -79,6 +79,25 @@ class AccountErasureIT extends IdentityTestBase {
     }
 
     @Test
+    void deletingAnAccountDeletesTheReportsItFiledAndTheReportsAboutIt_DATA_MODEL_9() {
+        Session leaving = registerVerified("reporting.user", "reporting@example.com");
+        Session stays = registerVerified("remaining.user", "remaining@example.com");
+        Session third = registerVerified("third.user", "third@example.com");
+        String insert = """
+                INSERT INTO report (id, reporter_id, subject_user_id, target_type, target_id, reason, status, created_at)
+                VALUES (gen_random_uuid(), ?, ?, 'USER', ?, 'SPAM', 'OPEN', now())""";
+        jdbc.update(insert, leaving.userId(), stays.userId(), stays.userId());     // filed by the user
+        jdbc.update(insert, stays.userId(), leaving.userId(), leaving.userId());   // about the user
+        jdbc.update(insert, third.userId(), stays.userId(), stays.userId());       // unrelated
+
+        GraphQlResponse response = deleteAccount(PASSWORD, leaving.accessToken());
+
+        assertThat(response.value("$.errors")).isNull();
+        assertThat(count("SELECT count(*) FROM report")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM report WHERE reporter_id = ?", third.userId())).isEqualTo(1);
+    }
+
+    @Test
     void aFailedDeletionKeepsTheFiles_BR16_11() {
         Session user = registerVerified("careful.user", "careful@example.com");
         uploadAs(user.accessToken(), ImageFixtures.jpeg(80, 60), port);

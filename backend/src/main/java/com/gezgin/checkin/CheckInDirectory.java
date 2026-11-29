@@ -50,6 +50,12 @@ public class CheckInDirectory {
                 .map(row -> new Target(row.id(), row.userId()));
     }
 
+    /** The check-in that holds the photo (its media id, {@code Photo.id}) when the viewer may see that check-in, for reports. */
+    @Transactional(readOnly = true)
+    public Optional<Target> findVisibleByPhoto(UUID viewerId, UUID photoId) {
+        return repository.checkInOfPhoto(photoId).flatMap(checkInId -> findVisible(viewerId, checkInId));
+    }
+
     /**
      * Like {@link #findVisible}, for a write that changes a like or a comment and the counters of the check-in. It takes the
      * locks of DATA_MODEL section 10 in order, each before anything that could wait for it: the viewer's account row ({@code

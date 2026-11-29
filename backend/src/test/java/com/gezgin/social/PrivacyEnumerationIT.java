@@ -113,7 +113,8 @@ class PrivacyEnumerationIT extends SocialTestBase {
 
     static {
         for (String name : List.of("ping", "appInfo", "checkInRules", "provinces", "placeCategories", "staticPage",
-                "nearbyPlaces", "searchPlaces", "place", "commentRules", "unreadNotificationCount")) {
+                "nearbyPlaces", "searchPlaces", "place", "commentRules", "unreadNotificationCount", "searchCities",
+                "exploreSections", "exploreSection", "city")) {
             ROOTS.put("Query." + name, RootKind.NO_USER_DATA);
         }
         for (String name : List.of("me", "incomingFollowRequests", "incomingFollowRequestCount", "blockedUsers",
@@ -122,11 +123,8 @@ class PrivacyEnumerationIT extends SocialTestBase {
         }
         for (String name : List.of("user", "checkIn", "userCheckIns", "placeCheckIns", "visitedPlaces",
                 "visitedRegions", "followers", "following", "homeFeed", "checkInLikers", "comments", "notifications",
-                "notification")) {
+                "notification", "searchUsers")) {
             ROOTS.put("Query." + name, RootKind.PROBED_QUERY);
-        }
-        for (String name : List.of("searchUsers", "searchCities", "exploreSections", "exploreSection", "city")) {
-            ROOTS.put("Query." + name, RootKind.NOT_IMPLEMENTED);
         }
         for (String name : List.of("register", "verifyEmail", "resendVerificationCode", "login", "refreshSession",
                 "logout", "requestPasswordReset", "resetPassword", "changePassword", "deleteAccount", "updateProfile",
@@ -136,10 +134,9 @@ class PrivacyEnumerationIT extends SocialTestBase {
         }
         for (String name : List.of("updateCheckIn", "deleteCheckIn", "follow", "unfollow", "removeFollower",
                 "cancelFollowRequest", "acceptFollowRequest", "rejectFollowRequest", "blockUser", "unblockUser",
-                "likeCheckIn", "unlikeCheckIn", "addComment", "deleteComment", "markNotificationRead")) {
+                "likeCheckIn", "unlikeCheckIn", "addComment", "deleteComment", "markNotificationRead", "reportContent")) {
             ROOTS.put("Mutation." + name, RootKind.PROBED_MUTATION);
         }
-        ROOTS.put("Mutation.reportContent", RootKind.NOT_IMPLEMENTED);
         for (String name : List.of("markAllNotificationsRead", "registerPushToken", "unregisterPushToken")) {
             ROOTS.put("Mutation." + name, RootKind.NO_USER_DATA);
         }
@@ -373,6 +370,11 @@ class PrivacyEnumerationIT extends SocialTestBase {
                 .formatted(w.notificationId(), USER_ALL), true));
         PROBES.put("Mutation.updateCheckIn", new Probe(w -> ("mutation { updateCheckIn(input: { checkInId: \"%s\","
                 + " caption: \"hijack\" }) { checkIn { %s } } }").formatted(w.post().checkInId(), CHECK_IN_ALL), true));
+        // Search lists the owner by name: a private owner with basic identity only, a blocked, blocking or suspended one not at all.
+        PROBES.put("Query.searchUsers", new Probe(w -> "{ searchUsers(text: \"%s\") { edges { node { %s } } } }"
+                .formatted(w.owner().id().toString().replace("-", "").substring(0, 12), USER_ALL), false));
+        PROBES.put("Mutation.reportContent", new Probe(w -> ("mutation { reportContent(input: { targetType: CHECKIN,"
+                + " targetId: \"%s\", reason: SPAM }) { reportId status alreadyReported } }").formatted(w.post().checkInId()), true));
         PROBES.put("Mutation.deleteCheckIn", new Probe(w -> ("mutation { deleteCheckIn(input: { checkInId: \"%s\" })"
                 + " { success } }").formatted(w.post().checkInId()), true));
     }
@@ -399,6 +401,8 @@ class PrivacyEnumerationIT extends SocialTestBase {
             assertThat(response.body()).as("%s as %s must not contain %s", root, scenario, marker).doesNotContain(marker);
         }
         assertThat(response.body()).doesNotContain("hijack");
+        // No report was filed by the attempt (the check-in is not visible to the viewer in any scenario).
+        assertThat(count("SELECT count(*) FROM report")).isZero();
         // No like of the viewer, no new comment, the arranged comment untouched, the counters as arranged.
         assertThat(count("SELECT count(*) FROM checkin_like WHERE user_id = ?", w.viewer().id())).isZero();
         assertThat(count("SELECT count(*) FROM comment WHERE body = ?", "hijack")).isZero();
@@ -496,14 +500,8 @@ class PrivacyEnumerationIT extends SocialTestBase {
         // not quietly return content. SocialContractIT holds the documents; here one minimal document per operation.
         TestUser viewer = createSignedInUser();
         String id = UUID.randomUUID().toString();
+        // Nothing is a stub since P4-05; a later contract task that adds stubs adds one document per root here.
         Map<String, String> documents = new LinkedHashMap<>();
-        documents.put("Query.searchUsers", "{ searchUsers(text: \"ab\") { edges { cursor } } }");
-        documents.put("Query.searchCities", "{ searchCities(text: \"ab\") { edges { cursor } } }");
-        documents.put("Query.exploreSections", "{ exploreSections { kind } }");
-        documents.put("Query.exploreSection", "{ exploreSection(kind: POPULAR) { edges { cursor } } }");
-        documents.put("Query.city", "{ city(code: \"06\") { code } }");
-        documents.put("Mutation.reportContent", ("mutation { reportContent(input: { targetType: USER, targetId: \"%s\","
-                + " reason: SPAM }) { reportId } }").formatted(id));
 
         assertThat(documents.keySet()).as("a document for every NOT_IMPLEMENTED root")
                 .containsExactlyInAnyOrderElementsOf(ROOTS.entrySet().stream()

@@ -129,6 +129,14 @@ class PlaceService {
         return measured.stream().map(m -> new NearbyPlaceView(views.get(m.row().id()), m.meters())).toList();
     }
 
+    /** Asks the remote provider (when one is configured) for the places around the position and stores them (BR-18.3). */
+    void ingestNearby(PositionInput position, int radius) {
+        if (provider.remote()) {
+            ingest(() -> provider.nearby(new NearbySearch(position.latitude(), position.longitude(), radius,
+                    GooglePlacesProvider.MAX_RESULTS, null)));
+        }
+    }
+
     // ---- text search -------------------------------------------------------------------------------
 
     List<PlaceSearchResultView> search(UUID viewer, String text, PositionInput near, Integer limit) {
@@ -199,7 +207,7 @@ class PlaceService {
 
     // ---- helpers -----------------------------------------------------------------------------------
 
-    private Instant freshAfter() {
+    Instant freshAfter() {
         return clock.instant().minus(Duration.ofDays(settings.get(Settings.PLACES_CACHE_REFRESH_DAYS)));
     }
 
@@ -217,7 +225,7 @@ class PlaceService {
         }
     }
 
-    private static int limit(Integer limit) {
+    static int limit(Integer limit) {
         int value = limit == null ? DEFAULT_LIMIT : limit;
         if (value < 1 || value > MAX_LIMIT) {
             throw new ValidationFailedException("limit", "Range");
@@ -225,7 +233,7 @@ class PlaceService {
         return value;
     }
 
-    private static void validate(PositionInput position, String field) {
+    static void validate(PositionInput position, String field) {
         if (position == null) {
             throw new ValidationFailedException(field, "NotNull");
         }
@@ -245,7 +253,7 @@ class PlaceService {
     }
 
     /** The API views of the rows, with the viewer's visits and the landmark rule filled in with two queries. */
-    private Map<UUID, PlaceView> views(UUID viewer, List<PlaceRow> rows) {
+    Map<UUID, PlaceView> views(UUID viewer, List<PlaceRow> rows) {
         Map<UUID, PlaceView> result = new LinkedHashMap<>();
         if (rows.isEmpty()) {
             return result;

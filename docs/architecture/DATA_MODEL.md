@@ -80,7 +80,7 @@ desc), and a feed-friendly index on created_at.
 
 | Entity | PRD name | Key fields | Invariants |
 |---|---|---|---|
-| `report` | Report | id, reporter_id, target_type, target_id, reason, note, status, resolved_by, resolved_at, created_at | one OPEN report per (reporter, target) |
+| `report` | Report | id, reporter_id, subject_user_id, target_type, target_id, reason, note, status, resolved_by, resolved_at, created_at | one OPEN report per (reporter, target); `subject_user_id` was added by P4-05 (see section 10) |
 | `feedback` | — | id, user_id, body, app_version, created_at | — |
 | `app_config` | — | key (PK), value, updated_by, updated_at | typed access with defaults (BR-2) |
 | `admin_audit_log` | — | id, admin_id, action, entity_type, entity_id, before (json), after (json), created_at | append-only |
@@ -126,6 +126,7 @@ Migrations are Flyway SQL files in `backend/src/main/resources/db/migration`; Hi
 | V9 | `V9__social.sql` | `user_follow`, `follow_request`, `user_block` with their indexes, and a non-negative check on the two follow counters of `user_stats` |
 | V10 | `V10__likes_comments.sql` | `checkin_like`, `comment` with the indexes of their lists and spam lookups |
 | V11 | `V11__notifications.sql` | `notification`, `checkin_like_notice`, `push_token` with the indexes of the list, the unread count and the token lookups |
+| V12 | `V12__search_reports.sql` | the SQL function `gezgin_fold`, the index `ix_checkin_popular`, and `report` with its indexes |
 
 - `app_config` holds only overrides. A missing row means the default declared in code
   (`com.gezgin.common.settings.Settings`, one entry per BR-2 key) applies. Reads go through
@@ -239,7 +240,7 @@ A module that stores files removes them after commit, not inside `erase`.
 - Account deletion: the media eraser (order 10) removes the user's media rows, which cascades to `checkin_photo`, and queues the
   files; the check-in eraser (order 15) then deletes the check-ins, and the likes and comments on them go by cascade. The likes and
   comments of the user on check-ins of other users are erased and their counters corrected by the feed eraser (order 26, section
-  "Likes and comments (V10, P4-03)"). `place.checkin_count_30d` is not maintained yet (P4-05).
+  "Likes and comments (V10, P4-03)"). `place.checkin_count_30d` is not maintained: popular places are computed from `checkin` (section "Search and reports (V12, P4-05)").
 
 ### Social tables (V9, P4-02)
 
@@ -365,3 +366,32 @@ A module that stores files removes them after commit, not inside `erase`.
   back to it on any failure (the JPA transaction manager has no nested transactions). A problem undoes only the notification (and its like
   memory) and is logged by exception type; the like, comment or follow commits. `NotificationDirectory.create` is deliberately not
   `@Transactional`, because an exception passing a transaction proxy would mark the business transaction rollback-only.
+
+### Search and reports (V12, P4-05)
+
+- `gezgin_fold(text)` is the SQL twin of `TextFolding.fold`: the letters I, dotted capital I, dotless i and i become `i`; sharp s, o-slash, d-stroke and
+  l-stroke get plain forms; accents are dropped after NFD; lower case; whitespace collapsed and trimmed. User and city names are matched with it at
+  query time (`gezgin_fold(first_name) LIKE ...`), so no search column has to be maintained when a profile changes. `TextFoldingSqlIT` proves it equals
+  the Java function on Turkish and other Latin text. It does not use an index: like the place search (D-057) the searches scan with `LIKE`; revisit with
+  a trigram index when the user table is large and an extension is acceptable. Case folding of non-Latin scripts follows the database locale.
+- Popular places: decision, compute instead of maintain. `place.checkin_count_30d` (V6) stays in the table and is **unused**: a rolling 30-day window
+  needs a periodic job to decay it, and the count is cheap from the check-ins. The count is one grouped subquery over `checkin` (not deleted,
+  `scoring_eligible`, `created_at >=` now minus 30 days, joined with accounts that are not suspended). `ix_checkin_popular (created_at, place_id) WHERE
+  deleted_at IS NULL AND scoring_eligible` serves the range scan. Check-ins of private and blocking users count (a global aggregate that reveals no
+  identity, BR-13.5); suspended accounts do not. If the scan outgrows a request, move the count into the column with a job and keep every query.
+- `report (id, reporter_id, subject_user_id, target_type, target_id, reason, note, status, resolved_by, resolved_at, created_at)`. Deviation from section 7:
+  `subject_user_id` is the owner of the reported content (the reported user for `USER`; the check-in owner for `CHECKIN` and `PHOTO`; the comment author
+  for `COMMENT`). `target_id` has no foreign key (it points to one of four tables; a photo is its media id). Checks: the four target types, the five
+  reasons, the three states, `note` at most 500 characters, and `ck_report_resolution` (an OPEN report has no `resolved_at` or `resolved_by`, a resolved
+  one has `resolved_at`). `uq_report_open (reporter_id, target_type, target_id) WHERE status = 'OPEN'` is BR-20.1: the insert is `ON CONFLICT ... DO
+  NOTHING`, and the loser answers the existing report. Other indexes: `ix_report_reporter_created` (the rate limit), `ix_report_status_created` (the
+  admin list of P6-01), `ix_report_target` and `ix_report_subject`. `reporter_id` and `subject_user_id` cascade with the account; `resolved_by` is set
+  to null when the admin's account goes.
+- Report lock order: `reportContent` takes only the reporter's `user_account` row `FOR NO KEY UPDATE` (step 3 of the lock order in "Social tables"),
+  after the read-only visibility checks and before the insert, so one reporter's reports are serialized (the limit counts exactly) and it waits for
+  that account's deletion. It touches no statistics, check-in or media row.
+- Account deletion (section 9): `ReportAccountEraser` (`@Order(40)`, next to the feedback eraser) deletes the reports the user filed **and** the reports
+  about the user (`subject_user_id`), which means the reports about the user's check-ins, comments and photos too: that content is erased with the
+  account, so there is nothing left for an administrator to act on, and a report's note is text written about the user. It deletes by key only and takes
+  no lock of the lock order. A report about content that is only soft-deleted (a deleted check-in or comment) stays until its owner's account goes.
+- Runtime settings added by P4-05 (BR-2 keys added in P4-05, D-073; `Settings`, read through `RuntimeSettings`): `explore.previewSize` (default 10, used clamped to 1 to 10) and `report.maxPerHour` (default 10, sliding hour).

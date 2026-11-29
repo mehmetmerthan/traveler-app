@@ -224,7 +224,7 @@ class SocialService {
         return TimeIdCursor.of(row.at(), row.userId()).encode();
     }
 
-    private static int pageSize(Integer first) {
+    static int pageSize(Integer first) {
         int size = first == null ? DEFAULT_PAGE_SIZE : first;
         if (size < 1 || size > MAX_PAGE_SIZE) {
             throw new ValidationFailedException("first", "Range");
