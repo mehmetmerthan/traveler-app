@@ -1,1 +1,1 @@
-export { SearchResultsScreen as default } from '@/features/places/places-screens';
+export { SearchScreen as default } from '@/features/search/search-screen';

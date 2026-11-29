@@ -86,6 +86,7 @@ const signedInScreens: [string, string, string][] = [
   ['Edit check-in', String(routes.checkInEdit('c1')), 'screen-checkInEdit'],
   ['Likers', String(routes.checkInLikers('c1')), 'screen-likers'],
   ['Photo viewer', String(routes.checkInPhotos('c1')), 'screen-photoViewer'],
+  ['Explore section', String(routes.exploreSection('popular')), 'screen-exploreSection'],
   ['Place', String(routes.place('p1')), 'screen-place'],
   ['City', String(routes.city('34')), 'screen-city'],
   ['Search', String(routes.search('x')), 'screen-search'],

@@ -1,1 +1,1 @@
-export { CityScreen as default } from '@/features/places/places-screens';
+export { CityScreen as default } from '@/features/city/city-screen';

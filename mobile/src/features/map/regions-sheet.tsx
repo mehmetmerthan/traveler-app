@@ -33,6 +33,7 @@ export function RegionsSheet({
   regions,
   onClose,
   onSelectPlace,
+  onSelectCity,
 }: {
   visible: boolean;
   tab: RegionsTab;
@@ -41,6 +42,8 @@ export function RegionsSheet({
   regions: VisitedRegions | undefined;
   onClose: () => void;
   onSelectPlace: (place: VisitedPlace) => void;
+  /** Opens the city page; `cityKey` is the city code of the API. */
+  onSelectCity: (cityKey: string) => void;
 }) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -84,6 +87,7 @@ export function RegionsSheet({
                 places: format.count('map.counts.places', city.placesCount),
                 country: format.country(city.countryCode),
               })}
+              onPress={() => onSelectCity(city.key)}
             />
           ))
         : countries

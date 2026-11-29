@@ -177,6 +177,10 @@ function VisitMapContent({ userId, map }: { userId: string; map: VisitMap }) {
         places={map.places}
         regions={map.regions}
         onClose={() => setRegionsTab(null)}
+        onSelectCity={(cityKey) => {
+          setRegionsTab(null);
+          router.push(routes.city(cityKey));
+        }}
         onSelectPlace={(place) => {
           setRegionsTab(null);
           setSelectedId(place.placeId);

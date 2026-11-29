@@ -1,12 +1,12 @@
 import { ApolloClient, InMemoryCache } from '@apollo/client';
 import { ApolloProvider } from '@apollo/client/react';
-import { MockLink } from '@apollo/client/testing';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { Text as NativeText } from 'react-native';
 
 import { createManualConnectivity } from '@/lib/connectivity/connectivity';
+import { createGate } from '@/features/profile/test-utils';
 import { ConnectivityProvider, useIsOffline, useOnReconnect } from '@/lib/connectivity';
 import { initI18n } from '@/lib/i18n';
 import { setErrorReporter } from '@/lib/error-reporting';
@@ -107,7 +107,9 @@ describe('status screen offline state', () => {
 
   it('shows the offline state, then loads by itself when the connection returns', async () => {
     const source = createManualConnectivity(false);
-    const client = new ApolloClient({ link: new MockLink([success]), cache: new InMemoryCache() });
+    // The answer is held until the test releases it, so the offline state cannot race the reply.
+    const gate = createGate([success]);
+    const client = new ApolloClient({ link: gate.link, cache: new InMemoryCache() });
     await render(
       wrap(
         <ConnectivityProvider connectivity={source.connectivity}>
@@ -122,6 +124,7 @@ describe('status screen offline state', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
 
     await act(async () => source.setOnline(true));
+    await gate.release();
     expect(await screen.findByText('Server replied: pong')).toBeTruthy();
   });
 });

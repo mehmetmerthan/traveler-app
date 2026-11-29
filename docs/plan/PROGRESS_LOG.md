@@ -319,3 +319,12 @@
 - Verification (Coordinator runs): `bash scripts/verify-backend.sh` → PASS before review (1009) and after round 1 (1017); after round 2 the full gate `bash scripts/verify-all.sh` → `VERIFY-ALL: PASS` (backend 1020 run / 0 failed; mobile 85 suites, 1157 tests, with P4-06 and P4-07 committed). The `unblockUser` schema description was corrected (text only; generated code unchanged).
 - Decisions: D-066 (D-064 item 4 refined) · Human to-do: none
 - Follow-ups: STATE rows P4-03 (SQL predicates, eraser order), P4-04 (social events), P4-05 (`searchUsers`), P5-03 (badges row in the matrix and enumeration), P6-01 (suspend action), P6-02 (count-minus-list hint, manual classification). ARCHITECTURE §10 lists serialized deletions and counts that exceed lists.
+
+## 2026-11-29 16:03 — P4-08 — DONE
+- Owner: mobile-dev · Fix rounds: 0 · Review: none
+- Summary: Explore tab with the sections of the server in order (popular and badge places always; nearby only with a position), an inline opt-in instead of a forced permission prompt, and "see all" lists on a new `/explore/[kind]` route; unified search (`/search?q=`) with debounced input and independent People (with follow buttons), Places and Cities groups, per-group empty and error states, a designed no-results state and per-user recent searches on the device; the city page (`/city/[cityCode]`) with hero, place groups as chips with counts, paged places per group and an honest badge area. Visited cities in the visit map open the city page. A racy existing test (offline state under load) was fixed at the cause with a held request; no assertion changed.
+- Key paths: `mobile/src/features/explore/`, `mobile/src/features/search/`, `mobile/src/features/city/`, `mobile/app/(app)/explore/[kind].tsx`, `mobile/src/lib/{apollo,routes}.ts`, DESIGN_SYSTEM §9.6, §10.1, §10.9
+- Verification (Coordinator run): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (90 suites, 1210 tests; codegen OK; i18n 800 keys each; expo-doctor 20/20). Committed alone with a path-limited add while P4-03 is in its fix round; no schema file changed.
+- Decisions: D-068 · Human to-do: none
+- Device QA: 7 items added to HANDOFF §4 (first launch without a prompt, deny and block flows, Explore visuals, search keyboard and Turkish folding, recent searches across restarts and accounts, the city page, offline and accessibility).
+- Follow-ups: none (P4-05 implements the operations these screens call).

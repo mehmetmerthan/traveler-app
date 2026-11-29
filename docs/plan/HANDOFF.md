@@ -184,6 +184,15 @@ the list above.)*
 - [ ] Hardware back from the requests screen after answering, and the request badge on the own profile after returning.
 - [ ] The private-account notice, the "not available" state and another user's Overview.
 
+**P4-08 — Explore, search and city page** (needs the backend from P4-05)
+- [ ] First launch with location never asked: Explore shows no system dialog and shows the "See what is near you" card; "Show places near me" opens the dialog and, once allowed, the Near you section appears at the top with distances.
+- [ ] Deny, then "Try again"; block location in the phone settings and use "Open settings"; after enabling it and returning, Near you appears without another tap; with location services off while permitted, the warning notice and the other sections show without a hang.
+- [ ] Explore visuals: section glyphs, captions, the "n recent check-ins" notes, 44 pt "See all" targets, see-all scrolling and paging, pull to refresh on Explore and see-all.
+- [ ] Search: the keyboard opens at once from the Explore field and from the "Find people" link of the feed; debounce feel and the keyboard search key; Turkish folding ("sanliurfa", "ISPARTA"); results tappable with the keyboard open; group skeletons and "Show more"; follow and unfollow from a search row.
+- [ ] Recent searches: shown when the input is emptied, tap to re-run, remove one, clear all, at most 8, kept after a restart, not shown after signing in with another account.
+- [ ] City page from search and from the Cities tab of the visit map: hero, group chips wrapping on a narrow phone and at large font scales, switching groups, paging, the "No badge for this city yet" card, the not-found state for a stale link.
+- [ ] Airplane mode on Explore, Search and City (per-group notices, the offline panel) and automatic reload when back online; screen-reader labels of rows, section headers and the selected group chip; reduce motion.
+
 ## 5. Unverified areas
 
 *(Everything from TESTING §5 with its current status: maps, places provider, push, real

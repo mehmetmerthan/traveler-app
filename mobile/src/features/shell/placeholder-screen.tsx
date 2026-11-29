@@ -8,12 +8,9 @@ import { Button, EmptyState, IconButton, Screen, useTheme, type IconName } from 
 /** Ids of the screens whose copy lives under `screens.<id>` in the locale files. */
 export const placeholderIds = [
   'home',
-  'explore',
   'leaderboard',
   'likers',
   'place',
-  'city',
-  'search',
   'visitMap',
   'statistics',
   'badges',

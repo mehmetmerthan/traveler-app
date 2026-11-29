@@ -19,12 +19,14 @@ export type PlaceRowProps = {
   place: PlaceCardData;
   /** Meters from the searched position, from the server. */
   distanceMeters?: number | null;
+  /** One more line of context, already localized (for example how busy the place has been). */
+  note?: string | null;
   onPress: () => void;
   testID?: string;
 };
 
 /** A place as a pressable card: category icon, name, category label, address or city, distance. */
-export function PlaceRow({ place, distanceMeters, onPress, testID }: PlaceRowProps) {
+export function PlaceRow({ place, distanceMeters, note, onPress, testID }: PlaceRowProps) {
   const { t } = useTranslation();
   const format = useFormat();
   const { colors, spacing, sizes, radii } = useTheme();
@@ -43,7 +45,7 @@ export function PlaceRow({ place, distanceMeters, onPress, testID }: PlaceRowPro
           category: place.category.name,
           distance,
         })
-    : [place.name, place.category.name, where].filter(Boolean).join(', ');
+    : [place.name, place.category.name, where, note].filter(Boolean).join(', ');
 
   return (
     <Card testID={testID} padding="md" onPress={onPress} accessibilityLabel={label}>
@@ -68,6 +70,11 @@ export function PlaceRow({ place, distanceMeters, onPress, testID }: PlaceRowPro
           {where ? (
             <Text variant="caption" color="textSecondary" numberOfLines={2}>
               {where}
+            </Text>
+          ) : null}
+          {note ? (
+            <Text variant="caption" color="primary">
+              {note}
             </Text>
           ) : null}
         </View>

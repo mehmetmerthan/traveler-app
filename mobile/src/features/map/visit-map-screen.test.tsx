@@ -421,6 +421,16 @@ describe('visit map: cities and countries', () => {
     expect(mapApi.animateToRegion).toHaveBeenCalled();
   });
 
+  it('opens the city page from a visited city and closes the sheet', async () => {
+    await openRegions();
+    await fireEvent.press(
+      await within(await screen.findByTestId('regions-tabs')).findByText('Cities'),
+    );
+    await fireEvent.press(screen.getByTestId('regions-city-34'));
+    expect(router.push).toHaveBeenLastCalledWith(routes.city('34'));
+    await waitFor(() => expect(screen.queryByTestId('regions-sheet')).toBeNull());
+  });
+
   it('shows a long list in steps', async () => {
     const places = Array.from({ length: 120 }, (_, i) =>
       visitedPlace(`p${i}`, { latitude: 40 + i / 100, longitude: 30 + i / 100 }),

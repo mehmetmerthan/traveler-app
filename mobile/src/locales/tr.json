@@ -115,10 +115,6 @@
       "title": "Akışın yolda",
       "body": "Takip ettiklerinin check-in'leri burada görünecek."
     },
-    "explore": {
-      "title": "Keşfet",
-      "body": "Mekanları, şehirleri ve insanları ara; yakındaki popüler yerleri gör."
-    },
     "leaderboard": {
       "title": "Liderlik",
       "body": "Gezginlerin puana göre sıralaması burada görünecek."
@@ -130,14 +126,6 @@
     "place": {
       "title": "Mekan",
       "body": "Bu mekanın ayrıntıları, son check-in'leri ve haritası burada görünecek."
-    },
-    "city": {
-      "title": "Şehir",
-      "body": "Bu şehirdeki mekanlar, popüler yerler ve ziyaretlerin burada görünecek."
-    },
-    "search": {
-      "title": "Arama sonuçları",
-      "body": "Eşleşen kişiler, mekanlar ve şehirler burada görünecek."
     },
     "editProfile": {
       "title": "Profili düzenle"
@@ -980,7 +968,7 @@
       "clear": "Memleketimi kaldır",
       "count": "{{total}} ilden {{count}} tanesi",
       "noMatchTitle": "İl bulunamadı",
-      "noMatchBody": "\"{{query}}\" ile eşleşen bir şey yok. Yazımı kontrol et ya da aramayı temizle.",
+      "noMatchBody": "“{{query}}” ile eşleşen bir şey yok. Yazımı kontrol et ya da aramayı temizle.",
       "clearSearch": "Aramayı temizle"
     }
   },
@@ -1106,6 +1094,123 @@
       "passwordHelper": "Onaylamak için şifreni gir.",
       "passwordWrong": "Şifre doğru değil.",
       "final": "Hesabı kalıcı olarak sil"
+    }
+  },
+  "explore": {
+    "loading": "Yerler yükleniyor",
+    "seeAll": "Tümünü gör",
+    "seeAllHint": "Tam listeyi açar: {{section}}",
+    "recentCheckIns": {
+      "one": "Son zamanlarda {{count}} check-in",
+      "other": "Son zamanlarda {{count}} check-in"
+    },
+    "sections": {
+      "NEARBY": {
+        "title": "Yakınında",
+        "hint": "En yakın olan önce",
+        "empty": "Yakınında henüz yer yok. Biraz dolaştıktan sonra tekrar bak ya da yeni bir yerde check-in yap.",
+        "emptyTitle": "Yakınında henüz bir şey yok"
+      },
+      "POPULAR": {
+        "title": "Son zamanların popülerleri",
+        "hint": "Gezginlerin en çok uğradığı yerler",
+        "empty": "Henüz öne çıkan yer yok. Daha fazla kişi check-in yaptığında tekrar bak.",
+        "emptyTitle": "Henüz popüler yer yok"
+      },
+      "BADGE_PLACES": {
+        "title": "Rozetli yerler",
+        "hint": "Ziyaret et, rozeti kazan",
+        "empty": "Gösterilecek rozetli yer henüz yok.",
+        "emptyTitle": "Henüz rozetli yer yok"
+      }
+    },
+    "nearbyOptIn": {
+      "title": "Yakınındakileri gör",
+      "rationale": "Yakınındaki yerleri görmek için konumu aç. Gezgin konumunu yalnızca uygulama açıkken kullanır. Buradaki diğer her şey onsuz da çalışır.",
+      "denied": "Konum kapalı olduğu için yakındaki yerler gizli. Hazır olduğunda açabilirsin.",
+      "blocked": "Gezgin için konum erişimi kapalı. Yakındaki yerleri görmek için telefonunun ayarlarından aç.",
+      "enable": "Yakınımdaki yerleri göster"
+    },
+    "section": {
+      "notFoundTitle": "Bu liste yok",
+      "notFoundBody": "Başka bir liste seçmek için Keşfet'e dön.",
+      "more": "Daha fazla yer göster",
+      "moreErrorTitle": "Daha fazla yer yüklenemedi"
+    }
+  },
+  "search": {
+    "title": "Ara",
+    "loading": "Aranıyor",
+    "groupTooShort": "Burada aramak için biraz daha yaz.",
+    "start": {
+      "title": "Gezgin'de ara",
+      "body": "Gezginleri, yerleri ve şehirleri adıyla bul."
+    },
+    "recent": {
+      "title": "Son aramalar",
+      "clear": "Tümünü temizle",
+      "searchFor": "{{text}} için yeniden ara",
+      "remove": "{{text}} son aramalardan kaldırılsın"
+    },
+    "keepTyping": {
+      "title": "Yazmaya devam et",
+      "body": "Aramaya başlamak için birkaç harf daha ekle."
+    },
+    "noResults": {
+      "title": "“{{query}}” için sonuç yok",
+      "body": "Yazımı kontrol et ya da daha kısa bir ad, şehir veya kullanıcı adı dene."
+    },
+    "groups": {
+      "users": {
+        "title": "Kişiler",
+        "empty": "Bu aramayla eşleşen kimse yok.",
+        "more": "Daha fazla kişi göster",
+        "moreErrorTitle": "Daha fazla kişi yüklenemedi",
+        "errorTitle": "Kişilerde arama yapılamadı"
+      },
+      "places": {
+        "title": "Yerler",
+        "empty": "Bu aramayla eşleşen yer yok.",
+        "more": "Daha fazla yer göster",
+        "moreErrorTitle": "Daha fazla yer yüklenemedi",
+        "errorTitle": "Yerlerde arama yapılamadı"
+      },
+      "cities": {
+        "title": "Şehirler",
+        "empty": "Bu aramayla eşleşen şehir yok.",
+        "more": "Daha fazla şehir göster",
+        "moreErrorTitle": "Daha fazla şehir yüklenemedi",
+        "errorTitle": "Şehirlerde arama yapılamadı"
+      }
+    }
+  },
+  "city": {
+    "title": "Şehir",
+    "loading": "Şehir yükleniyor",
+    "row": {
+      "subtitle": "{{country}}, {{places}}",
+      "label": "{{name}}, {{where}}. Şehri aç"
+    },
+    "badge": {
+      "label": "{{name}} rozeti. Rozeti aç",
+      "reward": "{{points}} kazandırır",
+      "noneTitle": "Bu şehir için henüz rozet yok",
+      "noneBody": "Bu şehrin bir rozeti varsa burada görünür."
+    },
+    "groups": {
+      "LANDMARKS": "Simge yapılar",
+      "HISTORIC_TOURIST": "Tarihi ve turistik",
+      "OTHER": "Diğer yerler",
+      "chip": "{{name}} ({{count}})",
+      "emptyTitle": "Bu grupta yer yok",
+      "emptyBody": "Şehri daha iyi görmek için başka bir grup seç.",
+      "more": "Daha fazla yer göster",
+      "moreErrorTitle": "Daha fazla yer yüklenemedi"
+    },
+    "notFound": {
+      "title": "Şehir bulunamadı",
+      "body": "Bu şehir Gezgin'de yok. Aradığını bulmak için arama yap.",
+      "action": "Ara"
     }
   }
 }

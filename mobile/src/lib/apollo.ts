@@ -29,14 +29,15 @@ type MergeOptions = {
 };
 
 /**
- * The id of the node of an edge, as the cache stores it. A node without an id of its own (a follow
- * request) is identified by the user it carries.
+ * The id of the node of an edge, as the cache stores it. A node without an id of its own is
+ * identified by what it carries: the user of a follow request, the place of an explore entry.
  */
 function edgeNodeId(edge: unknown, options: MergeOptions): string | undefined {
   const node = options.readField('node', edge as never) as never;
+  const idOf = (from: unknown) =>
+    from === undefined || from === null ? undefined : options.readField('id', from as never);
   const id =
-    options.readField('id', node) ??
-    options.readField('id', options.readField('user', node) as never);
+    idOf(node) ?? idOf(options.readField('user', node)) ?? idOf(options.readField('place', node));
   return typeof id === 'string' ? id : undefined;
 }
 
@@ -95,6 +96,12 @@ export function createAppCache() {
     typePolicies: {
       // A province is identified by its plate code; it has no `id` field.
       Province: { keyFields: ['code'] },
+      // A city is identified by its code (the key of `VisitedCity`). Its places are one cursor list
+      // per group; the group counts are replaced as a whole by the newest answer.
+      City: {
+        keyFields: ['code'],
+        fields: { places: cursorList(['group']), placeGroups: { merge: false } },
+      },
       // Lists of objects without ids are always replaced as a whole by the newest answer.
       User: { fields: { socialLinks: { merge: false } } },
       Query: {
@@ -114,6 +121,11 @@ export function createAppCache() {
           followers: cursorList(['userId']),
           following: cursorList(['userId']),
           incomingFollowRequests: cursorList(false),
+          // Search results: one list per search text. The explore "see all" list is one list per
+          // section and position.
+          searchUsers: cursorList(['text']),
+          searchCities: cursorList(['text']),
+          exploreSection: cursorList(['kind', 'position']),
           // A check-in already loaded by a list answers `checkIn(id)` the same way, so opening it is
           // instant; fields the list did not select are fetched as usual.
           checkIn: {

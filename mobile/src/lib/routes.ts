@@ -24,6 +24,8 @@ export const routes = {
   // Tabs
   home: href('/'),
   explore: href('/explore'),
+  /** The full list of one Explore section ("see all"). */
+  exploreSection: (slug: 'nearby' | 'popular' | 'badge-places') => href(`/explore/${slug}`),
   leaderboard: href('/leaderboard'),
   profile: href('/profile'),
   // Check-in flow (modal stack) and check-in screens

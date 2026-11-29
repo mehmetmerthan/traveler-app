@@ -115,10 +115,6 @@
       "title": "Your feed is on its way",
       "body": "Check-ins from people you follow will appear here."
     },
-    "explore": {
-      "title": "Explore",
-      "body": "Search places, cities and people, and see what is popular nearby."
-    },
     "leaderboard": {
       "title": "Leaderboard",
       "body": "Rankings of travelers by points will appear here."
@@ -130,14 +126,6 @@
     "place": {
       "title": "Place",
       "body": "Details, recent check-ins and a map of this place will appear here."
-    },
-    "city": {
-      "title": "City",
-      "body": "Places, popular spots and your visits in this city will appear here."
-    },
-    "search": {
-      "title": "Search results",
-      "body": "Matching people, places and cities will appear here."
     },
     "editProfile": {
       "title": "Edit profile"
@@ -980,7 +968,7 @@
       "clear": "Remove my hometown",
       "count": "{{count}} of {{total}} provinces",
       "noMatchTitle": "No province found",
-      "noMatchBody": "Nothing matches \"{{query}}\". Check the spelling or clear the search.",
+      "noMatchBody": "Nothing matches “{{query}}”. Check the spelling or clear the search.",
       "clearSearch": "Clear search"
     }
   },
@@ -1106,6 +1094,123 @@
       "passwordHelper": "Enter your password to confirm.",
       "passwordWrong": "That password is not correct.",
       "final": "Delete account permanently"
+    }
+  },
+  "explore": {
+    "loading": "Loading places",
+    "seeAll": "See all",
+    "seeAllHint": "Opens the full list: {{section}}",
+    "recentCheckIns": {
+      "one": "{{count}} recent check-in",
+      "other": "{{count}} recent check-ins"
+    },
+    "sections": {
+      "NEARBY": {
+        "title": "Near you",
+        "hint": "Closest first",
+        "empty": "No places near you yet. Try again after moving around, or check in somewhere new.",
+        "emptyTitle": "Nothing near you yet"
+      },
+      "POPULAR": {
+        "title": "Popular lately",
+        "hint": "Where travelers checked in most",
+        "empty": "Nothing is trending yet. Check back once more people have checked in.",
+        "emptyTitle": "Nothing popular yet"
+      },
+      "BADGE_PLACES": {
+        "title": "Places with badges",
+        "hint": "Visit them to earn a badge",
+        "empty": "No places with badges to show yet.",
+        "emptyTitle": "No badge places yet"
+      }
+    },
+    "nearbyOptIn": {
+      "title": "See what is near you",
+      "rationale": "Turn on location to see places close to you. Gezgin uses it only while the app is open. Everything else here works without it.",
+      "denied": "Location is off, so nearby places are hidden. You can turn it on whenever you are ready.",
+      "blocked": "Location is turned off for Gezgin. Turn it on in your phone settings to see nearby places.",
+      "enable": "Show places near me"
+    },
+    "section": {
+      "notFoundTitle": "This list does not exist",
+      "notFoundBody": "Go back to Explore to pick another list.",
+      "more": "Show more places",
+      "moreErrorTitle": "Could not load more places"
+    }
+  },
+  "search": {
+    "title": "Search",
+    "loading": "Searching",
+    "groupTooShort": "Type a little more to search here.",
+    "start": {
+      "title": "Search Gezgin",
+      "body": "Find travelers, places and cities by name."
+    },
+    "recent": {
+      "title": "Recent searches",
+      "clear": "Clear all",
+      "searchFor": "Search again for {{text}}",
+      "remove": "Remove {{text}} from recent searches"
+    },
+    "keepTyping": {
+      "title": "Keep typing",
+      "body": "Add a few more letters to start searching."
+    },
+    "noResults": {
+      "title": "No results for “{{query}}”",
+      "body": "Check the spelling, or try a shorter name, a city or a username."
+    },
+    "groups": {
+      "users": {
+        "title": "People",
+        "empty": "No people match this search.",
+        "more": "Show more people",
+        "moreErrorTitle": "Could not load more people",
+        "errorTitle": "People could not be searched"
+      },
+      "places": {
+        "title": "Places",
+        "empty": "No places match this search.",
+        "more": "Show more places",
+        "moreErrorTitle": "Could not load more places",
+        "errorTitle": "Places could not be searched"
+      },
+      "cities": {
+        "title": "Cities",
+        "empty": "No cities match this search.",
+        "more": "Show more cities",
+        "moreErrorTitle": "Could not load more cities",
+        "errorTitle": "Cities could not be searched"
+      }
+    }
+  },
+  "city": {
+    "title": "City",
+    "loading": "Loading the city",
+    "row": {
+      "subtitle": "{{country}}, {{places}}",
+      "label": "{{name}}, {{where}}. Open city"
+    },
+    "badge": {
+      "label": "{{name}} badge. Open badge",
+      "reward": "Earns {{points}}",
+      "noneTitle": "No badge for this city yet",
+      "noneBody": "If this city has a badge, it will show up here."
+    },
+    "groups": {
+      "LANDMARKS": "Landmarks",
+      "HISTORIC_TOURIST": "Historic and tourist",
+      "OTHER": "Other places",
+      "chip": "{{name}} ({{count}})",
+      "emptyTitle": "No places in this group",
+      "emptyBody": "Pick another group to see more of the city.",
+      "more": "Show more places",
+      "moreErrorTitle": "Could not load more places"
+    },
+    "notFound": {
+      "title": "City not found",
+      "body": "This city is not on Gezgin. Search to find the one you are looking for.",
+      "action": "Search"
     }
   }
 }
