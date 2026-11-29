@@ -190,6 +190,11 @@ database volume first. Each run uses a fresh identity, so it works on a database
 The last line is `API-SMOKE: PASS` or `API-SMOKE: FAIL`, and the runner names the failing step. Logs go to
 `.tmp/api-smoke/` (`backend.log`, `build.log`, `stack.log`), which is git-ignored and recreated each run.
 `SMOKE_SABOTAGE=1` makes one assertion wrong on purpose, to prove the failure path.
+The journey has one module per phase. Phase 2 covers sign-up, sessions, profile and avatar. Phase 3
+(`phase3-places-checkins.mjs`) signs in again and covers the place categories, nearby and text place search at the
+seeded Sultanahmet landmark, a check-in with a photo (the device position is never returned), idempotent replay, the
+`TOO_FAR_FROM_PLACE` and `LOCATION_INACCURATE` errors, the same-place cooldown (saved without scoring), visit counts,
+visited places and regions, a caption edit, the authenticated photo download, and deletion (photo and replay gone).
 To extend it for a new phase, add `scripts/smoke/phaseN-<topic>.mjs` exporting `steps` (`{ name, run(ctx) }`,
 helpers in `lib.mjs`) and register it in `scripts/smoke/run.mjs`; keep earlier phases' steps passing.
 

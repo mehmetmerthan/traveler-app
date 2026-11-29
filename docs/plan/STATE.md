@@ -9,11 +9,11 @@
 
 ## Now
 
-- **Current phase:** P3 — Places, check-ins and the personal map
-- **Next task:** P3-GATE
+- **Current phase:** P4 — Social
+- **Next task:** P4-01
 - **In flight:** none
-- **Notes:** All Phase 3 implementation tasks are done (P3-01 to P3-08). Next: P3-GATE with the Phase 3 API smoke journey (delegated to backend-dev).
-- **Last updated:** 2026-11-29 13:56 by the Coordinator
+- **Notes:** Phase 3 closed (P3-GATE: VERIFY-ALL and API-SMOKE pass). P4-01 is a contract task and runs alone.
+- **Last updated:** 2026-11-29 14:06 by the Coordinator
 
 ## Tasks
 
@@ -63,7 +63,7 @@
 | P3-06 | Mobile: check-in history, detail and editing | mobile-dev | DONE | 2026-11-29 13:37 | `CheckInCard`, carousel, zoomable viewer, profile journal, detail, edit, delete; 930 mobile tests; D-061 |
 | P3-07 | Backend: visited places and regions | backend-dev | DONE | 2026-11-29 13:37 | `visitedPlaces` (1 statement) and `visitedRegions` (2) over `user_place_visit`, privacy shaping, CLDR country names; 656 backend tests; D-062 |
 | P3-08 | Mobile: personal visit map | mobile-dev | DONE | 2026-11-29 13:56 | Visit map with in-house grid clustering, marker and regions sheets, zoom controls, profile preview; 994 mobile tests; D-063 |
-| P3-GATE | Phase 3 gate | coordinator | TODO | — | |
+| P3-GATE | Phase 3 gate | coordinator | DONE | 2026-11-29 14:06 | VERIFY-ALL: PASS; API-SMOKE: PASS (22 steps, Phase 3 journey by backend-dev) |
 
 ### Phase 4 — Social
 
@@ -96,7 +96,7 @@
 | P5-09 | Mobile: badges, hometown, statistics and profile overview | mobile-dev | TODO | — | |
 | P5-10 | Mobile: challenges | mobile-dev | TODO | — | |
 | P5-11 | Mobile: leaderboard | mobile-dev | TODO | — | From P1-01 review (NOTE-3): podium rank colors need a ring or outline to reach 3:1 non-text contrast |
-| P5-GATE | Phase 5 gate | coordinator | TODO | — | |
+| P5-GATE | Phase 5 gate | coordinator | TODO | — | From P3-GATE: the Phase 3 smoke module asserts an empty points breakdown and empty badge and challenge lists (marked "Phase 5 fills them"); update those assertions when the smoke is extended |
 
 ### Phase 6 — Administration, hardening and handoff
 

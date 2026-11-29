@@ -165,7 +165,7 @@ Every row must appear in the final handoff with exact steps for the owner.
 | Backend gate (§1.1) | `bash scripts/verify-backend.sh` | `./gradlew cleanTest check` in `backend/`; tests always re-run; needs Docker (Testcontainers, `postgres:18.7-trixie`), not the Compose stack. Prints a test summary; last line `VERIFY-BACKEND: PASS` / `FAIL`. |
 | Mobile gate (§1.2) | `bash scripts/verify-mobile.sh` | `npm ci` when `node_modules` is missing or older than `package-lock.json`, then `npm run verify` in `mobile/` (typecheck → lint → test → codegen:check → i18n:check → doctor → bundle:check). Last line `VERIFY-MOBILE: PASS` / `FAIL`. |
 | Full gate (§1.3) | `bash scripts/verify-all.sh` | Runs both gates (always both); last line exactly `VERIFY-ALL: PASS` / `VERIFY-ALL: FAIL`, exit code matches. About 1.5 minutes at the end of Phase 0, about 2 minutes at the end of Phase 1. |
-| API smoke (§1.4) | `bash scripts/api-smoke.sh [--reset]` | Starts the Compose stack, builds and runs the backend jar with the `dev` profile (port 58080, or a free port when Windows reserves it), runs the journey in `scripts/smoke/` (one module per phase, earlier steps kept; the runner stops at the first failing step and names it), then always stops the backend and the stack. `--reset` starts from a fresh database. Phase 2 journey: register → verify with the code read from Mailpit → sign in → refresh with rotation, replay rejection and family revocation → update profile and hometown → avatar upload, attach, authenticated download and 401 without a token → sign out of one session while another stays valid. `SMOKE_SABOTAGE=1` proves the fail path. Logs in `.tmp/api-smoke/` (git-ignored). Last line `API-SMOKE: PASS` / `FAIL`, exit code matches. About 1 to 2 minutes, mostly the jar build (D-055). |
+| API smoke (§1.4) | `bash scripts/api-smoke.sh [--reset]` | Starts the Compose stack, builds and runs the backend jar with the `dev` profile (port 58080, or a free port when Windows reserves it), runs the journey in `scripts/smoke/` (one module per phase, earlier steps kept; the runner stops at the first failing step and names it), then always stops the backend and the stack. `--reset` starts from a fresh database. Phase 2 journey: register → verify with the code read from Mailpit → sign in → refresh with rotation, replay rejection and family revocation → update profile and hometown → avatar upload, attach, authenticated download and 401 without a token → sign out of one session while another stays valid. Phase 3 journey (fresh sign-in): categories and `checkInRules` → nearby and text search at the seeded Sultanahmet landmark → check-in with a photo (the raw response never contains the device position, BR-3.11) → idempotent replay → `TOO_FAR_FROM_PLACE` and `LOCATION_INACCURATE` details → same-place cooldown saved without scoring → visit count, visited places and regions → caption edit and token-gated photo → delete (photo and replay gone, D-060) until the map and journal are empty. 22 steps. `SMOKE_SABOTAGE=1` proves the fail path. Logs in `.tmp/api-smoke/` (git-ignored). Last line `API-SMOKE: PASS` / `FAIL`, exit code matches. About 1 to 2 minutes, mostly the jar build (D-055). |
 | Targeted backend tests | `cd backend && ./gradlew test --tests '<class or pattern>'` | For iteration; the gate still runs before commit. |
 | Targeted mobile checks | `cd mobile && npx jest <path>` or `npm run <typecheck\|lint\|test\|codegen:check\|i18n:check\|doctor\|bundle:check>` | For iteration. |
 | Mobile code generation | `cd mobile && npm run codegen` | Reads `backend/src/main/resources/graphql/**/*.graphqls`, writes the committed `mobile/src/graphql/`. |
@@ -200,3 +200,21 @@ Test determinism rules learned in Phase 2 (both caused real failures):
   `IntegrationTestBase` (a real account with a live session); a token without a live
   session is rejected by design (D-047). The rate limiter and the in-memory mailbox are
   reset before every test.
+
+Test infrastructure added in Phase 3:
+- Backend: `IntegrationTestBase` also deletes every non-seed place between tests (the 25
+  `SEED` landmarks stay). Check-in integration tests extend
+  `backend/src/test/java/com/gezgin/checkin/CheckInTestBase.java` (positions at a chosen
+  distance, direct inserts for history, counter recount `assertCountersMatchTheCheckIns`).
+  `testsupport/RecordingCheckInEvents.java` records and can shape the in-transaction check-in
+  events, so the Phase 5 listener contract is tested before Phase 5 exists. `VisitMapIT` counts
+  JDBC statements through a test-only `DataSource` proxy to prove a constant statement count
+  (no N+1); classes that import it get their own Spring context. Concurrency tests use real
+  parallel requests and were sabotage-checked (removing the lock makes them fail).
+  `GeoSqlAgreementIT` proves the SQL distance equals the Java helper.
+- Mobile: `jest.setup.js` mocks `react-native-maps` globally (a plain view and marker; the last
+  map's props and imperative calls are on `__mapApi`) and loads the gesture-handler Jest setup;
+  `src/features/map/test-utils.ts` builds visit-map fixtures. Two source guards are tests:
+  `src/features/checkin/no-rule-values.test.ts` (no rule value bound to a rule-like name in
+  check-in, places, location or media code) and `src/features/map/no-location.test.ts` (the map
+  never requests the device location, MAP-8).

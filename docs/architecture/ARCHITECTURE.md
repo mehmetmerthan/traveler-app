@@ -324,6 +324,30 @@ CLAUDE.md     Entry point for every agent
 - Mobile: real session with an `unreachable` state (D-051); profile and settings conventions,
   language persisted on the device and sent as `Accept-Language` (D-053).
 
+**Conventions settled in Phase 3 (places, check-ins, personal map)**
+
+- Contract (D-056): every returned `Place` has an internal id (provider results are stored when
+  a search returns them); search results are bounded lists; eligibility and its reason are
+  readable only in the author's `CheckInResult`; the device position is never output; rule
+  values reach the app only through `checkInRules` and error details.
+- Places (D-057): `PlaceProvider` with the default database adapter and a Google Places (New)
+  adapter switched on by `GEZGIN_PLACES_PROVIDER` and a key; landmark positions verified
+  against Wikidata and OpenStreetMap; provider data refreshed after `places.cacheRefreshDays`;
+  one distance helper in `common.geo` with an SQL twin; Turkish-aware `TextFolding`;
+  `PlaceDirectory` is the public entry for other modules (effective radius, region fields).
+- Check-ins (D-060): BR-3 in order with replay first; one global lock order
+  `user_account` → `user_stats` → check-in → media for create, edit and delete; synchronous
+  in-transaction `CheckInCreated` / `CheckInDeleted` events with a `CheckInAwards` accumulator
+  stored as `checkin.awards` — the hook Phase 5 points, badges and challenges join; every
+  check-in read goes through `CheckInAccess`, the only caller of `VisibilityPolicy` there.
+- Visit map (D-062): `user_place_visit` read with a constant number of statements; cities per
+  BR-1.3 keyed by province or `CC:adminArea`; CLDR country names.
+- Mobile (D-058, D-059, D-061, D-063): per-session `clientRequestId` and safe retry; rule values
+  only from the server (guard test); `MapSurface` is the only importer of `react-native-maps`
+  (Google on Android, the system map on keyless iOS builds); one `CheckInCard` and one
+  `CheckInFields` fragment for every list; in-house grid clustering for the visit map; the map
+  never requests the device location (guard test).
+
 **Compatibility checked**
 
 - Expo SDK 58 (`expo` 58.1.0) ↔ React Native 0.88.1 ↔ React 19.3.0 ↔ Node.js 24.14.0: the
