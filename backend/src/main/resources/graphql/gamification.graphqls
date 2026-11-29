@@ -1,0 +1,106 @@
+"""
+Shapes of the rewards a check-in can earn. They exist from Phase 3 so the check-in result has its final form;
+Phase 5 fills them and may only ADD fields and enum values (API_CONTRACT section 9). A client that meets an unknown
+enum value shows a neutral fallback.
+"""
+enum PointReason {
+    "Base points of a scoring-eligible check-in (BR-4.4)."
+    CHECKIN_BASE
+    "Check-in created with at least one photo (BR-4.4)."
+    CHECKIN_WITH_PHOTO
+    "First visit to the place (BR-4.4)."
+    FIRST_VISIT_PLACE
+    "First visit to the city (BR-4.4)."
+    FIRST_VISIT_CITY
+    "First visit to the country (BR-4.4)."
+    FIRST_VISIT_COUNTRY
+    "Reward of a STANDARD badge earned by this check-in (BR-4.5)."
+    BADGE_STANDARD
+    "Reward of a SPECIAL badge earned by this check-in (BR-4.5)."
+    BADGE_SPECIAL
+    "Reward of a challenge completed by this check-in (BR-4.6)."
+    CHALLENGE_COMPLETED
+    "Negative entry that reverses an earlier award (BR-6.3). Never part of a check-in result; used by the point history."
+    REVERSAL
+}
+
+"One line of a points breakdown."
+type PointLine {
+    "Why the points were awarded."
+    reason: PointReason!
+    "Points of this line (positive in a check-in result)."
+    amount: Int!
+}
+
+"The points one check-in earned (CHK-12). `total` is the sum of the lines; both are empty or zero when the check-in is not scoring-eligible."
+type PointsBreakdown {
+    "One line per awarded reason, in the order of PointReason."
+    lines: [PointLine!]!
+    "Sum of the amounts."
+    total: Int!
+}
+
+"Badge groups (BR-7.1)."
+enum BadgeGroup {
+    LANDMARK
+    CITY
+    ACHIEVEMENT
+    MONTHLY
+}
+
+"Badge tiers (BR-7.1)."
+enum BadgeTier {
+    STANDARD
+    SPECIAL
+}
+
+"""
+A badge as the celebration screen and the place detail show it. Phase 5 adds the collection fields (description,
+progress, earned date) to this type without changing the existing ones.
+"""
+type BadgeSummary {
+    "Badge id (UUID)."
+    id: ID!
+    "Stable badge code, for example 'LANDMARK_ANITKABIR'."
+    code: String!
+    "Name in the request language."
+    name: String!
+    "Group."
+    group: BadgeGroup!
+    "Tier."
+    tier: BadgeTier!
+    "Key of the badge artwork, which the app maps to a bundled image (BR-7.1)."
+    artworkKey: String!
+    "Points the badge awards (BR-4.5)."
+    rewardPoints: Int!
+}
+
+"Whether a challenge instance is still running for the user (BR-9.4, BR-9.5)."
+enum ChallengeStatus {
+    ACTIVE
+    COMPLETED
+    EXPIRED
+}
+
+"""
+A challenge instance and the viewer's progress in it. Phase 5 adds fields (description, period, section) without
+changing the existing ones.
+"""
+type ChallengeSummary {
+    "Challenge instance id (UUID)."
+    id: ID!
+    "Title in the request language."
+    title: String!
+    "Progress, never above `target` and never below 0 (BR-9.7)."
+    current: Int!
+    "Target to complete the challenge."
+    target: Int!
+    "Status for the viewer."
+    status: ChallengeStatus!
+    "Points awarded on completion (BR-4.6)."
+    rewardPoints: Int!
+    "Badge granted on completion. Null when the challenge grants none."
+    rewardBadge: BadgeSummary
+    "When the instance ends."
+    endsAt: DateTime!
+}

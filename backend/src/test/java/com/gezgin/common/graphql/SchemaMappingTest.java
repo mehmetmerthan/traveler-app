@@ -68,7 +68,17 @@ class SchemaMappingTest {
                         "user",
                         "provinces",
                         "notificationPreferences",
-                        "staticPage");
+                        "staticPage",
+                        "placeCategories",
+                        "nearbyPlaces",
+                        "searchPlaces",
+                        "place",
+                        "checkInRules",
+                        "checkIn",
+                        "userCheckIns",
+                        "placeCheckIns",
+                        "visitedPlaces",
+                        "visitedRegions");
         assertThat(graphQlSource.schema().getMutationType().getFieldDefinitions())
                 .extracting(f -> f.getName())
                 .containsExactlyInAnyOrder(
@@ -88,6 +98,26 @@ class SchemaMappingTest {
                         "setSocialLinks",
                         "setLanguage",
                         "updateNotificationPreference",
-                        "sendFeedback");
+                        "sendFeedback",
+                        "createCheckIn",
+                        "updateCheckIn",
+                        "deleteCheckIn");
+    }
+
+    /** BR-3.11: the device position of a check-in has no output field in any type. */
+    @Test
+    void noOutputTypeExposesTheDevicePosition() {
+        var checkIn = (graphql.schema.GraphQLObjectType) graphQlSource.schema().getType("CheckIn");
+        assertThat(checkIn.getFieldDefinitions())
+                .extracting(f -> f.getName())
+                .containsExactlyInAnyOrder("id", "author", "place", "caption", "photos", "createdAt", "editedAt",
+                        "viewerCanEdit", "viewerCanDelete");
+        var result = (graphql.schema.GraphQLObjectType) graphQlSource.schema().getType("CheckInResult");
+        assertThat(result.getFieldDefinitions())
+                .extracting(f -> f.getName())
+                .noneMatch(name -> name.toLowerCase().contains("position") || name.toLowerCase().contains("device")
+                        || name.toLowerCase().contains("accuracy"));
+        assertThat(graphQlSource.schema().getType("CheckInPositionInput"))
+                .isInstanceOf(graphql.schema.GraphQLInputObjectType.class);
     }
 }

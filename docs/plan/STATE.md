@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P3 — Places, check-ins and the personal map
-- **Next task:** P3-01
+- **Next task:** P3-02 (with P3-04 in parallel)
 - **In flight:** none
-- **Notes:** Phase 2 closed (P2-GATE: VERIFY-ALL and API-SMOKE pass). P3-01 is a contract task and runs alone; then P3-02 with P3-04 in parallel.
-- **Last updated:** 2026-11-29 11:47 by the Coordinator
+- **Notes:** Phase 3 contract committed (P3-01, D-056). Next: P3-02 (backend places) and P3-04 (mobile check-in flow) in parallel.
+- **Last updated:** 2026-11-29 12:06 by the Coordinator
 
 ## Tasks
 
@@ -55,13 +55,13 @@
 
 | ID | Title | Owner | Status | Updated | Notes |
 |---|---|---|---|---|---|
-| P3-01 | Contract: places and check-ins | backend-dev | TODO | — | |
-| P3-02 | Backend: places | backend-dev | TODO | — | |
-| P3-03 | Backend: check-in lifecycle | backend-dev | TODO | — | From P2-05 review: wire `createCheckIn.mediaIds` to `MediaService.attach` (`AttachmentType.CHECKIN`); `MediaService.photos(ids)` does no visibility check, so every caller must gate on `VisibilityPolicy` first; add an `AccountDataEraser` for check-ins (D-049) |
+| P3-01 | Contract: places and check-ins | backend-dev | DONE | 2026-11-29 12:06 | 12 queries, 3 mutations with stubs in 5 new schema files; 402 backend tests; D-056 |
+| P3-02 | Backend: places | backend-dev | TODO | — | From P3-01 (D-056): `nearbyPlaces` and `searchPlaces` store the provider results they return (every returned place has an id); set the storage and refresh rules after the BR-18.3 terms check; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT` |
+| P3-03 | Backend: check-in lifecycle | backend-dev | TODO | — | From P2-05 review: wire `createCheckIn.mediaIds` to `MediaService.attach` (`AttachmentType.CHECKIN`); `MediaService.photos(ids)` does no visibility check, so every caller must gate on `VisibilityPolicy` first; add an `AccountDataEraser` for check-ins (D-049). From P3-01 (D-056): add a `checkin.edited_at` column (not in DATA_MODEL §3); points breakdown and gamification lists stay empty until P5-02 to P5-04; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT` |
 | P3-04 | Mobile: check-in flow | mobile-dev | TODO | — | |
 | P3-05 | Mobile: place detail | mobile-dev | TODO | — | |
 | P3-06 | Mobile: check-in history, detail and editing | mobile-dev | TODO | — | |
-| P3-07 | Backend: visited places and regions | backend-dev | TODO | — | |
+| P3-07 | Backend: visited places and regions | backend-dev | TODO | — | From P3-01 (D-056): `visitedPlaces` is a plain list of lean entries; `userCheckIns(userId, placeId)` serves the marker sheet; replace the matching `NOT_IMPLEMENTED` cases in `CheckInContractIT` |
 | P3-08 | Mobile: personal visit map | mobile-dev | TODO | — | |
 | P3-GATE | Phase 3 gate | coordinator | TODO | — | |
 

@@ -1,0 +1,215 @@
+"""
+A check-in as the viewer is allowed to see it (PRD section 7). Likes and comments are added by Phase 4.
+The device position that was sent for validation is never part of this type, nor of any other (BR-3.11).
+Whether a check-in earned points is not readable here either (decision P3-01): it is returned once, in the
+CheckInResult of the author.
+"""
+type CheckIn {
+    "Check-in id (UUID)."
+    id: ID!
+    "The user who checked in. A visible user, because a check-in of a user the viewer cannot see is not returned at all."
+    author: User!
+    "Where the check-in was made."
+    place: Place!
+    "Caption, at most `checkInRules.captionMaxLength` characters. Null when there is none."
+    caption: String
+    "Photos in the order the author chose, at most `checkInRules.maxPhotos`. Empty when none."
+    photos: [Photo!]!
+    "When the check-in was created (server time)."
+    createdAt: DateTime!
+    "When the caption or the photos were last edited. Null when never edited."
+    editedAt: DateTime
+    "True when the viewer may edit it (the author). Never guess this on the client (API_CONTRACT section 7)."
+    viewerCanEdit: Boolean!
+    "True when the viewer may delete it (the author)."
+    viewerCanDelete: Boolean!
+}
+
+"One entry of a check-in list."
+type CheckInEdge {
+    "Opaque cursor."
+    cursor: String!
+    "The check-in."
+    node: CheckIn!
+}
+
+"A page of check-ins, newest first (createdAt descending, then id descending)."
+type CheckInConnection {
+    "The check-ins of the page."
+    edges: [CheckInEdge!]!
+    "Paging state."
+    pageInfo: PageInfo!
+}
+
+"Rule values the compose screen needs. They are server configuration (BR-2), so the app never contains them."
+type CheckInRules {
+    "Most photos a check-in may have (`checkin.maxPhotos`)."
+    maxPhotos: Int!
+    "Longest caption in characters (`checkin.captionMaxLength`)."
+    captionMaxLength: Int!
+    "Largest accepted upload in bytes (`media.maxUploadBytes`)."
+    maxUploadBytes: Int!
+}
+
+"""
+The device position at the moment of the check-in. It is used for validation (BR-3.5, BR-3.6) and stored only for
+audit; it is never returned (BR-3.11).
+"""
+input CheckInPositionInput {
+    "Latitude in degrees, -90 to 90."
+    latitude: Float!
+    "Longitude in degrees, -180 to 180."
+    longitude: Float!
+    "Accuracy radius reported by the device, in meters, 0 or more. Null when the device reports none, which is rejected as LOCATION_INACCURATE."
+    accuracyMeters: Float
+    "True when the device reports the position as mocked or simulated (BR-3.10). The check-in is saved but does not score."
+    isMocked: Boolean! = false
+}
+
+input CreateCheckInInput {
+    """
+    UUID generated once per compose session and reused for every retry (BR-3.2, API_CONTRACT section 6).
+    A malformed value is VALIDATION_FAILED.
+    """
+    clientRequestId: ID!
+    "Id of the place, as returned by nearbyPlaces, searchPlaces or place. Unknown is PLACE_NOT_FOUND."
+    placeId: ID!
+    "The device position. Null or omitted is LOCATION_REQUIRED."
+    position: CheckInPositionInput
+    "Caption, optional, trimmed; at most `checkInRules.captionMaxLength` characters. Empty means none."
+    caption: String
+    "Ids of uploaded images in display order, at most `checkInRules.maxPhotos`, without duplicates. Each must belong to the viewer and be unattached."
+    mediaIds: [ID!] = []
+}
+
+"Why a saved check-in does not score (BR-3.8 to BR-3.10)."
+enum NonScoringReason {
+    "The viewer already checked in at this place within `checkin.samePlaceCooldownHours`."
+    SAME_PLACE_COOLDOWN
+    "The distance and time since the previous check-in imply an impossible speed."
+    IMPLAUSIBLE_TRAVEL
+    "The device reported a mocked location."
+    MOCKED_LOCATION
+}
+
+"""
+Everything the celebration screen needs after a check-in (BR-5, CHK-11 to CHK-13). Before the gamification phase
+the badge, challenge and progress lists are empty and the points are what Phase 3 awards.
+"""
+type CheckInResult {
+    "The saved check-in."
+    checkIn: CheckIn!
+    "True when this answer replays an earlier request with the same clientRequestId (BR-3.2): nothing was changed by this call. The content is the original result."
+    isReplay: Boolean!
+    "True when the check-in earns points and counts for challenges and badges (BR-1.5)."
+    scoringEligible: Boolean!
+    "Why the check-in does not score. Null when scoringEligible is true."
+    nonScoringReason: NonScoringReason
+    "Points this check-in earned, with the breakdown. No lines and total 0 when it does not score."
+    points: PointsBreakdown!
+    "Badges earned by this check-in."
+    newBadges: [BadgeSummary!]!
+    "Challenges this check-in completed (status COMPLETED)."
+    completedChallenges: [ChallengeSummary!]!
+    "Active challenges whose progress this check-in changed, with their new progress."
+    challengeProgress: [ChallengeSummary!]!
+    "The viewer's profile after the check-in, so the client refreshes counts and total points."
+    user: User!
+}
+
+input UpdateCheckInInput {
+    "Id of the check-in to edit."
+    checkInId: ID!
+    "New caption, same rules as when creating. Null or omitted leaves it unchanged; an empty string clears it."
+    caption: String
+    """
+    The complete new ordered photo list. Null or omitted leaves the photos unchanged; a list (also an empty one)
+    replaces them: kept photos are named by their current media id, new photos by an unattached upload of the viewer.
+    Removed photos are deleted. Same limits as when creating.
+    """
+    mediaIds: [ID!]
+}
+
+type UpdateCheckInPayload {
+    "The check-in after the change. Points, challenges and badges never change by editing (BR-4.8)."
+    checkIn: CheckIn!
+}
+
+input DeleteCheckInInput {
+    "Id of the check-in to delete."
+    checkInId: ID!
+}
+
+type DeleteCheckInPayload {
+    "Always true: the check-in is deleted when the call returns."
+    success: Boolean!
+    "The viewer's profile after the deletion (counts and total points changed, BR-6.3)."
+    user: User!
+}
+
+extend type Query {
+    """
+    Rule values for the compose screen: photo limit, caption length and upload size. Authenticated.
+    Errors: UNAUTHENTICATED.
+    """
+    checkInRules: CheckInRules!
+
+    """
+    One check-in (PRF-4, FEED-5). Authenticated. A check-in that is unknown, deleted, of a blocked or suspended
+    author, or hidden by privacy (the author is private and the viewer is not an approved follower, BR-13.2) is
+    NOT_FOUND: nothing tells the viewer that it exists.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (malformed id), NOT_FOUND.
+    """
+    checkIn(id: ID!): CheckIn!
+
+    """
+    The journal of a user, newest first (PRF-4). Authenticated. With `placeId` only the user's check-ins at that
+    place are listed (the visit list of a map marker, MAP-3, MAP-4). Page size `first` 1 to 50, default 20.
+    Privacy (API_CONTRACT section 7): when the user's content is hidden from the viewer (BR-12.7) the connection is empty
+    (no edges, hasNextPage false, no error) and User.isContentHidden tells why; an unknown, blocked or suspended user is NOT_FOUND.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (malformed id, `first` out of range, bad cursor), NOT_FOUND, PLACE_NOT_FOUND (unknown `placeId`).
+    """
+    userCheckIns(userId: ID!, placeId: ID, first: Int = 20, after: String): CheckInConnection!
+
+    """
+    The check-ins at a place that the viewer may see (PLC-1, BR-13.3): the viewer's own and those of users whose
+    content is visible to the viewer. Hidden ones are left out silently, and so are those of blocked or suspended users.
+    Newest first, same paging as userCheckIns.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, PLACE_NOT_FOUND.
+    """
+    placeCheckIns(placeId: ID!, first: Int = 20, after: String): CheckInConnection!
+}
+
+extend type Mutation {
+    """
+    Records a visit (CHK-7 to CHK-13). Authenticated. Idempotent per (viewer, clientRequestId): a repeated call
+    returns the original result with isReplay true and changes nothing (BR-3.2).
+    Checks run in this order and the first failure answers (BR-3):
+    1. authentication: UNAUTHENTICATED, ACCOUNT_SUSPENDED;
+    2. idempotency: an existing request id returns the stored result;
+    3. input: VALIDATION_FAILED with `fields` (clientRequestId, placeId or mediaIds malformed, caption too long,
+       too many or duplicate media ids, a media id that is unknown, not the viewer's or already attached);
+    4. place: PLACE_NOT_FOUND;
+    5. location: LOCATION_REQUIRED (no position), LOCATION_INACCURATE (accuracy missing or worse than the limit; detail `maxAccuracyMeters`);
+    6. distance: TOO_FAR_FROM_PLACE (details `distanceMeters`, `allowedMeters`);
+    7. rate limits: RATE_LIMITED (detail `retryAfterSeconds`).
+    A same-place cooldown, implausible travel and a mocked location are not errors: the check-in is saved and the
+    result says scoringEligible false with the reason.
+    """
+    createCheckIn(input: CreateCheckInInput!): CheckInResult!
+
+    """
+    Changes the caption and the photos of the viewer's own check-in (CHK-14, BR-6.1). Authenticated. Never changes points (BR-4.8).
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND (unknown, deleted, or not visible to the viewer),
+    FORBIDDEN (visible but not the viewer's).
+    """
+    updateCheckIn(input: UpdateCheckInInput!): UpdateCheckInPayload!
+
+    """
+    Soft-deletes the viewer's own check-in (CHK-15, BR-6.2) and applies BR-6.3. Authenticated. Idempotent for
+    the owner: deleting an already deleted check-in of the viewer answers success without changing anything.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND (unknown, or deleted and not the viewer's, or not visible),
+    FORBIDDEN (visible but not the viewer's).
+    """
+    deleteCheckIn(input: DeleteCheckInInput!): DeleteCheckInPayload!
+}

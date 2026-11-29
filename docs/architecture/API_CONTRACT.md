@@ -227,11 +227,51 @@ platform; feedback text 1 to 2000 after trimming, `appVersion` 1 to 32; an omitt
 `updateProfile` field is unchanged; a media id and its `clear...` flag together are rejected; media ids
 must belong to the viewer and be unattached (`MEDIA_INVALID` otherwise).
 
-**Places and check-ins** (P3-01): `placeCategories`, `nearbyPlaces(position, query)`,
-`searchPlaces(text, near)`, `place(id)`, `createCheckIn`, `updateCheckIn`, `deleteCheckIn`,
-`checkIn(id)`, `userCheckIns(userId)`, `placeCheckIns(placeId)`, `visitedPlaces(userId)`
-(map data: one entry per place with visit count, last visit, coordinates), `visitedRegions(userId)`
-(cities and countries).
+**Places and check-ins** (contract final since P3-01; implemented by P3-02, P3-03 and P3-07, every operation answers
+`NOT_IMPLEMENTED` until then). Notes: §11, "Places and check-ins decisions (P3-01)". Schema files: `place.graphqls`
+(categories, `Place`, search), `checkin.graphqls` (`CheckIn`, `CheckInResult`, mutations, `checkInRules`),
+`visit.graphqls` (visit map), `gamification.graphqls` (result shapes that Phase 5 fills), `common.graphqls` (`PageInfo`,
+`PositionInput`). All operations are authenticated; all inputs are `input` objects named `<Operation>Input`.
+
+| Operation | Access | Input | Payload | Error codes |
+|---|---|---|---|---|
+| `placeCategories` (query) | authenticated | none | `[PlaceCategory!]!` (16, fixed order, localized names) | `UNAUTHENTICATED` |
+| `nearbyPlaces` (query) | authenticated | `position: PositionInput!`, `query?` (name filter, at least 2 characters), `limit` (default 20, 1 to 50) | `[NearbyPlace!]!` (`place`, `distanceMeters`), nearest first | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `RATE_LIMITED` |
+| `searchPlaces` (query) | authenticated | `text!` (2 to 100), `near?`, `limit` (default 20, 1 to 50) | `[PlaceSearchResult!]!` (`place`, `distanceMeters?`) | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `RATE_LIMITED` |
+| `place(id)` (query) | authenticated | `id` | `Place!` (with the viewer's visit info) | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `PLACE_NOT_FOUND` |
+| `checkInRules` (query) | authenticated | none | `CheckInRules!` (`maxPhotos`, `captionMaxLength`, `maxUploadBytes`) | `UNAUTHENTICATED` |
+| `checkIn(id)` (query) | authenticated | `id` | `CheckIn!` | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND` (unknown, deleted, blocked or suspended author, hidden by privacy) |
+| `userCheckIns` (query) | authenticated | `userId!`, `placeId?` (only visits at that place), `first` (default 20, max 50), `after?` | `CheckInConnection!`, newest first; empty when the user's content is hidden | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND` (unknown, blocked, suspended user), `PLACE_NOT_FOUND` |
+| `placeCheckIns` (query) | authenticated | `placeId!`, `first`, `after?` | `CheckInConnection!` with only the check-ins the viewer may see (BR-13.3) | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `PLACE_NOT_FOUND` |
+| `visitedPlaces(userId)` (query) | authenticated | `userId!` | `[VisitedPlace!]!` (one per place, plain list), empty when hidden | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND` |
+| `visitedRegions(userId)` (query) | authenticated | `userId!` | `VisitedRegions!` (`cities`, `countries`), empty when hidden | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND` |
+| `createCheckIn` | authenticated | `clientRequestId!`, `placeId!`, `position?` (`latitude`, `longitude`, `accuracyMeters?`, `isMocked`), `caption?`, `mediaIds` (ordered) | `CheckInResult!` | in BR-3 order: `UNAUTHENTICATED`, `ACCOUNT_SUSPENDED`, (replay returns the stored result), `VALIDATION_FAILED` (`fields`), `PLACE_NOT_FOUND`, `LOCATION_REQUIRED`, `LOCATION_INACCURATE` (`maxAccuracyMeters`), `TOO_FAR_FROM_PLACE` (`distanceMeters`, `allowedMeters`), `RATE_LIMITED` (`retryAfterSeconds`) |
+| `updateCheckIn` | authenticated | `checkInId!`, `caption?` (null unchanged, empty clears), `mediaIds?` (null unchanged, a list replaces the set) | `UpdateCheckInPayload { checkIn }` | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND`, `FORBIDDEN` |
+| `deleteCheckIn` | authenticated | `checkInId!` | `DeleteCheckInPayload { success, user }` | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND`, `FORBIDDEN` |
+
+Types: `PlaceCategory` (code, name, iconKey), `Place` (id, name, category, address?, locality?, adminArea?,
+provinceCode?, countryCode, latitude, longitude, photo?, grantsBadge, obtainableBadges, viewerVisitCount,
+viewerFirstVisitAt?, viewerLastVisitAt?), `PlacePhoto` (url, attribution?), `NearbyPlace`, `PlaceSearchResult`,
+`CheckIn` (id, author, place, caption?, photos, createdAt, editedAt?, viewerCanEdit, viewerCanDelete),
+`CheckInConnection` / `CheckInEdge` / `PageInfo`, `CheckInRules`, `CheckInResult` (checkIn, isReplay, scoringEligible,
+nonScoringReason?, points, newBadges, completedChallenges, challengeProgress, user), `PointsBreakdown` (lines, total),
+`PointLine` (reason, amount), `BadgeSummary` (id, code, name, group, tier, artworkKey, rewardPoints), `ChallengeSummary`
+(id, title, current, target, status, rewardPoints, rewardBadge?, endsAt), `VisitedPlace` (placeId, name, category,
+latitude, longitude, visitCount, firstVisitAt, lastVisitAt), `VisitedRegions`, `VisitedCity` (key, name, provinceCode?,
+countryCode, placesCount, lastVisitAt), `VisitedCountry` (countryCode, name, placesCount, lastVisitAt); enums
+`PlaceCategoryCode` (the 16 of SEED_CATALOG section 1), `NonScoringReason` (`SAME_PLACE_COOLDOWN`,
+`IMPLAUSIBLE_TRAVEL`, `MOCKED_LOCATION`), `PointReason` (the codes of SEED_CATALOG section 2), `BadgeGroup`,
+`BadgeTier`, `ChallengeStatus`.
+
+Input rules (enforced by the backend, `VALIDATION_FAILED` with `fields`): `clientRequestId`, `placeId`, `userId` and
+media ids are UUIDs (rule `Format`); caption at most `checkin.captionMaxLength` after trimming (empty is none); media ids at
+most `checkin.maxPhotos`, no duplicates, each owned by the viewer and unattached (BR-3.3 makes a bad media id a
+`VALIDATION_FAILED`, not `MEDIA_INVALID`); latitude -90 to 90, longitude -180 to 180; a nearby `query` and a search `text`
+trimmed to at least 2 characters.
+
+Privacy (API_CONTRACT section 7 applied): content of a user hidden by BR-12.7 gives an empty connection or list (never
+`null`, never an error); a blocked or suspended user gives `NOT_FOUND`; a single check-in that the viewer may not see gives `NOT_FOUND`.
+`Place` itself is not user content and is readable by every signed-in user.
 
 **Social** (P4-01): `follow`, `unfollow`, `removeFollower`, `cancelFollowRequest`,
 `acceptFollowRequest`, `rejectFollowRequest`, `followers(userId)`, `following(userId)`,
@@ -241,8 +281,8 @@ must belong to the viewer and be unattached (`MEDIA_INVALID` otherwise).
 `unreadNotificationCount`, `markNotificationRead`, `markAllNotificationsRead`,
 `registerPushToken`, `unregisterPushToken`, `reportContent`.
 
-**Gamification** (P5-01): fields added to `CheckInResult` (points breakdown, new badges,
-completed challenges, challenge progress), `badgeCollection(userId)`, `badge(id)`,
+**Gamification** (P5-01): the fields of `CheckInResult` exist since P3-01 and are filled by Phase 5; adds
+`badgeCollection(userId)`, `badge(id)`,
 `challenges(section)`, `leaderboard(audience, period)`, `userStatistics(userId)`, `pointHistory`.
 
 **Admin** (P6-01): `adminUsers`, `adminSuspendUser`, `adminUnsuspendUser`, `adminBadges` and
@@ -408,3 +448,60 @@ No schema change: the contract of P2-04 is implemented as it was committed.
 - **REST media errors:** `MEDIA_INVALID` 400, `MEDIA_TOO_LARGE` 413 (`maxBytes`), `RATE_LIMITED` 429 (`retryAfterSeconds`,
   `Retry-After`), `UNAUTHENTICATED` 401, `NOT_FOUND` 404; an unexpected failure is 500 `{ "code": "INTERNAL_ERROR",
   "correlationId": ... }`.
+
+### Places and check-ins decisions (P3-01)
+
+- **Provider places always have an internal id.** `nearbyPlaces` and `searchPlaces` upsert the provider results they
+  return (BR-18.1, BR-18.3, BR-18.6), so every `Place` has an id and `createCheckIn` takes only `placeId`. BR-3.4's
+  "resolved from the provider reference" therefore happens at search time; `PLACE_NOT_FOUND` answers an unknown id
+  everywhere (`place`, `placeCheckIns`, `userCheckIns(placeId)`, `createCheckIn`). The price is that a search writes to the
+  database (P3-02 decides the storage rules after checking the provider terms, BR-18.3).
+- **Search results are bounded lists, not connections.** `nearbyPlaces` (within `places.nearbyRadiusMeters`, a server
+  rule that is not an argument) and `searchPlaces` return at most `limit` entries (default 20, max 50) ordered by distance
+  or relevance. They are the answer of one search that mixes stored and provider data, which has no stable cursor; the
+  client narrows with `query` or `text`. This is the exception to section 4 for bounded results.
+- **Place detail and its check-ins.** `place(id)` carries the viewer's visit info (`viewerVisitCount`,
+  `viewerFirstVisitAt`, `viewerLastVisitAt`) and `grantsBadge`; the check-ins come from `placeCheckIns(placeId)` (a connection),
+  which keeps `Place` cheap in lists. `obtainableBadges` exists now and is an empty list until Phase 5 (P5-02 fills it,
+  BR-7.8); `BadgeSummary` and `ChallengeSummary` gain fields additively later.
+- **Categories.** `PlaceCategoryCode` is the stable enum; `PlaceCategory` adds the localized name and `iconKey`
+  (lowercase code with hyphens). The radius classes are rule values and are not exposed. A new category later is an
+  additive enum value; the app falls back to the `other` icon.
+- **Rule values for the app** come from `checkInRules { maxPhotos captionMaxLength maxUploadBytes }` (authenticated,
+  read from BR-2 configuration). The check-in radius and the accuracy limit reach the app only inside the
+  `TOO_FAR_FROM_PLACE` and `LOCATION_INACCURATE` details.
+- **Check-in position.** `position` of `createCheckIn` is nullable so that `LOCATION_REQUIRED` stays reachable; inside it
+  `accuracyMeters` is nullable (some devices report none) and a missing accuracy is `LOCATION_INACCURATE` (it cannot be shown to
+  be within the limit). `isMocked` defaults to false. No output type has a position field (BR-3.11).
+- **`scoringEligible` is only in `CheckInResult`.** It and its reason are returned once, to the author, when the check-in is
+  created (and on a replay). `CheckIn` does not carry them: the moderation flags of BR-3.9 and BR-3.10 must not be readable
+  by other users and the journal does not need them.
+- **Replay is visible.** `CheckInResult.isReplay` is true when the same `clientRequestId` returns the stored result. The
+  content is the original result (points lines from the ledger of that check-in, badges and challenges attributed to it); the
+  client may show it as it would a fresh one.
+- **Gamification shapes exist from now.** `CheckInResult` always has `points { lines total }`, `newBadges`,
+  `completedChallenges` and `challengeProgress` (the active challenges whose progress this check-in changed); until Phase 5 the
+  last three are empty. `PointReason` is the full list of SEED_CATALOG section 2 (`REVERSAL` never appears in a result), so
+  Phase 5 adds no enum value for check-ins. Phase 5 may only add fields. `CheckInResult.user` and `DeleteCheckInPayload.user`
+  return the viewer's updated profile, so the client refreshes counts and total points from the mutation.
+- **`updateCheckIn`** takes `caption` and `mediaIds` with the profile convention (null or omitted unchanged, empty caption
+  clears); a `mediaIds` list is the complete new ordered set, which covers add, remove, replace and reorder (CHK-10). Removed
+  photos are deleted. The pre-edit order of errors: unknown, deleted or invisible is `NOT_FOUND`, visible but foreign is `FORBIDDEN`,
+  then validation. Points never change (BR-4.8). `CheckIn.editedAt` needs a column that P3-03 adds.
+- **`deleteCheckIn` is idempotent for the owner.** Deleting an already deleted check-in of the viewer answers `success: true`
+  (a retry after a lost answer is safe, section 6); for anyone else a deleted or unknown check-in is `NOT_FOUND`, a visible
+  foreign one `FORBIDDEN`.
+- **Visibility.** `checkIn(id)` answers `NOT_FOUND` for everything the viewer may not see (BR-13.2). `userCheckIns` and
+  `placeCheckIns` omit what is hidden: a hidden user's journal is an empty connection with `isContentHidden` on `User`,
+  `placeCheckIns` silently leaves out hidden and blocked authors. Connections are newest first (`createdAt` descending, `id`
+  descending), page size `first` 1 to 50 (default 20), opaque cursors. All of it goes through `VisibilityPolicy` (BR-12.8);
+  until Phase 4 fills its follow and block lookups, only the viewer's own and public users' content is visible.
+- **Visited places.** `visitedPlaces(userId)` is a plain list: the map clusters on the device and needs all markers, an
+  entry is small (id, name, category, position, count, two dates), and one user has at most a few thousand distinct places.
+  It is lean on purpose; the sheet of a marker reads `place(id)` and the visits come from `userCheckIns(userId, placeId)`
+  (a connection, newest first). `visitedRegions(userId)` gives `cities` (BR-1.3: key is the plate code in Turkey, otherwise
+  `<country>:<adminArea>`) and `countries` (name in the request language), each with the number of distinct places and the last visit.
+- **Pagination type.** `PageInfo` (`hasNextPage`, `endCursor`) is defined once in `common.graphqls`; Phase 4 connections reuse it.
+- **No error code was added.** Section 5 already has every code used here.
+- **Codegen.** `npm run codegen` ran against the new schema; the generated client contains only the types that mobile
+  documents use, so it did not change until the mobile tasks add documents.

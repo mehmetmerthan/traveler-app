@@ -1,0 +1,78 @@
+"""
+One place a user visited, as a map marker (PRD section 16, MAP-3, MAP-4): one entry per place however many times
+it was visited. The entry is lean on purpose (thousands may be loaded at once for clustering): name, category and
+position are here, the rest of the place comes from `place(id)` when a marker is opened.
+"""
+type VisitedPlace {
+    "Place id (UUID), for `place(id)` and for `userCheckIns(placeId)`."
+    placeId: ID!
+    "Place name."
+    name: String!
+    "Category code, for the marker icon."
+    category: PlaceCategoryCode!
+    "Latitude in degrees."
+    latitude: Float!
+    "Longitude in degrees."
+    longitude: Float!
+    "Number of non-deleted valid check-ins of the user at the place, 1 or more."
+    visitCount: Int!
+    "First visit."
+    firstVisitAt: DateTime!
+    "Last visit."
+    lastVisitAt: DateTime!
+}
+
+"A city the user visited (BR-1.3): a province in Turkey, a first-level administrative area plus country elsewhere."
+type VisitedCity {
+    "Stable key for lists: the plate code in Turkey (for example '06'), else '<countryCode>:<adminArea>' (for example 'DE:Bavaria')."
+    key: String!
+    "Province name in Turkey, administrative area name elsewhere."
+    name: String!
+    "Plate code '01' to '81' for a Turkish city, null elsewhere."
+    provinceCode: String
+    "ISO 3166-1 alpha-2 country code."
+    countryCode: String!
+    "Number of distinct places the user visited in the city."
+    placesCount: Int!
+    "Last visit in the city."
+    lastVisitAt: DateTime!
+}
+
+"A country the user visited."
+type VisitedCountry {
+    "ISO 3166-1 alpha-2 country code."
+    countryCode: String!
+    "Country name in the request language."
+    name: String!
+    "Number of distinct places the user visited in the country."
+    placesCount: Int!
+    "Last visit in the country."
+    lastVisitAt: DateTime!
+}
+
+"Visited cities and countries of a user (MAP-2)."
+type VisitedRegions {
+    "Cities, most recently visited first."
+    cities: [VisitedCity!]!
+    "Countries, most recently visited first."
+    countries: [VisitedCountry!]!
+}
+
+extend type Query {
+    """
+    The visit map of a user (PRD section 16): one entry per visited place, most recently visited first, every
+    place in one answer. A plain list, not a connection: the map must hold all markers to cluster them on the
+    device, an entry is a few small fields, and the number of distinct places of one user stays in the low thousands
+    (the rate limits of BR-3.7 cap new check-ins per day). Authenticated. Only non-deleted valid check-ins count (BR-1.6).
+    Privacy (API_CONTRACT section 7): an empty list when the user's content is hidden from the viewer, NOT_FOUND for an unknown, blocked or suspended user.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (malformed id), NOT_FOUND.
+    """
+    visitedPlaces(userId: ID!): [VisitedPlace!]!
+
+    """
+    Visited cities and countries of a user (BR-1.3, MAP-2). Authenticated. Same counting and privacy as visitedPlaces:
+    empty lists when hidden, NOT_FOUND for an unknown, blocked or suspended user.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND.
+    """
+    visitedRegions(userId: ID!): VisitedRegions!
+}

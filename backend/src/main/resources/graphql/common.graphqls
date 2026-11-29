@@ -1,0 +1,21 @@
+"""
+Cursor pagination shared by every connection (API_CONTRACT section 4). Cursors are opaque: the client
+passes `endCursor` back as `after` and never builds or parses one.
+"""
+type PageInfo {
+    "True when more items exist after the last returned edge."
+    hasNextPage: Boolean!
+    "Cursor of the last returned edge. Null when the page is empty."
+    endCursor: String
+}
+
+"""
+A device or search position in WGS 84 degrees. Used to look for places (nearby and text search). A check-in
+carries the richer CheckInPositionInput.
+"""
+input PositionInput {
+    "Latitude in degrees, -90 to 90. Out of range is VALIDATION_FAILED."
+    latitude: Float!
+    "Longitude in degrees, -180 to 180. Out of range is VALIDATION_FAILED."
+    longitude: Float!
+}
