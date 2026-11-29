@@ -78,7 +78,24 @@ class SchemaMappingTest {
                         "userCheckIns",
                         "placeCheckIns",
                         "visitedPlaces",
-                        "visitedRegions");
+                        "visitedRegions",
+                        "followers",
+                        "following",
+                        "incomingFollowRequests",
+                        "incomingFollowRequestCount",
+                        "blockedUsers",
+                        "homeFeed",
+                        "checkInLikers",
+                        "comments",
+                        "commentRules",
+                        "searchUsers",
+                        "searchCities",
+                        "exploreSections",
+                        "exploreSection",
+                        "city",
+                        "notifications",
+                        "notification",
+                        "unreadNotificationCount");
         assertThat(graphQlSource.schema().getMutationType().getFieldDefinitions())
                 .extracting(f -> f.getName())
                 .containsExactlyInAnyOrder(
@@ -101,7 +118,24 @@ class SchemaMappingTest {
                         "sendFeedback",
                         "createCheckIn",
                         "updateCheckIn",
-                        "deleteCheckIn");
+                        "deleteCheckIn",
+                        "follow",
+                        "unfollow",
+                        "removeFollower",
+                        "cancelFollowRequest",
+                        "acceptFollowRequest",
+                        "rejectFollowRequest",
+                        "blockUser",
+                        "unblockUser",
+                        "likeCheckIn",
+                        "unlikeCheckIn",
+                        "addComment",
+                        "deleteComment",
+                        "markNotificationRead",
+                        "markAllNotificationsRead",
+                        "registerPushToken",
+                        "unregisterPushToken",
+                        "reportContent");
     }
 
     /** BR-3.11: the device position of a check-in has no output field in any type. */
@@ -111,7 +145,7 @@ class SchemaMappingTest {
         assertThat(checkIn.getFieldDefinitions())
                 .extracting(f -> f.getName())
                 .containsExactlyInAnyOrder("id", "author", "place", "caption", "photos", "createdAt", "editedAt",
-                        "viewerCanEdit", "viewerCanDelete");
+                        "viewerCanEdit", "viewerCanDelete", "likeCount", "commentCount", "viewerHasLiked");
         var result = (graphql.schema.GraphQLObjectType) graphQlSource.schema().getType("CheckInResult");
         assertThat(result.getFieldDefinitions())
                 .extracting(f -> f.getName())

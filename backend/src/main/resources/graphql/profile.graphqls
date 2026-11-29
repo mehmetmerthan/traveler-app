@@ -93,6 +93,10 @@ type User {
     viewerRelationship: ViewerRelationship!
     "True when this user's content is hidden from the viewer (private account, viewer is not an approved follower). Never true for SELF."
     isContentHidden: Boolean!
+    "True when this user follows the viewer with an approved follow (the 'follows you' hint). False for SELF."
+    followsViewer: Boolean!
+    "True when this user has a pending follow request to the viewer, so the profile can offer accept and reject. False for SELF."
+    hasRequestedViewer: Boolean!
 }
 
 "The updated profile and the account it belongs to, so the client can refresh both."

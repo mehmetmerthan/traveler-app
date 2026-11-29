@@ -71,6 +71,18 @@ class ProfileController {
         return user.visibility().contentHidden();
     }
 
+    /** {@code User.followsViewer}: false until the follow lookups of the social module exist (P4-02). */
+    @SchemaMapping(typeName = "User", field = "followsViewer")
+    boolean followsViewer(UserView user) {
+        return false;
+    }
+
+    /** {@code User.hasRequestedViewer}: false until the request lookups of the social module exist (P4-02). */
+    @SchemaMapping(typeName = "User", field = "hasRequestedViewer")
+    boolean hasRequestedViewer(UserView user) {
+        return false;
+    }
+
     @SchemaMapping(typeName = "User", field = "socialLinks")
     List<SocialLinkView> socialLinks(UserView user) {
         return profiles.socialLinks(user.visibility());

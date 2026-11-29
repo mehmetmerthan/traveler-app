@@ -100,6 +100,14 @@ message for every code and a generic fallback for unknown ones (BR-23).
   content fields resolve to `null` / empty with `isContentHidden: true`. No error is raised.
 - Blocked or suspended targets resolve as `NOT_FOUND` everywhere.
 - Aggregate counts never leak hidden rows (likers lists, comment lists and search skip blocked users).
+- **Phase 4 refinements (P4-01).** `CheckIn.likeCount` and `commentCount` are the maintained counters (BR-14.1, BR-14.5): they
+  may exceed the length of `checkInLikers` and `comments` by the rows of users that are hidden from the viewer (blocked or
+  suspended), which are never listed, so a count reveals no identity and the client never assumes count equals list length.
+  `User.followsViewer` and `User.hasRequestedViewer` describe the edge from that user to the viewer and are false for `SELF`.
+  Every connection of users (`followers`, `following`, likers, search) returns `User` nodes with `viewerRelationship`, so the
+  row needs no second request. The blocked list returns `BlockedUser` (basic identity), the only place a blocked user is shown.
+  `Notification` references (actor, check-in, comment) follow the same rules as the objects themselves: a notification whose
+  actor is blocked or suspended, or whose check-in or comment is gone or invisible, is not listed (BR-15.7).
 - **`User` (defined in P2-04, `profile.graphqls`).** Always resolved for a visible user: id, username,
   names, bio, `avatar`, `cover`, `isPrivate`, `hometown`, `followersCount`, `followingCount`,
   `uniquePlacesCount`, `checkInsCount`, `earnedBadgesCount`, `totalPoints` (BR-12.7 "basic profile").
@@ -273,13 +281,103 @@ Privacy (API_CONTRACT section 7 applied): content of a user hidden by BR-12.7 gi
 `null`, never an error); a blocked or suspended user gives `NOT_FOUND`; a single check-in that the viewer may not see gives `NOT_FOUND`.
 `Place` itself is not user content and is readable by every signed-in user.
 
-**Social** (P4-01): `follow`, `unfollow`, `removeFollower`, `cancelFollowRequest`,
-`acceptFollowRequest`, `rejectFollowRequest`, `followers(userId)`, `following(userId)`,
-`incomingFollowRequests`, `blockUser`, `unblockUser`, `blockedUsers`, `homeFeed`, `likeCheckIn`,
-`unlikeCheckIn`, `checkInLikers`, `comments(checkInId)`, `addComment`, `deleteComment`,
-`searchUsers`, `searchCities`, `exploreSections(position)`, `city(code)`, `notifications`,
-`unreadNotificationCount`, `markNotificationRead`, `markAllNotificationsRead`,
-`registerPushToken`, `unregisterPushToken`, `reportContent`.
+**Social, feed, discovery, notifications and reports** (contract final since P4-01; implemented by P4-02 to P4-05, each
+operation is marked *(implemented)* here when its resolver is real). Notes: §11, "Social contract decisions (P4-01)".
+Schema files: `social.graphqls` (follow, requests, blocking, `UserConnection`), `feed.graphqls` (feed, likes, comments),
+`explore.graphqls` (user and city search, explore sections, city page), `notification.graphqls` (notifications, push
+tokens), `moderation.graphqls` (reports); additive fields `User.followsViewer` and `User.hasRequestedViewer` in
+`profile.graphqls`, `CheckIn.likeCount`, `commentCount` and `viewerHasLiked` in `checkin.graphqls`. All operations are
+authenticated and all mutation inputs are `input` objects named `<Operation>Input` (the one exception is
+`markAllNotificationsRead`, which has nothing to choose). Every list is a connection per §4 (`first` 1 to 50, default 20,
+`after`; an out-of-range `first` or a bad cursor is `VALIDATION_FAILED` with field `first` or `after`). An id that is not a
+UUID is `VALIDATION_FAILED` (rule `Format`). Until implemented, every operation of this section answers `NOT_IMPLEMENTED`.
+
+*Follow, requests, blocking (P4-02).*
+
+| Operation | Input | Payload | Behavior and error codes |
+|---|---|---|---|
+| `follow` | `userId` | `FollowPayload { user, viewer }` | Public target: the follow exists at once (`FOLLOWING`) and the target gets `NEW_FOLLOWER`. Private target: a request (`REQUESTED`) and `FOLLOW_REQUEST`. Idempotent. `VALIDATION_FAILED` (self), `NOT_FOUND` (unknown, blocked either way, suspended) |
+| `unfollow` | `userId` | `FollowPayload` | Deletes the follow; no follow is a no-op; a pending request is not touched. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `removeFollower` | `userId` | `FollowPayload` | Deletes that user's follow of the viewer; no notification, no block. Idempotent. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `cancelFollowRequest` | `userId` | `FollowPayload` | Withdraws the viewer's pending request; none is a no-op. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `acceptFollowRequest` | `userId` | `FollowPayload` | A pending request becomes a follow and the requester gets `FOLLOW_REQUEST_ACCEPTED`; already following is a no-op success; neither is `NOT_FOUND`. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `rejectFollowRequest` | `userId` | `FollowPayload` | Deletes the pending request, no notification; none is a no-op. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `blockUser` | `userId` | `BlockPayload { userId, isBlocked, viewer }` | BR-12.9. Idempotent. `VALIDATION_FAILED` (self), `NOT_FOUND` (unknown, suspended, or the user has blocked the viewer) |
+| `unblockUser` | `userId` | `BlockPayload` | Idempotent; a user the viewer did not block is a no-op success (never reveals who blocked whom). `VALIDATION_FAILED`, `NOT_FOUND` (unknown, suspended) |
+| `followers(userId, first, after)` (query) | | `UserConnection` | Newest follow first. Empty when the user's content is hidden (`User.isContentHidden`). Blocked and suspended users left out. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `following(userId, first, after)` (query) | | `UserConnection` | As `followers`. |
+| `incomingFollowRequests(first, after)` (query) | | `FollowRequestConnection` (`node { user, createdAt }`) | Newest first; blocked and suspended requesters left out. `VALIDATION_FAILED` |
+| `incomingFollowRequestCount` (query) | | `Int!` | Counts exactly what `incomingFollowRequests` lists. |
+| `blockedUsers(first, after)` (query) | | `BlockedUserConnection` (`node { id, username, firstName, lastName, avatar, blockedAt }`) | Most recently blocked first. The one place where a blocked user is visible, as a `BlockedUser`, never a `User`. `VALIDATION_FAILED` |
+
+*Feed, likes, comments (P4-03).*
+
+| Operation | Input | Payload | Behavior and error codes |
+|---|---|---|---|
+| `homeFeed(first, after)` (query) | | `CheckInConnection` | BR-13.1: own and approved followees' non-deleted check-ins, `createdAt desc, id desc`. Blocked and suspended authors left out. Empty for a viewer who follows nobody and never checked in. `VALIDATION_FAILED` |
+| `likeCheckIn` | `checkInId` | `LikePayload { checkIn }` | BR-14.1, BR-14.2. Idempotent; the owner may like their own check-in (no notification). `VALIDATION_FAILED`, `NOT_FOUND` (unknown, deleted or invisible check-in, BR-13.4) |
+| `unlikeCheckIn` | `checkInId` | `LikePayload` | Idempotent. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `checkInLikers(checkInId, first, after)` (query) | | `UserConnection` | Most recent like first. Blocked (either way) and suspended likers left out. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `comments(checkInId, first, after)` (query) | | `CommentConnection` | Oldest first. Comments of blocked and suspended authors left out. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `commentRules` (query) | | `CommentRules { maxLength }` | `comment.maxLength` from configuration (BR-2). |
+| `addComment` | `checkInId`, `body` | `AddCommentPayload { comment, checkIn }` | Order: visible check-in (`NOT_FOUND`); input (`VALIDATION_FAILED`, field `body`, rule `NotBlank` or `Size`); the same text by the same user on the same check-in within 30 seconds (`VALIDATION_FAILED`, field `body`, rule `Duplicate`); more than `comment.maxPerMinute` in a minute (`RATE_LIMITED` with `retryAfterSeconds`). The check-in owner gets `CHECKIN_COMMENTED` unless the author is the owner. |
+| `deleteComment` | `commentId` | `DeleteCommentPayload { success, checkIn }` | The comment's author or the check-in owner (BR-14.5); a repeat by them answers success. `VALIDATION_FAILED`, `NOT_FOUND` (unknown comment, deleted or invisible check-in), `FORBIDDEN` (visible, neither author nor owner) |
+
+*Search, explore, city (P4-05).*
+
+| Operation | Input | Payload | Behavior and error codes |
+|---|---|---|---|
+| `searchUsers(text, first, after)` (query) | `text` 2 to 100 characters after trimming | `UserConnection` | BR-19.1. Folded text (case, accents, Turkish dotted and dotless i) matched as prefix or contains against first name, last name, username and the full name. Order: prefix before contains, then username, then id. The viewer, blocked (either way) and suspended users are excluded; private users appear with basic identity and `isContentHidden`. Nodes carry `viewerRelationship`. `VALIDATION_FAILED`, `RATE_LIMITED` |
+| `searchCities(text, first, after)` (query) | as above | `CityConnection` | BR-19.3. The 81 provinces and other cities known from stored places, same folding; order prefix, name, code. `VALIDATION_FAILED`, `RATE_LIMITED` |
+| `searchPlaces` (query) *(implemented)* | | | Unchanged (see "Places and check-ins"). |
+| `exploreSections(position?)` (query) | `position?` | `[ExploreSection!]!` | BR-19.4. With a position `NEARBY`, `POPULAR`, `BADGE_PLACES`; without one `NEARBY` is absent and `distanceMeters` is null. Each section has a server-sized preview (`places`) and `hasMore`. `VALIDATION_FAILED` (position out of range) |
+| `exploreSection(kind, position?, first, after)` (query) | | `ExplorePlaceConnection` | The full list of one section, same order as its preview. `NEARBY` without a position is `VALIDATION_FAILED` (field `position`, rule `Required`). |
+| `city(code)` (query) | plate code or `<country>:<area>` | `City!` | BR-19.5. `badge` is null until Phase 5. `placeGroups` (LANDMARKS, HISTORIC_TOURIST, OTHER, with counts) and `places(group, first, after)` (a `PlaceConnection`). `VALIDATION_FAILED`, `NOT_FOUND` (unknown city) |
+
+*Notifications and push (P4-04).*
+
+| Operation | Input | Payload | Behavior and error codes |
+|---|---|---|---|
+| `notifications(first, after)` (query) | | `NotificationConnection` | Newest first. Omits notifications of blocked (either way) or suspended actors (BR-15.7) and those whose target is deleted or invisible. `VALIDATION_FAILED` |
+| `notification(id)` (query) | `id` | `Notification!` | For opening a push (its data carries `notificationId`). `VALIDATION_FAILED`, `NOT_FOUND` (unknown, not the viewer's, not listed) |
+| `unreadNotificationCount` (query) | | `Int!` | Counts exactly the unread ones that `notifications` lists. |
+| `markNotificationRead` | `notificationId` | `{ notification, unreadCount }` | Idempotent; keeps the first `readAt`. `VALIDATION_FAILED`, `NOT_FOUND` |
+| `markAllNotificationsRead` | none | `{ unreadCount }` | Idempotent; `unreadCount` is 0. |
+| `registerPushToken` | `token`, `platform` (`IOS`, `ANDROID`) | `SuccessPayload` | Expo push token `ExponentPushToken[...]` or `ExpoPushToken[...]`, at most 255 characters, else `VALIDATION_FAILED` (field `token`, rule `Format`). Idempotent; a token held by another account moves to the viewer. `RATE_LIMITED` |
+| `unregisterPushToken` | `token` | `SuccessPayload` | Idempotent; an unknown token or another user's is a no-op success. `VALIDATION_FAILED` (empty) |
+
+*Reports (P4-05).*
+
+| Operation | Input | Payload | Behavior and error codes |
+|---|---|---|---|
+| `reportContent` | `targetType` (`USER`, `CHECKIN`, `COMMENT`, `PHOTO`), `targetId`, `reason` (`SPAM`, `INAPPROPRIATE`, `HARASSMENT`, `FAKE`, `OTHER`), `note?` (at most 500 after trimming) | `ReportPayload { reportId, status, alreadyReported }` | BR-20.1: one OPEN report per (reporter, target); a repeat returns the open report with `alreadyReported: true` and changes nothing (the first reason and note stay); a target whose earlier report was resolved starts a new one. Order: input (`VALIDATION_FAILED`: `targetId` `Format`, `note` `Size`, own content `OwnContent`), target visible to the viewer (`NOT_FOUND`), existing open report, rate limit (`RATE_LIMITED`, repeats not counted). |
+
+Types: `UserConnection` / `UserEdge`, `FollowRequest` with edge and connection, `BlockedUser` with edge and connection,
+`FollowPayload`, `BlockPayload`, `Comment` (id, checkInId, author, body, createdAt, viewerCanDelete) with edge and connection,
+`CommentRules` (maxLength), `LikePayload`, `AddCommentPayload`, `DeleteCommentPayload`, `City` (code, name, provinceCode?,
+countryCode, placesCount, badge?, placeGroups, `places(group, first, after)`) with edge and connection, `CityPlaceGroupInfo`,
+`PlaceEdge` / `PlaceConnection`, `ExploreSection` (kind, places, hasMore), `ExplorePlace` (place, distanceMeters?,
+recentCheckInCount) with edge and connection, `Notification` (id, type, target, actor?, checkIn?, comment?, badge?, challenge?,
+month?, createdAt, readAt?, isRead) with edge and connection, `MarkNotificationReadPayload`, `MarkAllNotificationsReadPayload`,
+`ReportPayload`; enums `CityPlaceGroup`, `ExploreSectionKind`, `NotificationTarget` (`USER`, `CHECKIN`, `BADGE`, `CHALLENGE`,
+`LEADERBOARD`), `ReportTargetType`, `ReportReason`, `ReportStatus` (`OPEN`, `ACTIONED`, `DISMISSED`). New fields on existing
+types: `User.followsViewer`, `User.hasRequestedViewer`, `CheckIn.likeCount`, `CheckIn.commentCount`, `CheckIn.viewerHasLiked`.
+
+**Notification references (the eight types).** One flat `Notification` carries them all; the references that do not belong to
+the type are null. `target` tells the client which screen to open.
+
+| `type` | `target` | Set references | Row opens |
+|---|---|---|---|
+| `NEW_FOLLOWER` | `USER` | `actor` (the follower) | the actor's profile |
+| `FOLLOW_REQUEST` | `USER` | `actor` (the requester) | the requests list or the actor's profile |
+| `FOLLOW_REQUEST_ACCEPTED` | `USER` | `actor` (who accepted) | the actor's profile |
+| `CHECKIN_LIKED` | `CHECKIN` | `actor`, `checkIn` | the check-in |
+| `CHECKIN_COMMENTED` | `CHECKIN` | `actor`, `checkIn`, `comment` | the check-in, at the comment |
+| `BADGE_EARNED` | `BADGE` | `badge` | the badge (filled by Phase 5) |
+| `CHALLENGE_COMPLETED` | `CHALLENGE` | `challenge` | the challenge (filled by Phase 5) |
+| `MONTHLY_CHAMPION` | `LEADERBOARD` | `month` (`YYYY-MM`), `badge` when it exists | that month's leaderboard (Phase 5) |
+
+Push messages carry `data: { notificationId, type }`; tapping one reads `notification(id)` and routes by `target`.
 
 **Gamification** (P5-01): the fields of `CheckInResult` exist since P3-01 and are filled by Phase 5; adds
 `badgeCollection(userId)`, `badge(id)`,
@@ -603,3 +701,58 @@ No schema or error-code change. How the four place operations behave where the c
 - **Privacy.** The viewer's own map is always shown; another user's only when `VisibilityPolicy` (through `CheckInAccess`) says the
   content is visible; hidden gives empty lists with no error; unknown, blocked or suspended is `NOT_FOUND`; a malformed id is
   `VALIDATION_FAILED`.
+
+### Social contract decisions (P4-01)
+
+- **Files and names.** New files `social.graphqls`, `feed.graphqls`, `explore.graphqls`, `notification.graphqls` and
+  `moderation.graphqls`; additive fields only in `profile.graphqls` (`User.followsViewer`, `User.hasRequestedViewer`) and
+  `checkin.graphqls` (`CheckIn.likeCount`, `commentCount`, `viewerHasLiked`). No type, field or argument was removed or renamed.
+- **One payload for every follow operation.** `FollowPayload { user, viewer }` returns the other user as the viewer sees them
+  now (`user.viewerRelationship` answers "Following or Request Sent?" for a private account, so there is no separate result
+  enum) and the viewer's own profile (the new `followingCount`). Blocking cannot return a `User` (the other user is `NOT_FOUND`
+  after it), so `BlockPayload { userId, isBlocked, viewer }` has no user object.
+- **Idempotency of the toggles (section 6).** Every toggle returns the resulting state and never fails on a repeat: follow,
+  unfollow, remove, cancel, reject, block, unblock, like, unlike, mark read and token registration. `acceptFollowRequest` is a
+  no-op success when the user already follows the viewer (a retry), and `NOT_FOUND` when there is neither a request nor a
+  follow. `unblockUser` succeeds for any existing user so that it never reveals a block by the other side. `addComment` is the
+  one non-idempotent mutation; it has duplicate and rate rules instead.
+- **No outgoing request list.** The client cancels from the profile (`viewerRelationship: REQUESTED`), so
+  `outgoingFollowRequests` does not exist. `incomingFollowRequestCount` serves the badge of the requests entry.
+- **Lists.** Newest first for followers, following, requests, blocked users, likers (by like time), the feed and notifications;
+  oldest first for comments. Cursors encode `(timestamp, id)` as for check-ins. Search orders by match quality, so its cursor
+  encodes the rank tuple; the order is deterministic and stable while no user is created.
+- **Notification shape.** One flat `Notification` object type with nullable references and a `target` discriminator, not an
+  interface or union: all eight types are in one list, the client needs one fragment, and Phase 5 only fills `badge` and
+  `challenge` (they resolve to `null` until then, which the contract already allows). `BadgeSummary` and `ChallengeSummary` are
+  reused. The server sends no display text (BR-15.3). `Notification.comment` is for navigation only; the comment of a deleted
+  check-in is gone with it.
+- **Push.** `registerPushToken(token, platform)` with Expo push tokens (D-014): accepted shapes `ExponentPushToken[...]` and
+  `ExpoPushToken[...]` (both are used by Expo's documentation and libraries), at most 255 characters. A token belongs to one
+  user at a time: registering it for a new account moves it, so a shared device does not receive the previous account's pushes.
+  The client calls `unregisterPushToken` before signing out (BR-15.6). Push data holds only `notificationId` and `type`.
+- **Reports.** A repeated report on the same open target is a success with `alreadyReported: true`, not an error, so the dialog
+  shows the same thank-you and the client needs no error path; the first reason and note stay. Reporting needs the target to be
+  visible (`NOT_FOUND` otherwise), which means a user reports before blocking. Own content and oneself are `VALIDATION_FAILED`
+  (rule `OwnContent`). A photo is reported by `Photo.id`.
+- **Comments.** The composer limit is exposed as `commentRules { maxLength }` next to `checkInRules`; the per-minute limit is
+  not exposed because the client only reacts to `RATE_LIMITED` with `retryAfterSeconds`. A duplicate within 30 seconds is
+  `VALIDATION_FAILED` on `body` with rule `Duplicate`; no new error code is needed.
+- **Search and folding.** `searchUsers` and `searchCities` take `text` of 2 to 100 characters after trimming (the length rule of
+  `searchPlaces`) and fold case, accents and the Turkish pair dotted and dotless i (`I`, `i`, the dotted capital and the dotless
+  letter all match) before matching. Place search stays a bounded list (section 11, P3-01); users and cities are connections
+  because they can grow.
+- **Explore.** `exploreSections(position?)` returns previews of server-chosen size (a configuration value to be added by P4-05,
+  at most 10) with `hasMore`; `exploreSection(kind, ...)` is the paginated "see all". `NEARBY` exists only with a position
+  (omitted otherwise, never an empty placeholder); `ExplorePlace.recentCheckInCount` is the scoring-eligible check-ins of the
+  last 30 days, an aggregate that reveals no identity (BR-13.5).
+- **City page.** `City.code` is the key of `VisitedCity.key`. `placeGroups` lists the three groups with counts; `places(group,
+  first, after)` pages one group, because a city can hold thousands of places. A place is in one group: LANDMARKS when it grants
+  a badge, else HISTORIC_TOURIST for the categories historic site, museum, ancient city, monument, place of worship and tourist
+  area, else OTHER. `badge` is null until Phase 5.
+- **Stubs and current app.** Every new operation is mapped and answers `NOT_IMPLEMENTED` until its task. The new `CheckIn` fields are
+  real so that no current query breaks: the counts read the existing columns (not maintained before P4-03) and `viewerHasLiked`,
+  `User.followsViewer` and `User.hasRequestedViewer` are false until P4-02 and P4-03.
+- **No error code was added.** Section 5 has every code used here. No migration was made; the tables of DATA_MODEL sections 4, 5
+  and 7 exist as design only (P4-02 to P4-05 create them); where the push token is stored (DATA_MODEL section 3 sketches
+  `user_session.push_token`, which would be per session, not per device) is for P4-04 to decide within the behavior above.
+- **Codegen.** `npm run codegen` ran; the generated client holds only what mobile documents use, so it did not change.

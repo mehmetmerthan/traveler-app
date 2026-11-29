@@ -1,5 +1,5 @@
 """
-A check-in as the viewer is allowed to see it (PRD section 7). Likes and comments are added by Phase 4.
+A check-in as the viewer is allowed to see it (PRD section 7), with its like and comment counts (Phase 4).
 The device position that was sent for validation is never part of this type, nor of any other (BR-3.11).
 Whether a check-in earned points is not readable here either (decision P3-01): it is returned once, in the
 CheckInResult of the author.
@@ -23,6 +23,16 @@ type CheckIn {
     viewerCanEdit: Boolean!
     "True when the viewer may delete it (the author)."
     viewerCanDelete: Boolean!
+    """
+    Number of likes (BR-14.1), the maintained counter. It may be larger than the list of `checkInLikers` by the likes of
+    users that are hidden from the viewer (blocked or suspended), which are never listed; the client never assumes that
+    the count equals the length of the list.
+    """
+    likeCount: Int!
+    "Number of comments (BR-14.5), the maintained counter, with the same relation to `comments` as `likeCount` has to the likers."
+    commentCount: Int!
+    "True when the viewer has liked the check-in. Never guess it on the client (API_CONTRACT section 7)."
+    viewerHasLiked: Boolean!
 }
 
 "One entry of a check-in list."

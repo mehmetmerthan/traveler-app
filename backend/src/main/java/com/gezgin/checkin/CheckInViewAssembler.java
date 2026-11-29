@@ -79,7 +79,7 @@ class CheckInViewAssembler {
             }
             boolean own = row.userId().equals(viewerId);
             views.add(new CheckInView(row.id(), author, place, row.caption(), rowPhotos, row.createdAt(),
-                    row.editedAt(), own, own));
+                    row.editedAt(), own, own, row.likeCount(), row.commentCount(), false));
         }
         return views;
     }

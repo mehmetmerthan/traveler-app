@@ -1,0 +1,168 @@
+# Notifications and push registration (PRD section 23, BR-15). Every operation in this file is authenticated.
+# `NotificationType` and the preferences live in settings.graphqls.
+
+"""
+Which screen a notification opens (NTF-4). The server sets it so the client never infers a route from the type. The
+reference field that goes with each value is always set on a listed notification (see `Notification`).
+"""
+enum NotificationTarget {
+    "A profile: open `Notification.actor`."
+    USER
+    "A check-in: open `Notification.checkIn` (and scroll to `Notification.comment` when it is set)."
+    CHECKIN
+    "A badge: open `Notification.badge`."
+    BADGE
+    "A challenge: open `Notification.challenge`."
+    CHALLENGE
+    "The monthly leaderboard of `Notification.month`."
+    LEADERBOARD
+}
+
+"""
+One in-app notification of the viewer (BR-15.3). The client builds the localized sentence from `type` and the references;
+the server sends no display text. One flat type carries all eight types: the references that do not belong to the type are
+null.
+
+| type | target | actor | checkIn | comment | badge | challenge | month |
+|---|---|---|---|---|---|---|---|
+| NEW_FOLLOWER | USER | the new follower | | | | | |
+| FOLLOW_REQUEST | USER | the requester | | | | | |
+| FOLLOW_REQUEST_ACCEPTED | USER | the user who accepted | | | | | |
+| CHECKIN_LIKED | CHECKIN | the liker | the liked check-in | | | | |
+| CHECKIN_COMMENTED | CHECKIN | the commenter | the commented check-in | the comment | | | |
+| BADGE_EARNED | BADGE | | | | the badge | | |
+| CHALLENGE_COMPLETED | CHALLENGE | | | | | the challenge | |
+| MONTHLY_CHAMPION | LEADERBOARD | | | | the champion badge, when it exists | | the closed month |
+
+A notification is listed only while the viewer may still follow its target: it is left out when the actor is blocked in
+either direction or suspended (BR-15.7), or when its check-in or comment has been deleted or is no longer visible. A
+client that meets an unknown `type` shows a neutral row and does not navigate.
+"""
+type Notification {
+    "Notification id (UUID)."
+    id: ID!
+    "What happened."
+    type: NotificationType!
+    "Which screen it opens."
+    target: NotificationTarget!
+    "The user who caused it. Null for the types without an actor. A visible user, never a blocked or suspended one."
+    actor: User
+    "The check-in, for CHECKIN_LIKED and CHECKIN_COMMENTED."
+    checkIn: CheckIn
+    "The comment, for CHECKIN_COMMENTED."
+    comment: Comment
+    "The badge, for BADGE_EARNED and, when the champion badge exists, MONTHLY_CHAMPION. Filled by Phase 5."
+    badge: BadgeSummary
+    "The challenge, for CHALLENGE_COMPLETED. Filled by Phase 5."
+    challenge: ChallengeSummary
+    "The month as 'YYYY-MM' in the app time zone, for MONTHLY_CHAMPION."
+    month: String
+    "When the notification was created."
+    createdAt: DateTime!
+    "When the viewer read it. Null while unread."
+    readAt: DateTime
+    "True once read. Equal to `readAt != null`."
+    isRead: Boolean!
+}
+
+"One entry of the notification list."
+type NotificationEdge {
+    "Opaque cursor."
+    cursor: String!
+    "The notification."
+    node: Notification!
+}
+
+"A page of notifications, newest first (createdAt descending, then id descending)."
+type NotificationConnection {
+    "The notifications of the page."
+    edges: [NotificationEdge!]!
+    "Paging state."
+    pageInfo: PageInfo!
+}
+
+input MarkNotificationReadInput {
+    "The notification to mark as read."
+    notificationId: ID!
+}
+
+"The notification after it was marked read, and the new unread count for the badge."
+type MarkNotificationReadPayload {
+    "The notification, now read."
+    notification: Notification!
+    "The unread count after the change."
+    unreadCount: Int!
+}
+
+"The state after everything was marked read."
+type MarkAllNotificationsReadPayload {
+    "The unread count after the change: 0."
+    unreadCount: Int!
+}
+
+input RegisterPushTokenInput {
+    """
+    The Expo push token of this device, as returned by `getExpoPushTokenAsync`: `ExponentPushToken[...]` or
+    `ExpoPushToken[...]`, at most 255 characters. Any other shape is VALIDATION_FAILED (field `token`, rule `Format`).
+    """
+    token: String!
+    "The platform of the device."
+    platform: DevicePlatform!
+}
+
+input UnregisterPushTokenInput {
+    "The Expo push token to remove."
+    token: String!
+}
+
+extend type Query {
+    """
+    The viewer's notifications, newest first. Authenticated. Page size `first` 1 to 50, default 20. Notifications that
+    involve a blocked or suspended user or a target that is gone are left out (BR-15.7). In-app notifications are recorded
+    whatever the push preferences say (BR-15.5).
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (`first`, `after`).
+    """
+    notifications(first: Int = 20, after: String): NotificationConnection!
+
+    """
+    One notification of the viewer, for opening a push notification (its data holds `notificationId`). Authenticated.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (malformed id), NOT_FOUND (unknown, someone else's, or not listed under the rules of `notifications`).
+    """
+    notification(id: ID!): Notification!
+
+    """
+    The number of unread notifications that `notifications` would list (the badge on the Home header, NTF-5). Authenticated.
+    Errors: UNAUTHENTICATED.
+    """
+    unreadNotificationCount: Int!
+}
+
+extend type Mutation {
+    """
+    Marks one notification as read. Authenticated. Idempotent: an already read notification keeps its original `readAt`.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND (unknown, someone else's, or not listed).
+    """
+    markNotificationRead(input: MarkNotificationReadInput!): MarkNotificationReadPayload!
+
+    """
+    Marks every notification of the viewer as read (NTF-6). Authenticated. Idempotent. It takes no input because there is
+    nothing to choose; an optional argument can be added later without breaking clients (API_CONTRACT section 9).
+    Errors: UNAUTHENTICATED.
+    """
+    markAllNotificationsRead: MarkAllNotificationsReadPayload!
+
+    """
+    Registers the Expo push token of this device for the signed-in user (D-014, BR-15.6). Authenticated. Idempotent: the
+    same token again only refreshes it. A token that was registered by another account (the same phone, a new
+    sign-in) moves to the viewer, so a device receives the pushes of one account only. Returns `success: true`.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (`token` format or length), RATE_LIMITED.
+    """
+    registerPushToken(input: RegisterPushTokenInput!): SuccessPayload!
+
+    """
+    Removes a push token of the signed-in user, called on sign-out (BR-15.6). Authenticated. Idempotent: an unknown token
+    or one of another user is a no-op success (nothing is revealed about other accounts).
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (empty token).
+    """
+    unregisterPushToken(input: UnregisterPushTokenInput!): SuccessPayload!
+}

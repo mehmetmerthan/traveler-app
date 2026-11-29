@@ -1,0 +1,70 @@
+"What a report is about (BR-20.1)."
+enum ReportTargetType {
+    "A user profile."
+    USER
+    "A check-in."
+    CHECKIN
+    "A comment."
+    COMMENT
+    "A photo of a check-in. The target id is `Photo.id`."
+    PHOTO
+}
+
+"Why something is reported (BR-20.1)."
+enum ReportReason {
+    SPAM
+    INAPPROPRIATE
+    HARASSMENT
+    "Fake or misleading content, for example a false visit."
+    FAKE
+    OTHER
+}
+
+"The state of a report (BR-20.2). The administrators change it in Phase 6."
+enum ReportStatus {
+    OPEN
+    ACTIONED
+    DISMISSED
+}
+
+input ReportContentInput {
+    "What kind of thing is reported."
+    targetType: ReportTargetType!
+    "Id of the user, check-in, comment or photo."
+    targetId: ID!
+    "Why."
+    reason: ReportReason!
+    "Optional note, at most 500 characters after trimming. Empty is none."
+    note: String
+}
+
+"The outcome of a report."
+type ReportPayload {
+    "Id of the open report (UUID): the new one, or the existing one when `alreadyReported` is true."
+    reportId: ID!
+    "Always OPEN in this phase: a repeat finds the open report; a target whose earlier report was resolved starts a new one."
+    status: ReportStatus!
+    """
+    True when the viewer already had an OPEN report on this target (BR-20.1: one open report per reporter and target). The
+    call then changes nothing, the reason and note of the first report stay, and it is a success, not an error, so the
+    client shows the same thank-you either way.
+    """
+    alreadyReported: Boolean!
+}
+
+extend type Mutation {
+    """
+    Reports a user, check-in, comment or photo (BR-20.1, PRD section 27). Authenticated. Idempotent per (viewer, target)
+    while the report is OPEN: a repeat answers the existing report with `alreadyReported: true`. The viewer must be able to
+    see the target: anything hidden by privacy or blocking is NOT_FOUND, like everywhere. (A user should therefore report
+    before blocking.) Reporting oneself or one's own content is VALIDATION_FAILED. Checks run in this order:
+    1. input: VALIDATION_FAILED (`targetId` malformed with rule `Format`, `note` longer than 500 with rule `Size`,
+       own content with field `targetId` and rule `OwnContent`);
+    2. the target exists and is visible, else NOT_FOUND;
+    3. an open report exists: answer it; otherwise create one;
+    4. rate limit (a few reports per user and hour, server configuration): RATE_LIMITED with `retryAfterSeconds`; a
+       repeat is not counted.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND, RATE_LIMITED.
+    """
+    reportContent(input: ReportContentInput!): ReportPayload!
+}

@@ -27,7 +27,10 @@ public final class CheckInViews {
             Instant createdAt,
             Instant editedAt,
             boolean viewerCanEdit,
-            boolean viewerCanDelete) {}
+            boolean viewerCanDelete,
+            int likeCount,
+            int commentCount,
+            boolean viewerHasLiked) {}
 
     /** {@code CheckInEdge}. */
     public record CheckInEdgeView(String cursor, CheckInView node) {}

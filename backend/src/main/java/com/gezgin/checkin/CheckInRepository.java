@@ -35,7 +35,9 @@ class CheckInRepository {
             Instant deletedAt,
             boolean scoringEligible,
             NonScoringReason nonScoringReason,
-            String awardsJson) {
+            String awardsJson,
+            int likeCount,
+            int commentCount) {
 
         boolean deleted() {
             return deletedAt != null;
@@ -67,7 +69,7 @@ class CheckInRepository {
 
     private static final String COLUMNS = """
             id, user_id, place_id, caption, created_at, edited_at, deleted_at, scoring_eligible, ineligible_reason,
-            awards::text AS awards""";
+            awards::text AS awards, like_count, comment_count""";
 
     private static final RowMapper<CheckInRow> ROW = (rs, n) -> new CheckInRow(
             rs.getObject("id", UUID.class),
@@ -79,7 +81,9 @@ class CheckInRepository {
             instant(rs, "deleted_at"),
             rs.getBoolean("scoring_eligible"),
             rs.getString("ineligible_reason") == null ? null : NonScoringReason.valueOf(rs.getString("ineligible_reason")),
-            rs.getString("awards"));
+            rs.getString("awards"),
+            rs.getInt("like_count"),
+            rs.getInt("comment_count"));
 
     private final JdbcClient jdbc;
 

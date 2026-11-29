@@ -1,0 +1,180 @@
+# Search and explore (PRD section 10, BR-19): user and city search, the explore sections and the city page. Every
+# operation in this file is authenticated. `searchPlaces` (place.graphqls) is the third search group. Viewing a place or a
+# city never counts as a visit (EXP-7).
+
+# Text folding for searchUsers and searchCities (BR-19.1, BR-19.3): case-insensitive and accent-insensitive,
+# Turkish-aware. 'I', 'i', the dotted capital and the dotless 'i' all match each other, and so do letters with Turkish diacritics and
+# their plain forms (c, g, o, s, u). The client sends the text as typed.
+
+"One entry of a list of places."
+type PlaceEdge {
+    "Opaque cursor."
+    cursor: String!
+    "The place."
+    node: Place!
+}
+
+"A page of places."
+type PlaceConnection {
+    "The places of the page."
+    edges: [PlaceEdge!]!
+    "Paging state."
+    pageInfo: PageInfo!
+}
+
+"""
+How the places of a city page are grouped by relevance (BR-19.5, EXP-6). A place belongs to exactly one group, the first
+that applies in this order.
+"""
+enum CityPlaceGroup {
+    "Places inside the zone of a seeded landmark, that is, places with `grantsBadge` true."
+    LANDMARKS
+    "Other places of the categories HISTORIC_SITE, MUSEUM, ANCIENT_CITY, MONUMENT, PLACE_OF_WORSHIP and TOURIST_AREA."
+    HISTORIC_TOURIST
+    "Everything else."
+    OTHER
+}
+
+"A group of a city page and how many places it holds."
+type CityPlaceGroupInfo {
+    "The group."
+    group: CityPlaceGroup!
+    "Number of places in the group (all of them, not a page)."
+    placesCount: Int!
+}
+
+"""
+A city: a Turkish province or another city known from stored places (BR-1.3, BR-19.3). The key is the one of
+`VisitedCity.key`: the two-digit plate code in Turkey, otherwise `<country code>:<administrative area>`.
+"""
+type City {
+    "City key, for example '06' or 'DE:Bavaria'. Pass it to the `city` query."
+    code: String!
+    "City name in the request language where the server has one (provinces), otherwise as stored."
+    name: String!
+    "Plate code when the city is a Turkish province, otherwise null."
+    provinceCode: String
+    "ISO 3166-1 alpha-2 country code."
+    countryCode: String!
+    "Number of known places in the city (no user content: BR-13.5)."
+    placesCount: Int!
+    """
+    The badge of the city (BR-7). Null until the badge catalog exists (Phase 5), and null for cities without a badge.
+    """
+    badge: BadgeSummary
+    "The groups of the city page in the fixed order LANDMARKS, HISTORIC_TOURIST, OTHER, every group present (count 0 when empty)."
+    placeGroups: [CityPlaceGroupInfo!]!
+    """
+    The places of one group, a connection because a city can hold many. Landmarks first by name, the others by recent
+    popularity descending then name (then id). Page size `first` 1 to 50, default 20.
+    Errors: VALIDATION_FAILED (`first`, `after`).
+    """
+    places(group: CityPlaceGroup!, first: Int = 20, after: String): PlaceConnection!
+}
+
+"One entry of a city list."
+type CityEdge {
+    "Opaque cursor."
+    cursor: String!
+    "The city."
+    node: City!
+}
+
+"A page of cities."
+type CityConnection {
+    "The cities of the page."
+    edges: [CityEdge!]!
+    "Paging state."
+    pageInfo: PageInfo!
+}
+
+"The explore sections (BR-19.4, EXP-5)."
+enum ExploreSectionKind {
+    "Places near the given position, nearest first. Only present when a position is given."
+    NEARBY
+    "Places with the most scoring-eligible check-ins in the last 30 days."
+    POPULAR
+    "Places inside the zone of a seeded landmark, that is, places that grant a badge."
+    BADGE_PLACES
+}
+
+"A place in an explore list."
+type ExplorePlace {
+    "The place."
+    place: Place!
+    "Distance in meters, rounded up, when the request had a position, otherwise null."
+    distanceMeters: Int
+    "Scoring-eligible check-ins of all users at the place in the last 30 days. An aggregate that reveals no identity (BR-13.5)."
+    recentCheckInCount: Int!
+}
+
+"One entry of an explore list."
+type ExplorePlaceEdge {
+    "Opaque cursor."
+    cursor: String!
+    "The place."
+    node: ExplorePlace!
+}
+
+"A page of the places of one explore section."
+type ExplorePlaceConnection {
+    "The places of the page."
+    edges: [ExplorePlaceEdge!]!
+    "Paging state."
+    pageInfo: PageInfo!
+}
+
+"One section of the explore screen: a short preview, and whether the full list has more."
+type ExploreSection {
+    "Which section."
+    kind: ExploreSectionKind!
+    "The first places of the section, at most the server's preview size (not an argument). Same order as the full list."
+    places: [ExplorePlace!]!
+    "True when `exploreSection` holds more places than the preview shows."
+    hasMore: Boolean!
+}
+
+extend type Query {
+    """
+    Searches users by first name, last name and username (BR-19.1, EXP-3). Authenticated. `text` is 2 to 100 characters after
+    trimming and is folded as described at the top of this file; a user matches when a name or the username starts with the
+    text or contains it (a full name such as 'ayse yil' is matched against first and last name together). Order: prefix
+    matches before contains matches, then username ascending, then id. Blocked (either direction) and suspended users are
+    excluded, the viewer is excluded, and private users appear with their basic identity (`isContentHidden` tells the app
+    to show the private notice). Each node carries `viewerRelationship` for the follow button. Page size `first` 1 to 50, default 20.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (`text` length, `first`, `after`), RATE_LIMITED (extensions.retryAfterSeconds).
+    """
+    searchUsers(text: String!, first: Int = 20, after: String): UserConnection!
+
+    """
+    Searches cities by name (BR-19.3): the 81 Turkish provinces and the other cities known from stored places. Authenticated.
+    `text` is 2 to 100 characters after trimming, folded as described at the top of this file, matched as prefix or contains. Order: prefix
+    matches first, then name, then code. Page size `first` 1 to 50, default 20.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, RATE_LIMITED.
+    """
+    searchCities(text: String!, first: Int = 20, after: String): CityConnection!
+
+    """
+    The sections of the explore screen (BR-19.4). Authenticated. With a position the answer is NEARBY, POPULAR, BADGE_PLACES
+    in that order; without one NEARBY is absent (not empty) and the others are still returned, with `distanceMeters` null.
+    A position far from every place gives an empty NEARBY section, not an error. POPULAR and BADGE_PLACES are not filtered
+    by position; with a position BADGE_PLACES is ordered nearest first, without one by recent popularity then name.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (position out of range).
+    """
+    exploreSections(position: PositionInput): [ExploreSection!]!
+
+    """
+    The full list of one explore section, for the "see all" screen. Authenticated. NEARBY needs a position
+    (VALIDATION_FAILED with field `position` and rule `Required` otherwise). Same order as the section preview. Page size
+    `first` 1 to 50, default 20.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, RATE_LIMITED.
+    """
+    exploreSection(kind: ExploreSectionKind!, position: PositionInput, first: Int = 20, after: String): ExplorePlaceConnection!
+
+    """
+    A city page (BR-19.5, EXP-6): the places grouped by relevance and the city badge. Authenticated. `code` is the key of
+    `City.code`.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (empty code), NOT_FOUND (unknown city).
+    """
+    city(code: String!): City!
+}

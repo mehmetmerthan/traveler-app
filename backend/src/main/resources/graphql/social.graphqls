@@ -1,0 +1,245 @@
+# Follow, follow requests, blocking and people lists (PRD sections 13 to 15, BR-12). Every operation in this file is
+# authenticated. Privacy shaping follows API_CONTRACT section 7: a user who is unknown, suspended or blocked in either
+# direction is NOT_FOUND; the lists of a user whose content is hidden from the viewer (BR-12.7) are empty connections.
+
+"One entry of a list of users."
+type UserEdge {
+    "Opaque cursor."
+    cursor: String!
+    "The user, with the viewer-relative fields (`viewerRelationship`, `followsViewer`) that a row needs for its follow button."
+    node: User!
+}
+
+"""
+A page of users. Used by followers, following, likers and user search. Users who are blocked in either direction or
+suspended never appear (BR-12.9, BR-12.10).
+"""
+type UserConnection {
+    "The users of the page."
+    edges: [UserEdge!]!
+    "Paging state."
+    pageInfo: PageInfo!
+}
+
+"A pending follow request addressed to the viewer (BR-12.3)."
+type FollowRequest {
+    "The user who asked to follow the viewer."
+    user: User!
+    "When the request was made."
+    createdAt: DateTime!
+}
+
+"One entry of the incoming follow requests."
+type FollowRequestEdge {
+    "Opaque cursor."
+    cursor: String!
+    "The request."
+    node: FollowRequest!
+}
+
+"A page of incoming follow requests, newest first (createdAt descending, then requester id descending)."
+type FollowRequestConnection {
+    "The requests of the page."
+    edges: [FollowRequestEdge!]!
+    "Paging state."
+    pageInfo: PageInfo!
+}
+
+"""
+A user the viewer has blocked, with basic identity only. This is the one place where a blocked user is shown: the
+blocked list lets the viewer unblock. It is not a `User`, so no profile content can be reached through it (BR-12.9).
+"""
+type BlockedUser {
+    "User id (UUID). Pass it to unblockUser."
+    id: ID!
+    "Username."
+    username: String!
+    "First name."
+    firstName: String!
+    "Last name."
+    lastName: String!
+    "Profile picture. Null when none is set."
+    avatar: Photo
+    "When the viewer blocked the user."
+    blockedAt: DateTime!
+}
+
+"One entry of the blocked list."
+type BlockedUserEdge {
+    "Opaque cursor."
+    cursor: String!
+    "The blocked user."
+    node: BlockedUser!
+}
+
+"A page of the users the viewer blocked, most recently blocked first (blockedAt descending, then user id descending)."
+type BlockedUserConnection {
+    "The blocked users of the page."
+    edges: [BlockedUserEdge!]!
+    "Paging state."
+    pageInfo: PageInfo!
+}
+
+input FollowInput {
+    "The user to follow. The viewer's own id is VALIDATION_FAILED."
+    userId: ID!
+}
+
+input UnfollowInput {
+    "The user to stop following."
+    userId: ID!
+}
+
+input RemoveFollowerInput {
+    "The follower to remove. The follow is deleted; the user is neither notified nor blocked (BR-12.4)."
+    userId: ID!
+}
+
+input CancelFollowRequestInput {
+    "The user the viewer sent a pending follow request to."
+    userId: ID!
+}
+
+input AcceptFollowRequestInput {
+    "The user whose request to accept."
+    userId: ID!
+}
+
+input RejectFollowRequestInput {
+    "The user whose request to reject."
+    userId: ID!
+}
+
+"""
+The result of every follow operation: the other user and the viewer, both re-read after the change so the client can
+refresh the button (`user.viewerRelationship`) and the counts (`user.followersCount`, `viewer.followingCount`) from
+the mutation.
+"""
+type FollowPayload {
+    "The other user after the change, as the viewer sees them now."
+    user: User!
+    "The viewer's own profile after the change."
+    viewer: User!
+}
+
+input BlockUserInput {
+    "The user to block. The viewer's own id is VALIDATION_FAILED."
+    userId: ID!
+}
+
+input UnblockUserInput {
+    "The user to unblock. Nothing is restored (BR-12.9)."
+    userId: ID!
+}
+
+"""
+The result of blocking or unblocking. After a block the other user is NOT_FOUND everywhere, so the payload carries no
+`User` for them, only the id and the resulting state.
+"""
+type BlockPayload {
+    "The id that was passed."
+    userId: ID!
+    "True when the viewer blocks the user after the call, false after unblockUser."
+    isBlocked: Boolean!
+    "The viewer's own profile after the change (counts may have changed because follows were removed)."
+    viewer: User!
+}
+
+extend type Query {
+    """
+    The users who follow `userId` with an approved follow, most recent follow first (follow time descending, then follower
+    id descending). Authenticated. This is content of the user (BR-12.7): an empty connection when it is hidden from the
+    viewer, with `User.isContentHidden` telling why. Blocked and suspended followers are left out. Page size `first` 1 to 50,
+    default 20.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (malformed id, `first` out of range, bad cursor), NOT_FOUND (unknown,
+    blocked in either direction or suspended user).
+    """
+    followers(userId: ID!, first: Int = 20, after: String): UserConnection!
+
+    """
+    The users `userId` follows with an approved follow; same order, privacy and paging as `followers`.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND.
+    """
+    following(userId: ID!, first: Int = 20, after: String): UserConnection!
+
+    """
+    The pending follow requests addressed to the viewer (BR-12.3), newest first. Authenticated. Requesters who are blocked
+    or suspended are left out. Page size `first` 1 to 50, default 20.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (`first`, `after`).
+    """
+    incomingFollowRequests(first: Int = 20, after: String): FollowRequestConnection!
+
+    """
+    How many pending follow requests wait for the viewer (the badge of the requests entry). Authenticated. Counts exactly
+    the requests that `incomingFollowRequests` lists.
+    Errors: UNAUTHENTICATED.
+    """
+    incomingFollowRequestCount: Int!
+
+    """
+    The users the viewer has blocked (PRD section 15). Authenticated. Page size `first` 1 to 50, default 20.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (`first`, `after`).
+    """
+    blockedUsers(first: Int = 20, after: String): BlockedUserConnection!
+}
+
+extend type Mutation {
+    """
+    Follows a user (BR-12.2). Authenticated. A public user: the follow exists at once and the user gets NEW_FOLLOWER.
+    A private user: a follow request is created and the user gets FOLLOW_REQUEST. Read the outcome from
+    `payload.user.viewerRelationship` (`FOLLOWING` or `REQUESTED`). Idempotent: following again, or asking again,
+    changes nothing and returns the current state.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (self, malformed id), NOT_FOUND (unknown, blocked in either direction or suspended).
+    """
+    follow(input: FollowInput!): FollowPayload!
+
+    """
+    Stops following (BR-12.4). Authenticated. Idempotent: with no follow the call changes nothing. A pending request is
+    not touched (use cancelFollowRequest). Returns the new state.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND.
+    """
+    unfollow(input: UnfollowInput!): FollowPayload!
+
+    """
+    Removes a follower of the viewer (BR-12.4). Authenticated. Idempotent. The removed user is neither notified nor
+    blocked and may ask again.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND.
+    """
+    removeFollower(input: RemoveFollowerInput!): FollowPayload!
+
+    """
+    Withdraws the viewer's own pending follow request (BR-12.3). Authenticated. Idempotent: no pending request is a no-op.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND.
+    """
+    cancelFollowRequest(input: CancelFollowRequestInput!): FollowPayload!
+
+    """
+    Accepts a pending request addressed to the viewer: the follow is created and the requester gets
+    FOLLOW_REQUEST_ACCEPTED (BR-12.3). Authenticated. Idempotent: when the user already follows the viewer the call changes
+    nothing. A user with neither a pending request nor a follow is NOT_FOUND.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND (unknown, blocked, suspended, or nothing to accept).
+    """
+    acceptFollowRequest(input: AcceptFollowRequestInput!): FollowPayload!
+
+    """
+    Rejects a pending request addressed to the viewer: the request is deleted and nobody is notified (BR-12.3).
+    Authenticated. Idempotent: no pending request is a no-op.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND (unknown, blocked, suspended).
+    """
+    rejectFollowRequest(input: RejectFollowRequestInput!): FollowPayload!
+
+    """
+    Blocks a user (BR-12.9): follows and pending requests are removed in both directions and the user disappears for the
+    viewer. Authenticated. Idempotent: blocking a blocked user changes nothing. A user who has blocked the viewer is
+    NOT_FOUND, exactly like an unknown one.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (self, malformed id), NOT_FOUND (unknown, suspended, or has blocked the viewer).
+    """
+    blockUser(input: BlockUserInput!): BlockPayload!
+
+    """
+    Removes the viewer's block (BR-12.9). Authenticated. Idempotent: a user the viewer did not block is a no-op success, so
+    the call never reveals whether the other user blocked the viewer. Follows are not restored.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND (unknown or suspended user).
+    """
+    unblockUser(input: UnblockUserInput!): BlockPayload!
+}

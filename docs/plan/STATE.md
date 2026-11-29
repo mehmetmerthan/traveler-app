@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P4 — Social
-- **Next task:** P4-01
+- **Next task:** P4-02 with P4-06 in parallel
 - **In flight:** none
-- **Notes:** Phase 3 closed (P3-GATE: VERIFY-ALL and API-SMOKE pass). P4-01 is a contract task and runs alone.
-- **Last updated:** 2026-11-29 14:06 by the Coordinator
+- **Notes:** Phase 4 contract committed (P4-01, D-064). Next: P4-02 (backend follow, privacy, blocking; review required) with P4-06 (mobile feed, likes, comments).
+- **Last updated:** 2026-11-29 14:23 by the Coordinator
 
 ## Tasks
 
@@ -69,15 +69,15 @@
 
 | ID | Title | Owner | Status | Updated | Notes |
 |---|---|---|---|---|---|
-| P4-01 | Contract: social, feed, discovery, notifications and moderation | backend-dev | TODO | — | |
-| P4-02 | Backend: follow, privacy and blocking | backend-dev | TODO | — | From P2-05 review: fill `VisibilityPolicy` follow-edge and block lookups (the decision table is already tested), add a batch form for lists and feeds (avoid N+1), add the BR-12.6 auto-accept of pending requests to `setPrivacy`. From P3-03 review: every check-in read goes through `CheckInAccess`; `placeCheckIns` filters per author with a 1000-row scan bound, so consider a policy-provided SQL predicate |
-| P4-03 | Backend: feed, likes and comments | backend-dev | TODO | — | From P3-03 review (NOTE-7): likes and comments referencing `checkin` need `ON DELETE CASCADE` or an eraser ordered before `CheckInAccountEraser` (order 15); maintain `checkin.like_count` / `comment_count` (exist, not maintained) and correct other users' counters on erasure |
-| P4-04 | Backend: notifications and push | backend-dev | TODO | — | From P2-05: `NotificationPreferenceService.isPushEnabled` is ready for the push sender |
-| P4-05 | Backend: search, explore, reports and feedback | backend-dev | TODO | — | From P3-02: `place.checkin_count_30d` exists but nothing maintains it; popular places (BR-19.4) need it maintained or computed from `checkin`. From P3-03: popular places can compute from `checkin` (`ix_checkin_place_created`, `scoring_eligible`); flagged check-ins for moderation are `checkin.moderation_flag` (`ix_checkin_flagged`) |
+| P4-01 | Contract: social, feed, discovery, notifications and moderation | backend-dev | DONE | 2026-11-29 14:23 | 5 new schema files, additive User and CheckIn fields, stubs; 732 backend tests; D-064 |
+| P4-02 | Backend: follow, privacy and blocking | backend-dev | TODO | — | From P2-05 review: fill `VisibilityPolicy` follow-edge and block lookups (the decision table is already tested), add a batch form for lists and feeds (avoid N+1), add the BR-12.6 auto-accept of pending requests to `setPrivacy`. From P3-03 review: every check-in read goes through `CheckInAccess`; `placeCheckIns` filters per author with a 1000-row scan bound, so consider a policy-provided SQL predicate. From P4-01 (D-064): implement `User.followsViewer` and `hasRequestedViewer` (now constant false in `ProfileController`); `social` and `profile` reference each other's view types (consider moving the shared type); replace this task's cases in `SocialContractIT` |
+| P4-03 | Backend: feed, likes and comments | backend-dev | TODO | — | From P3-03 review (NOTE-7): likes and comments referencing `checkin` need `ON DELETE CASCADE` or an eraser ordered before `CheckInAccountEraser` (order 15); maintain `checkin.like_count` / `comment_count` (exist, not maintained) and correct other users' counters on erasure. From P4-01 (D-064): compute `viewerHasLiked` in `CheckInViewAssembler` (constant false now); the row mapper already reads `like_count` / `comment_count`; replace this task's cases in `SocialContractIT` |
+| P4-04 | Backend: notifications and push | backend-dev | TODO | — | From P2-05: `NotificationPreferenceService.isPushEnabled` is ready for the push sender. From P4-01 (D-064): decide push-token storage (DATA_MODEL §3 sketches `user_session.push_token`, but the contract moves a token between accounts); push data is `{ notificationId, type }`; replace this task's cases in `SocialContractIT` |
+| P4-05 | Backend: search, explore, reports and feedback | backend-dev | TODO | — | From P3-02: `place.checkin_count_30d` exists but nothing maintains it; popular places (BR-19.4) need it maintained or computed from `checkin`. From P3-03: popular places can compute from `checkin` (`ix_checkin_place_created`, `scoring_eligible`); flagged check-ins for moderation are `checkin.moderation_flag` (`ix_checkin_flagged`). From P4-01 (D-064): add runtime settings for the explore preview size (at most 10) and a report rate limit (BR-2 has neither, record them); replace this task's cases in `SocialContractIT` |
 | P4-06 | Mobile: home feed, likes and comments | mobile-dev | TODO | — | From P3-06 (D-061): fill `CheckInSocialSlot` and the `CheckInCard` footer; restore a detail → likers navigation test (the placeholder-based one was replaced) |
 | P4-07 | Mobile: user profiles and follow flows | mobile-dev | TODO | — | From P3-06 (D-061): reuse `useUserCheckIns(userId)`, `JournalEmpty` and `JournalFooter`; read `isContentHidden` from the profile query (`UserCheckIns` does not select it) |
 | P4-08 | Mobile: explore and search | mobile-dev | TODO | — | |
-| P4-09 | Mobile: notification center and push registration | mobile-dev | TODO | — | |
+| P4-09 | Mobile: notification center and push registration | mobile-dev | TODO | — | From P4-01 (D-064): push data is `{ notificationId, type }`; resolve a tap through `notification(id)`; route by `Notification.target` |
 | P4-10 | Mobile: blocking, reporting and privacy controls | mobile-dev | TODO | — | From P3-06 (D-061): the check-in detail offers a Report action when `viewerCanEdit` is false; wire it to `reportContent` |
 | P4-GATE | Phase 4 gate | coordinator | TODO | — | |
 

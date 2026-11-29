@@ -1,0 +1,149 @@
+"A comment on a check-in (CMT-2). Comments by users that are blocked in either direction are not listed (BR-12.9)."
+type Comment {
+    "Comment id (UUID)."
+    id: ID!
+    "Id of the check-in the comment belongs to."
+    checkInId: ID!
+    "The author. A visible user: comments of blocked or suspended authors are not returned at all."
+    author: User!
+    "The text, trimmed, at most `commentRules.maxLength` characters."
+    body: String!
+    "When the comment was written."
+    createdAt: DateTime!
+    "True when the viewer may delete it: the author, or the owner of the check-in (BR-14.5, CMT-5). Never derive this on the client."
+    viewerCanDelete: Boolean!
+}
+
+"One entry of a comment list."
+type CommentEdge {
+    "Opaque cursor."
+    cursor: String!
+    "The comment."
+    node: Comment!
+}
+
+"A page of comments of one check-in, oldest first (createdAt ascending, then id ascending), so a conversation reads top down."
+type CommentConnection {
+    "The comments of the page."
+    edges: [CommentEdge!]!
+    "Paging state."
+    pageInfo: PageInfo!
+}
+
+"Rule values the comment composer needs. They are server configuration (BR-2), so the app never contains them."
+type CommentRules {
+    "Longest comment in characters after trimming (`comment.maxLength`)."
+    maxLength: Int!
+}
+
+input LikeCheckInInput {
+    "The check-in to like."
+    checkInId: ID!
+}
+
+input UnlikeCheckInInput {
+    "The check-in to unlike."
+    checkInId: ID!
+}
+
+"The check-in after a like or unlike, so the client takes `likeCount` and `viewerHasLiked` from the answer (API_CONTRACT section 6)."
+type LikePayload {
+    "The check-in with its new `likeCount`, `commentCount` and `viewerHasLiked`."
+    checkIn: CheckIn!
+}
+
+input AddCommentInput {
+    "The check-in to comment on."
+    checkInId: ID!
+    "The text. Trimmed; empty or longer than `commentRules.maxLength` is VALIDATION_FAILED (BR-14.3)."
+    body: String!
+}
+
+"The new comment and the check-in it belongs to (for the new `commentCount`)."
+type AddCommentPayload {
+    "The created comment."
+    comment: Comment!
+    "The check-in with its new `commentCount`."
+    checkIn: CheckIn!
+}
+
+input DeleteCommentInput {
+    "The comment to delete."
+    commentId: ID!
+}
+
+"The check-in after a comment was deleted (for the new `commentCount`)."
+type DeleteCommentPayload {
+    "Always true: the comment is gone when the call returns."
+    success: Boolean!
+    "The check-in with its new `commentCount`."
+    checkIn: CheckIn!
+}
+
+extend type Query {
+    """
+    The home feed (FEED-1, BR-13.1): the non-deleted check-ins of the users the viewer follows with an approved follow
+    plus the viewer's own, newest first (createdAt descending, then id descending). Authenticated. The same
+    `CheckInConnection` as the journal. Page size `first` 1 to 50, default 20. Authors who are blocked or suspended are left
+    out. A viewer who follows nobody and has no check-in gets an empty connection; the client reads `followingCount` of the
+    viewer's profile to choose between the "discover people" state and an empty feed (FEED-8).
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (`first`, `after`).
+    """
+    homeFeed(first: Int = 20, after: String): CheckInConnection!
+
+    """
+    The users who liked a check-in, most recent like first (like time descending, then user id descending). Authenticated.
+    Likers who are blocked in either direction or suspended are left out. Page size `first` 1 to 50, default 20.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (malformed id, `first`, `after`), NOT_FOUND (unknown, deleted or invisible check-in).
+    """
+    checkInLikers(checkInId: ID!, first: Int = 20, after: String): UserConnection!
+
+    """
+    The comments of a check-in, oldest first. Authenticated. Comments of blocked or suspended authors are left out.
+    Page size `first` 1 to 50, default 20.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND (unknown, deleted or invisible check-in).
+    """
+    comments(checkInId: ID!, first: Int = 20, after: String): CommentConnection!
+
+    """
+    Rule values for the comment composer: the maximum length. Authenticated.
+    Errors: UNAUTHENTICATED.
+    """
+    commentRules: CommentRules!
+}
+
+extend type Mutation {
+    """
+    Likes a check-in (BR-14.1). Authenticated. Idempotent: a second like changes nothing and returns the same state.
+    Notifies the owner when the viewer is not the owner (BR-14.2). An owner may like their own check-in.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED (malformed id), NOT_FOUND (unknown, deleted or invisible check-in).
+    """
+    likeCheckIn(input: LikeCheckInInput!): LikePayload!
+
+    """
+    Removes the viewer's like (BR-14.1, BR-14.2). Authenticated. Idempotent: with no like the call returns the state.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND (unknown, deleted or invisible check-in).
+    """
+    unlikeCheckIn(input: UnlikeCheckInInput!): LikePayload!
+
+    """
+    Writes a comment (BR-14.3, BR-14.4, BR-14.6). Authenticated. Each call makes a new comment, except that the same text by
+    the same user on the same check-in within 30 seconds is rejected as a duplicate. Checks run in this order and the
+    first failure answers:
+    1. the check-in is visible, else NOT_FOUND;
+    2. input: VALIDATION_FAILED with `fields` (`body` with rule `NotBlank` or `Size`; `checkInId` with rule `Format`);
+    3. duplicate text within 30 seconds: VALIDATION_FAILED with `fields: [{ field: "body", rule: "Duplicate" }]`;
+    4. more comments than `comment.maxPerMinute` in a minute: RATE_LIMITED with `retryAfterSeconds`.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND, RATE_LIMITED.
+    """
+    addComment(input: AddCommentInput!): AddCommentPayload!
+
+    """
+    Deletes a comment (BR-14.5). Authenticated. The author of the comment and the owner of the check-in may delete it.
+    Idempotent for them: deleting a comment that is already deleted answers success. Someone else who can see the
+    check-in gets FORBIDDEN.
+    Errors: UNAUTHENTICATED, VALIDATION_FAILED, NOT_FOUND (unknown comment, or its check-in is deleted or invisible),
+    FORBIDDEN (visible but the viewer is neither the author nor the owner).
+    """
+    deleteComment(input: DeleteCommentInput!): DeleteCommentPayload!
+}
