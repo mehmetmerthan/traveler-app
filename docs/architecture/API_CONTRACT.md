@@ -387,7 +387,7 @@ Push messages carry `data: { notificationId, type }`; tapping one reads `notific
 `badge.graphqls`, `challenge.graphqls`, `leaderboard.graphqls`, `statistics.graphqls`, `points.graphqls`. Every operation is a query,
 authenticated, and answers `NOT_IMPLEMENTED` until its task makes it real (it is then marked *(implemented)*). There is no mutation:
 rewards are granted by the check-in, the challenge and monthly-close jobs, never by a client call (BR-4.9). No error code was added.
-The fields of `CheckInResult` exist since P3-01; P5-02 to P5-04 fill them (decision D-060: through `CheckInAwards`).
+The fields of `CheckInResult` exist since P3-01; P5-02 to P5-04 fill them (decision D-060: through `CheckInAwards`). `points` is filled since P5-02 (the five BR-4.4 lines, one per reason in the order of `PointReason`, and their total; replays show the stored lines); `newBadges`, `completedChallenges` and `challengeProgress` follow in P5-03 and P5-04.
 
 | Operation | Access | Input | Payload | Error codes |
 |---|---|---|---|---|
@@ -396,7 +396,7 @@ The fields of `CheckInResult` exist since P3-01; P5-02 to P5-04 fill them (decis
 | `challenges(section, first, after)` | authenticated; the viewer's own progress only | `section` (`ACTIVE`, `COMPLETED`, `PAST`), `first`, `after` | `ChallengeConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
 | `leaderboard(audience, period, first, after)` | authenticated | `audience` (`GLOBAL`, `FRIENDS`), `period` (`THIS_MONTH`, `ALL_TIME`), `first`, `after` | `LeaderboardConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
 | `userStatistics(userId)` | authenticated; any visible user | `userId` | `UserStatistics` (null when hidden) | `VALIDATION_FAILED`, `NOT_FOUND` |
-| `pointHistory(first, after)` | authenticated; the viewer's own ledger only | `first`, `after` | `PointTransactionConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
+| `pointHistory(first, after)` *(implemented, P5-02)* | authenticated; the viewer's own ledger only | `first`, `after` | `PointTransactionConnection!` | `VALIDATION_FAILED` (`first`, `after`) |
 
 Types: `BadgeCollection` (badges, earnedCount, totalCount, hometown, monthlyBadges, isContentHidden), `UserBadge` (badge, isEarned,
 earnedAt, month, progress), `BadgeProgress` (current, target), `BadgeCondition` (rule, target, fromHour, toHour, categories, text),
@@ -1050,3 +1050,21 @@ No schema or error-code change. How the four place operations behave where the c
   same for every month (`monthly-champion`); the month is data (`UserBadge.month`).
 - **Code generation.** `npm run codegen` was re-run. The generated client contains only the operations the app writes (preset
   `client`, operation types only), so no file under `mobile/src/graphql/` changed; `codegen:check` passes.
+
+### Points engine (P5-02)
+
+- **`pointHistory(first, after)` is real.** The viewer's own ledger, newest first (`createdAt` descending, then id descending), page size 1 to 50
+  (default 20, else `VALIDATION_FAILED` on `first`), opaque keyset cursor (a malformed one is `VALIDATION_FAILED` on `after`). `totalPoints` is
+  `user_stats.total_points` (the sum of the whole ledger) and `monthlyPoints` the current app-timezone month's `user_monthly_points`. A row
+  shows its `amount` (negative for a `REVERSAL`), `reason`, `reversedReason` (the reason of the award a reversal takes back), `createdAt`,
+  `month` (the month of creation, so a reversal made in February of a January award says `2026-02`) and `placeName`. `placeName` is the place of
+  the check-in for check-in awards and for the reversals of them, and the place of a `FIRST_VISIT_PLACE` award or its reversal (the schema
+  description says so since the P5-02 fix round; no shape change); it is null for city and country bonuses, badge and challenge rows and
+  when the place is gone. `badge` and `challengeTitle` are null until P5-03 and P5-04 resolve them from the row's source (the view carries the
+  non-schema `sourceType` and `sourceId` for that). The deleted check-in's place still labels the reversal, because the ledger is the user's own.
+- **`CheckInResult.points`** carries what the points listener recorded: `CHECKIN_BASE`, `CHECKIN_WITH_PHOTO`, `FIRST_VISIT_PLACE`,
+  `FIRST_VISIT_CITY`, `FIRST_VISIT_COUNTRY` (BR-4.4), one line per reason in the order of the enum and a total; a non-scoring check-in has no
+  lines and total 0. A replay returns the stored lines even when a rule amount changed since. `User.totalPoints` (the result's `user`
+  and `deleteCheckIn.user`) is the ledger total after the transaction.
+- **No operation changes points directly (BR-4.9).** There is no mutation or input field named for points; the only writers are the check-in
+  listeners, the award API used by the badge and challenge engines and, later, the admin API (P6-01). `PointsIT` scans the schema for it.

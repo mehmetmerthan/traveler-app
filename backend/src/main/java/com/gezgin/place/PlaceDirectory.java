@@ -51,6 +51,13 @@ public class PlaceDirectory {
         return placeIds.isEmpty() ? Map.of() : service.viewsOf(viewerId, placeIds);
     }
 
+    /** The names of the places with these ids (a place that does not exist is absent), for modules that label their own rows. */
+    public Map<UUID, String> names(Collection<UUID> placeIds) {
+        Map<UUID, String> names = new java.util.HashMap<>();
+        repository.findAll(placeIds).forEach(row -> names.put(row.id(), row.name()));
+        return names;
+    }
+
     /** The place, or empty when no place has this id (callers answer PLACE_NOT_FOUND). */
     public Optional<PlaceInfo> find(UUID id) {
         return repository.find(id).map(row -> new PlaceInfo(row.id(), row.name(), row.category(), row.latitude(),

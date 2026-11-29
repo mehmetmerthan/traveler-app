@@ -186,7 +186,11 @@ public final class GamificationViews {
 
     // ---- point history --------------------------------------------------------------------------
 
-    /** {@code PointTransaction}. */
+    /**
+     * {@code PointTransaction}. {@code sourceType} and {@code sourceId} are not schema fields: they name what the row is about
+     * (for a reversal, the source of the award it takes back), so the badge and challenge engines can resolve {@code badge}
+     * and {@code challengeTitle} with a schema mapping when they exist (P5-03, P5-04).
+     */
     public record PointTransactionView(
             UUID id,
             int amount,
@@ -196,7 +200,9 @@ public final class GamificationViews {
             String month,
             String placeName,
             BadgeView badge,
-            String challengeTitle) {}
+            String challengeTitle,
+            PointSourceType sourceType,
+            String sourceId) {}
 
     /** {@code PointTransactionEdge}. */
     public record PointTransactionEdgeView(String cursor, PointTransactionView node) {}

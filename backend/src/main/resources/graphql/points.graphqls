@@ -12,7 +12,7 @@ type PointTransaction {
     createdAt: DateTime!
     "Calendar month of the row as 'YYYY-MM' (app time zone)."
     month: String!
-    "Name of the place of the check-in the row belongs to. Null when the source is not a check-in or the place is gone."
+    "Name of the place the row is about: the place of the check-in for check-in awards, and the place of a FIRST_VISIT_PLACE award; a reversal shows the place of the award it takes back. Null for city, country, badge and challenge rows and when the place is gone."
     placeName: String
     "The badge for BADGE_STANDARD and BADGE_SPECIAL rows. Null otherwise."
     badge: BadgeSummary

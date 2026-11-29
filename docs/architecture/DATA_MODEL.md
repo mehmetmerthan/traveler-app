@@ -66,7 +66,7 @@ desc), and a feed-friendly index on created_at.
 | Entity | PRD name | Key fields | Invariants |
 |---|---|---|---|
 | `point_rule` | — | code (PK), amount | seeded (SEED_CATALOG §2) |
-| `point_transaction` | PointTransaction | id, user_id, amount, reason, source_type, source_id, month, reverses_id, created_at | unique (user, reason, source_type, source_id); append-only |
+| `point_transaction` | PointTransaction | id, user_id, amount, reason, source_type, source_id, month, affects_month, reverses_id, created_at | unique (user, reason, source_type, source_id); append-only |
 | `user_monthly_points` | MonthlyLeaderboard | user_id, month, points, last_changed_at | PK (user, month) |
 | `badge` | Badge | id, code, group, tier, rule_type, rule_params (json), reward_points, artwork_key, in_collection, active, names and descriptions per language | code unique |
 | `earned_badge` | EarnedBadge, MonthlyWinnerBadge | id, user_id, badge_id, month (null except monthly badges), earned_at, source_checkin_id | unique (user, badge, month) with null-safe semantics |
@@ -127,6 +127,7 @@ Migrations are Flyway SQL files in `backend/src/main/resources/db/migration`; Hi
 | V10 | `V10__likes_comments.sql` | `checkin_like`, `comment` with the indexes of their lists and spam lookups |
 | V11 | `V11__notifications.sql` | `notification`, `checkin_like_notice`, `push_token` with the indexes of the list, the unread count and the token lookups |
 | V12 | `V12__search_reports.sql` | the SQL function `gezgin_fold`, the index `ix_checkin_popular`, and `report` with its indexes |
+| V13 | `V13__points.sql` | `point_rule` (7 seeded rows), `point_transaction`, `user_monthly_points`, `monthly_close`, and a non-negative check on `user_stats.total_points` |
 
 - `app_config` holds only overrides. A missing row means the default declared in code
   (`com.gezgin.common.settings.Settings`, one entry per BR-2 key) applies. Reads go through
@@ -395,3 +396,59 @@ A module that stores files removes them after commit, not inside `erase`.
   account, so there is nothing left for an administrator to act on, and a report's note is text written about the user. It deletes by key only and takes
   no lock of the lock order. A report about content that is only soft-deleted (a deleted check-in or comment) stays until its owner's account goes.
 - Runtime settings added by P4-05 (BR-2 keys added in P4-05, D-073; `Settings`, read through `RuntimeSettings`): `explore.previewSize` (default 10, used clamped to 1 to 10) and `report.maxPerHour` (default 10, sliding hour).
+
+### Points (V13, P5-02)
+
+- `point_rule (code PK, amount)`: the seven rules that have a fixed amount (`CHECKIN_BASE` 10, `FIRST_VISIT_PLACE` 15, `CHECKIN_WITH_PHOTO` 5,
+  `FIRST_VISIT_CITY` 50, `FIRST_VISIT_COUNTRY` 100, `BADGE_STANDARD` 50, `BADGE_SPECIAL` 100). `CHALLENGE_COMPLETED` (the amount is on the challenge) and
+  `REVERSAL` (the negative of what it takes back) have no row. Code reads amounts through `PointRules` on every use, never caches them, so P6-01
+  can edit them; an amount of 0 awards nothing.
+- `point_transaction`: append-only (no update path exists); `amount <> 0`; `uq_point_transaction_source (user_id, reason, source_type, source_id)` is the
+  BR-4.3 idempotency key. Deviations from the section 6 sketch: `source_id` is `VARCHAR(200)` (not a UUID: some sources are pairs), and
+  `affects_month` is new. `ck_point_transaction_reversal` ties `reason = 'REVERSAL'` to a negative amount, `source_type = 'REVERSAL'` and a
+  non-null `reverses_id`. Indexes: `ix_point_transaction_user_created (user_id, created_at DESC, id DESC)` (history keyset),
+  `ix_point_transaction_checkin (user_id, source_id) WHERE source_type = 'CHECKIN'` (reversal lookup), `uq_point_transaction_reverses (reverses_id)`
+  (a transaction is reversed at most once).
+- **Source ids.** `CHECKIN`: the check-in id (`CHECKIN_BASE`, `CHECKIN_WITH_PHOTO`). `EARNED_BADGE`: the earned-badge id (P5-03). `USER_CHALLENGE`:
+  the challenge id (the user is part of the key; P5-04). `REVERSAL`: the id of the transaction it takes back, so each transaction is reversed once
+  and one check-in's two reversals do not collide. The first-visit pairs have no row of their own, so their source id is
+  `<generation>:<key>` with source type `PLACE` (key: the place id), `CITY` (key: the BR-1.3 city key, lower-cased: `34`, `de:berlin`) or
+  `COUNTRY` (key: the upper-case country code). Generation 1 is the first award of the pair; when a later check-in earns the bonus again after its
+  reversal (BR-6.3: "a later check-in can earn these bonuses again") the new row has generation 2, then 3 and so on. A new generation is created only
+  when the latest one is reversed, under the user's lock, so a pair never holds two live awards, and two racing requests compute the same generation
+  and meet the unique key. The key is compared as the text after the first colon, so keys with colons cannot be confused with generations.
+- **Months.** `month` (`YYYY-MM`, app timezone, BR-1.2) is the month of creation. `affects_month` is the monthly total the row changed: the award's
+  month; for a reversal the month of the original award while that month is open, and NULL once it is finalized (BR-6.4). Therefore
+  `user_stats.total_points` = the sum of `amount` of the user's rows and `user_monthly_points(user, m).points` = the sum of `amount` of the rows with
+  `affects_month = m` (asserted by `PointsIT` after every scenario). `last_changed_at` of both totals is the time of the last change (BR-4.7, tie-break
+  BR-10.4); it is set with `GREATEST(existing, new)` and the 5-argument `award` reads the clock after taking the user lock, so a request that queued behind another one never moves it backwards; `user_stats.points_last_changed_at` exists since V2. `ck_user_stats_points` and `points >= 0` on the monthly row keep a bug from going
+  negative silently (the transaction fails instead).
+- **Finalized months.** `monthly_close (month PK, finalized_at)` is created now and **written by the monthly close (P5-05)**, one row per month (BR-11.3).
+  `PointLedger.reverse` runs three separate statements: lock the monthly row `SELECT ... FROM user_monthly_points WHERE user_id = ? AND month = ?
+  FOR UPDATE`, then `SELECT EXISTS (SELECT 1 FROM monthly_close WHERE month = ?)` (a fresh snapshot after the lock, so it sees a close that
+  committed while the lock was awaited; a single `UPDATE ... NOT EXISTS` would not, under READ COMMITTED), then update the row or skip it. The
+  total in `user_stats` always drops.
+  **Contract for P5-05 (one transaction per month, BR-11.2).** In this order: (1) insert the `monthly_close` row; (2) lock every
+  `user_monthly_points` row of the month (`FOR UPDATE` or `FOR SHARE`, ascending `user_id`); (3) only now read the rows and freeze the ranking, grant
+  the winner badges and finish. Close first: a reversal waits at its row lock and, after the close commits, sees the marker and leaves the month alone.
+  Reversal first: the close waits for that reversal and reads the reduced value. Lock order: statistics rows come before monthly rows (the check-in path
+  holds statistics first and then takes a monthly row), so the close must not hold a month lock while it needs a `user_stats` row. It does not need
+  one: winner badges award 0 points and do not count in `badge_count` (D-074); if that ever changes, lock the statistics rows first.
+  **Awards are not guarded against a closed month.** An award stamped just before midnight (a check-in at 23:59:59.9 whose transaction commits after
+  the close began) creates or raises a monthly row that did not exist when the close locked its rows, and an award to a user without a row for the
+  month inserts a new one. P5-05 must therefore, after step (1), read the month's rows again after the locks of step (2) and again include rows
+  that appeared in between (insert the marker first, then lock and read in a second statement that sees everything committed so far), and treat a
+  row inserted after its read as out of its snapshot: the close either refuses awards for a month that has a `monthly_close` row (a check for it in
+  `PointLedger.insertAward`, which P5-05 may add together with its test) or accepts that such a late row is not in the frozen ranking. P5-05
+  records which of the two it chose.
+- **Award path and locks.** Every ledger write first locks the account row `FOR NO KEY UPDATE` and then the `user_stats` row `FOR UPDATE` (what the
+  check-in already holds; a job takes them itself, `PointRepository.lockStats`), then inserts the row, then updates the total and the monthly row.
+  This is the order of "Lock order" above, so an account deletion (account row, then statistics row) never meets a job in the opposite order. If the
+  account is gone the award is a no-op returning 0.
+- **Listeners and ordering** (D-060): `CheckInPointsListener` (`@Order(GamificationOrder.POINTS)`, 100; badges 200 and challenges 300 are reserved).
+  Created: only for a scoring-eligible check-in, `CHECKIN_BASE`, `CHECKIN_WITH_PHOTO` (photo count at creation), then the three first-visit awards from the
+  event flags; what was recorded is added to `CheckInAwards`. Deleted: reverses the live awards of the check-in, then the live first-visit award of a place,
+  city or country that is no longer visited. Badges and challenge rewards are never reversed (BR-6.5, BR-6.6).
+- Account deletion: `PointsAccountEraser` (`@Order(12)`): locks the user's account and statistics rows and deletes the ledger and the monthly rows (the
+  self-reference `reverses_id` is deleted with its row in one statement). Finalized leaderboard rows (`monthly_leaderboard_entry`, P5-05) keep their
+  entry with the user reference cleared.

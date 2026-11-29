@@ -137,10 +137,11 @@ class PrivacyEnumerationIT extends SocialTestBase {
             ROOTS.put("Query." + name, RootKind.PROBED_QUERY);
         }
         // P5-01 stubs: each task of P5-02 to P5-06 moves its roots to OWN or to a probed kind, with the probe.
-        for (String name : List.of("badgeCollection", "badge", "challenges", "leaderboard", "userStatistics",
-                "pointHistory")) {
+        for (String name : List.of("badgeCollection", "badge", "challenges", "leaderboard", "userStatistics")) {
             ROOTS.put("Query." + name, RootKind.NOT_IMPLEMENTED);
         }
+        // P5-02: the viewer's own ledger; there is no argument that names another user (GamificationContractIT checks it).
+        ROOTS.put("Query.pointHistory", RootKind.OWN);
         for (String name : List.of("register", "verifyEmail", "resendVerificationCode", "login", "refreshSession",
                 "logout", "requestPasswordReset", "resetPassword", "changePassword", "deleteAccount", "updateProfile",
                 "setProfilePrivacy", "setHometown", "setSocialLinks", "setLanguage", "createCheckIn",
@@ -523,7 +524,6 @@ class PrivacyEnumerationIT extends SocialTestBase {
         documents.put("Query.leaderboard",
                 "{ leaderboard(audience: GLOBAL, period: ALL_TIME) { viewer { isRanked } } }");
         documents.put("Query.userStatistics", "{ userStatistics(userId: \"" + id + "\") { totalCheckIns } }");
-        documents.put("Query.pointHistory", "{ pointHistory { totalPoints } }");
 
         assertThat(documents.keySet()).as("a document for every NOT_IMPLEMENTED root")
                 .containsExactlyInAnyOrderElementsOf(ROOTS.entrySet().stream()

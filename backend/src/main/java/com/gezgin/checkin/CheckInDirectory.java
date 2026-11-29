@@ -111,6 +111,15 @@ public class CheckInDirectory {
         repository.adjustCounts(checkInId, likesDelta, commentsDelta);
     }
 
+    /**
+     * The place of each of the user's own check-ins among {@code checkInIds}, deleted ones included, in one query, for the
+     * owner of a ledger row to label it. Check-ins of other users and unknown ids are absent.
+     */
+    @Transactional(readOnly = true)
+    public java.util.Map<UUID, UUID> placeIdsOf(UUID userId, Collection<UUID> checkInIds) {
+        return repository.placeIdsOf(userId, checkInIds);
+    }
+
     /** The views of many check-ins as the viewer sees them; a deleted or hidden one is absent from the map. */
     @Transactional(readOnly = true)
     public java.util.Map<UUID, CheckInView> views(UUID viewerId, Collection<UUID> checkInIds) {

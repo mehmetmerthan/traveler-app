@@ -1,0 +1,113 @@
+package com.gezgin.gamification;
+
+import com.gezgin.checkin.CheckInDirectory;
+import com.gezgin.common.error.ValidationFailedException;
+import com.gezgin.common.graphql.PageInfoView;
+import com.gezgin.common.graphql.TimeIdCursor;
+import com.gezgin.gamification.GamificationViews.PointTransactionConnectionView;
+import com.gezgin.gamification.GamificationViews.PointTransactionEdgeView;
+import com.gezgin.gamification.GamificationViews.PointTransactionView;
+import com.gezgin.gamification.PointRepository.HistoryRow;
+import com.gezgin.place.PlaceDirectory;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * {@code pointHistory} (API_CONTRACT section 10, D-074): the viewer's own ledger, newest first, with the totals. There is
+ * no way to name another user, so nothing of anyone else's can be reached. Labels come from the sibling modules' public
+ * directories; the badge and the challenge title of a row are resolved by P5-03 and P5-04 from the row's source.
+ */
+@Service
+class PointHistoryService {
+
+    static final int DEFAULT_PAGE_SIZE = 20;
+    static final int MAX_PAGE_SIZE = 50;
+
+    /** What a row is about: its own source, or for a reversal the source of the award it takes back. */
+    private record Subject(PointSourceType type, String id) {
+
+        static Subject of(HistoryRow row) {
+            return row.reversedSourceType() != null
+                    ? new Subject(row.reversedSourceType(), row.reversedSourceId())
+                    : new Subject(row.sourceType(), row.sourceId());
+        }
+
+        /** The check-in of a check-in source. */
+        UUID checkInId() {
+            return type == PointSourceType.CHECKIN ? UUID.fromString(id) : null;
+        }
+
+        /** The place of a first-visit source ({@code <generation>:<place id>}). */
+        UUID placeId() {
+            return type == PointSourceType.PLACE ? UUID.fromString(id.substring(id.indexOf(':') + 1)) : null;
+        }
+    }
+
+    private final PointRepository repository;
+    private final PointLedger ledger;
+    private final CheckInDirectory checkIns;
+    private final PlaceDirectory places;
+    private final Clock clock;
+
+    PointHistoryService(PointRepository repository, PointLedger ledger, CheckInDirectory checkIns, PlaceDirectory places,
+            Clock clock) {
+        this.repository = repository;
+        this.ledger = ledger;
+        this.checkIns = checkIns;
+        this.places = places;
+        this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    PointTransactionConnectionView page(UUID viewerId, Integer first, String after) {
+        int size = first == null ? DEFAULT_PAGE_SIZE : first;
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new ValidationFailedException("first", "Range");
+        }
+        TimeIdCursor cursor = TimeIdCursor.decode(after);
+        List<HistoryRow> rows = repository.history(viewerId, cursor == null ? null : cursor.time(),
+                cursor == null ? null : cursor.id(), size + 1);
+        boolean hasNext = rows.size() > size;
+        List<HistoryRow> page = hasNext ? rows.subList(0, size) : rows;
+
+        // The ids come from the viewer's own ledger rows only, so the lookups reveal nothing of anyone else's.
+        Set<UUID> checkInIds = new HashSet<>();
+        for (HistoryRow row : page) {
+            UUID checkInId = Subject.of(row).checkInId();
+            if (checkInId != null) {
+                checkInIds.add(checkInId);
+            }
+        }
+        Map<UUID, UUID> placeOfCheckIn = checkIns.placeIdsOf(viewerId, checkInIds);
+        Set<UUID> placeIds = new HashSet<>(placeOfCheckIn.values());
+        for (HistoryRow row : page) {
+            UUID placeId = Subject.of(row).placeId();
+            if (placeId != null) {
+                placeIds.add(placeId);
+            }
+        }
+        Map<UUID, String> names = places.names(placeIds);
+
+        List<PointTransactionEdgeView> edges = new ArrayList<>();
+        for (HistoryRow row : page) {
+            Subject subject = Subject.of(row);
+            UUID placeId = subject.placeId() != null ? subject.placeId() : placeOfCheckIn.get(subject.checkInId());
+            edges.add(new PointTransactionEdgeView(TimeIdCursor.of(row.createdAt(), row.id()).encode(),
+                    new PointTransactionView(row.id(), row.amount(), row.reason(), row.reversedReason(), row.createdAt(),
+                            row.month(), placeId == null ? null : names.get(placeId), null, null, subject.type(),
+                            subject.id())));
+        }
+        HistoryRow last = page.isEmpty() ? null : page.get(page.size() - 1);
+        String end = last == null ? null : TimeIdCursor.of(last.createdAt(), last.id()).encode();
+        return new PointTransactionConnectionView(edges, new PageInfoView(hasNext && end != null, end),
+                (int) repository.totalPoints(viewerId),
+                (int) repository.monthlyPoints(viewerId, ledger.monthOf(clock.instant())));
+    }
+}

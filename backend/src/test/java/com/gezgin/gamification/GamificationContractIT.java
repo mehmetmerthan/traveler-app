@@ -93,16 +93,21 @@ class GamificationContractIT extends IntegrationTestBase {
                           mostVisitedPlace { place { %s } visitCount }
                           mostVisitedCity { key name provinceCode countryCode visitCount }
                           longestStreakDays categoryDistribution { category { code name iconKey } placesCount }
-                          provinces { visited total visitedCodes } } }""".formatted(ID, PLACE)),
+                          provinces { visited total visitedCodes } } }""".formatted(ID, PLACE)));
+    }
+
+    /** The operations that are real: the document is valid and they answer without error for a signed-in viewer. */
+    static Stream<Arguments> implementedOperations() {
+        return Stream.of(
                 Arguments.of("pointHistory", """
-                        { pointHistory(first: 10, after: "x") { edges { cursor node { id amount reason reversedReason
+                        { pointHistory(first: 10) { edges { cursor node { id amount reason reversedReason
                           createdAt month placeName badge { %s } challengeTitle } } %s totalPoints monthlyPoints } }"""
                         .formatted(BADGE, PAGE_INFO)),
                 Arguments.of("pointHistory with defaults", "{ pointHistory { totalPoints } }"));
     }
 
     @ParameterizedTest(name = "{0} requires a token")
-    @MethodSource("operations")
+    @MethodSource({"operations", "implementedOperations"})
     void everyOperationRejectsAnonymousCallers(String name, String document) {
         GraphQlResponse response = graphql(document);
 
@@ -120,6 +125,17 @@ class GamificationContractIT extends IntegrationTestBase {
         // A schema or binding problem would answer VALIDATION_FAILED or INTERNAL_ERROR.
         assertThat(response.status()).isEqualTo(200);
         assertThat(response.errorCode()).as(response.body()).isEqualTo("NOT_IMPLEMENTED");
+    }
+
+    @ParameterizedTest(name = "{0} is real and answers a new user an empty ledger without error")
+    @MethodSource("implementedOperations")
+    void implementedOperationsAnswerWithoutError(String name, String document) {
+        TestUser user = createSignedInUser();
+
+        GraphQlResponse response = graphql(document, user.accessToken());
+
+        assertThat(response.status()).isEqualTo(200);
+        assertThat(response.value("$.errors")).as(response.body()).isNull();
     }
 
     @Test

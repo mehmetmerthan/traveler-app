@@ -90,6 +90,8 @@ public abstract class IntegrationTestBase {
         jdbc.update("DELETE FROM app_config");
         // Profile, statistics, sessions and codes go with the account (ON DELETE CASCADE).
         jdbc.update("DELETE FROM user_account");
+        // Finalized months are not user data: a test that closes a month must not leak it into the next test.
+        jdbc.update("DELETE FROM monthly_close");
         // Places added by tests (visits went with the accounts); the seeded landmarks stay.
         jdbc.update("DELETE FROM place WHERE NOT (provider = 'SEED' AND external_id LIKE 'LM\\_%')");
     }

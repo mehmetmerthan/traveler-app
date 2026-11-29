@@ -153,6 +153,20 @@ class CheckInRepository {
         return jdbc.sql("SELECT " + COLUMNS + " FROM checkin WHERE id = :id").param("id", id).query(ROW).optional();
     }
 
+    /** The place of each check-in of {@code userId} among {@code ids}, deleted ones included (one statement). */
+    Map<UUID, UUID> placeIdsOf(UUID userId, Collection<UUID> ids) {
+        Map<UUID, UUID> result = new HashMap<>();
+        if (ids.isEmpty()) {
+            return result;
+        }
+        jdbc.sql("SELECT id, place_id FROM checkin WHERE user_id = :user AND id IN (:ids)").param("user", userId)
+                .param("ids", new ArrayList<>(ids)).query((rs, n) -> {
+                    result.put(rs.getObject("id", UUID.class), rs.getObject("place_id", UUID.class));
+                    return null;
+                }).list();
+        return result;
+    }
+
     /** The check-in row locked until the end of the transaction. */
     Optional<CheckInRow> findForUpdate(UUID id) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM checkin WHERE id = :id FOR UPDATE")

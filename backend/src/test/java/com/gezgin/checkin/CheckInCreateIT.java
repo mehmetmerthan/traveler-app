@@ -82,9 +82,10 @@ class CheckInCreateIT extends CheckInTestBase {
         assertThat((String) response.path("$.data.createCheckIn.checkIn.author.id")).isEqualTo(user.id().toString());
         assertThat((String) response.path("$.data.createCheckIn.checkIn.place.id")).isEqualTo(place.toString());
         assertThat((Integer) response.path("$.data.createCheckIn.checkIn.place.viewerVisitCount")).isEqualTo(1);
-        // Before Phase 5 nothing is awarded: empty lists and a zero total (CHK-12).
-        assertThat((Integer) response.path("$.data.createCheckIn.points.total")).isZero();
-        assertThat((List<?>) response.path("$.data.createCheckIn.points.lines")).isEmpty();
+        // The first check-in at a new place in a new city and country (CHK-12, BR-4.4); PointsIT checks every award alone.
+        assertThat((Integer) response.path("$.data.createCheckIn.points.total")).isEqualTo(175);
+        assertThat(response.<List<String>>path("$.data.createCheckIn.points.lines[*].reason")).containsExactly(
+                "CHECKIN_BASE", "FIRST_VISIT_PLACE", "FIRST_VISIT_CITY", "FIRST_VISIT_COUNTRY");
         assertThat((List<?>) response.path("$.data.createCheckIn.newBadges")).isEmpty();
         assertThat((List<?>) response.path("$.data.createCheckIn.completedChallenges")).isEmpty();
         assertThat((List<?>) response.path("$.data.createCheckIn.challengeProgress")).isEmpty();
@@ -1020,8 +1021,9 @@ class CheckInCreateIT extends CheckInTestBase {
         TestUser user = createSignedInUser();
         UUID badge = UUID.randomUUID();
         events.whenCreated(event -> {
-            event.awards().addPoints(PointReason.CHECKIN_BASE, 10);
-            event.awards().addPoints(PointReason.FIRST_VISIT_PLACE, 20);
+            // Stand-ins for the badge listener (P5-03), which runs after the points listener.
+            event.awards().addPoints(PointReason.BADGE_STANDARD, 50);
+            event.awards().addPoints(PointReason.BADGE_SPECIAL, 20);
             event.awards().addNewBadge(badge);
         });
         Map<String, Object> input = input(placeIstanbul());
@@ -1030,14 +1032,16 @@ class CheckInCreateIT extends CheckInTestBase {
         events.whenCreated(event -> { throw new IllegalStateException("a replay publishes no event"); });
         GraphQlResponse replay = create(user, input);
 
-        assertThat((Integer) first.path("$.data.createCheckIn.points.total")).isEqualTo(30);
-        assertThat(first.<List<String>>path("$.data.createCheckIn.points.lines[*].reason"))
-                .containsExactly("CHECKIN_BASE", "FIRST_VISIT_PLACE");
+        assertThat((Integer) first.path("$.data.createCheckIn.points.total")).isEqualTo(245);
+        assertThat(first.<List<String>>path("$.data.createCheckIn.points.lines[*].reason")).containsExactly(
+                "CHECKIN_BASE", "FIRST_VISIT_PLACE", "FIRST_VISIT_CITY", "FIRST_VISIT_COUNTRY", "BADGE_STANDARD",
+                "BADGE_SPECIAL");
         assertThat((Boolean) replay.path("$.data.createCheckIn.isReplay")).isTrue();
-        assertThat((Integer) replay.path("$.data.createCheckIn.points.total")).isEqualTo(30);
-        assertThat(replay.<List<Integer>>path("$.data.createCheckIn.points.lines[*].amount")).containsExactly(10, 20);
+        assertThat((Integer) replay.path("$.data.createCheckIn.points.total")).isEqualTo(245);
+        assertThat(replay.<List<Integer>>path("$.data.createCheckIn.points.lines[*].amount"))
+                .containsExactly(10, 15, 50, 100, 50, 20);
         String stored = jdbc.queryForObject("SELECT awards::text FROM checkin WHERE user_id = ?", String.class, user.id());
-        assertThat(stored).contains(badge.toString()).contains("CHECKIN_BASE");
+        assertThat(stored).contains(badge.toString()).contains("CHECKIN_BASE").contains("BADGE_SPECIAL");
     }
 
     @Test
