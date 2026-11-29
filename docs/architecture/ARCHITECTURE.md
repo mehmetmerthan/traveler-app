@@ -221,12 +221,22 @@ The schema files in the backend are the single source of truth for the contract.
   authenticated principal (D-034); a bad or expired token on `/graphql` makes the request
   anonymous instead of failing at HTTP level.
 - **GraphQL hardening:** maximum query depth and complexity, bounded page sizes,
-  introspection disabled outside development, no field suggestions in production errors.
+  introspection disabled outside development, no field suggestions in production errors. Outside the `dev`
+  profile a request graphql-java rejects (syntax, validation, coercion) is answered with one generic message and no
+  locations, so no type, field or argument name leaks (P6-02). The limits (depth 15, complexity 500, 10 root fields)
+  come from `GezginProperties`. Page sizes are 1 to 50 (200 for the administrator's leaderboard archive). The
+  complexity limit is not weighted by `first`: page sizes are capped, and per-row reads are batched
+  (`@BatchMapping`), so a page costs a constant number of statements.
 - **Input:** validate lengths, formats and ownership server-side for every argument.
-- **Abuse:** rate limits on authentication, codes, check-ins, comments, follows and reports.
-- **Secrets:** only via environment variables; `.env` files are git-ignored; an `.env.example`
+- **Abuse:** rate limits on authentication, codes, check-ins, comments, follows (`follow.maxPerHour`, BR-12.2) and
+  reports. Likes, blocks, profile edits and accepting a request are not limited: each is idempotent, bounded by the
+  relationships it acts on, and carries no notification or cost that grows with repetition (P6-02, D-088).
+- **Secrets:** only via environment variables; startup fails when the token signing key is blank outside `dev` and
+  `test`; the `dev` profile listens on loopback only and refuses a network-facing bind address while the published
+  development key or administrator password is in use (`DevNetworkGuard`); `.env` files are git-ignored; an `.env.example`
   with placeholders is committed (TECH-4, C-22).
-- **Passwords:** adaptive hashing; never logged.
+- **Passwords:** adaptive hashing; never logged. The configured administrator password has the BR-16.4 rule and a
+  minimum of 12 characters.
 - **Media:** unguessable object keys (256-bit random, different for the display version and
   the thumbnail); every upload is re-encoded to JPEG from its pixels, so EXIF, GPS and other
   metadata never reach storage; images over a pixel limit are refused from the header before
@@ -487,3 +497,8 @@ CLAUDE.md     Entry point for every agent
 - Two admin read models join tables of other modules instead of calling them: the report list (the summary of a target) and the active-user statistic (`user_session` and `checkin`). Both are read-only aggregates.
 - The fields of a provider place that an administrator edited stay frozen over a provider refresh (D-057); the other fields keep following the provider, so only content the administrator owns outlives the 30-day window. A field is never un-edited through the API (P6-01).
 - The audit log is append-only for the application and by a trigger, but not against the database owner (`TRUNCATE` and dropping the trigger are possible); protect the database role (P6-01).
+- The follow limit (`follow.maxPerHour`) is a fixed one-hour window in the in-memory limiter, so it restarts with
+  the instance and a burst can straddle two windows (at most twice the limit in a short span); it is an abuse brake,
+  not an exact quota (D-022, D-088).
+- A caller who counts followers and compares with the list can tell that some followers are suspended or blocked
+  (the count-minus-list hint, BR-12.5, D-066); accepted by the audit of P6-02.

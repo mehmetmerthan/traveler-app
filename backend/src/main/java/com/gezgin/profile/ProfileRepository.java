@@ -163,6 +163,19 @@ class ProfileRepository {
                 .list().stream().sorted(java.util.Comparator.comparing(link -> link.platform().ordinal())).toList();
     }
 
+    /** The links of several users in one statement, each list in platform order; users without links are absent. */
+    java.util.Map<UUID, List<SocialLinkView>> links(Collection<UUID> userIds) {
+        java.util.Map<UUID, List<SocialLinkView>> result = new java.util.HashMap<>();
+        jdbc.sql("SELECT user_id, platform, url FROM social_link WHERE user_id IN (:ids)")
+                .param("ids", userIds)
+                .query((rs, n) -> java.util.Map.entry(rs.getObject("user_id", UUID.class),
+                        new SocialLinkView(SocialPlatform.valueOf(rs.getString("platform")), rs.getString("url"))))
+                .list().forEach(entry -> result.computeIfAbsent(entry.getKey(), k -> new java.util.ArrayList<>())
+                        .add(entry.getValue()));
+        result.values().forEach(list -> list.sort(java.util.Comparator.comparing(link -> link.platform().ordinal())));
+        return result;
+    }
+
     void deleteLinks(UUID userId) {
         jdbc.sql("DELETE FROM social_link WHERE user_id = :id").param("id", userId).update();
     }

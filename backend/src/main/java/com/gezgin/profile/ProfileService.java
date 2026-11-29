@@ -116,10 +116,18 @@ class ProfileService {
         return repository.provinces();
     }
 
-    /** Social links are content (BR-12.7): empty whenever the policy hides this user's content from the viewer. */
+    /** Social links are content (BR-12.7): empty whenever the policy hides a user's content from the viewer. One read for all. */
     @Transactional(readOnly = true)
-    List<SocialLinkView> socialLinks(Visibility decision) {
-        return decision.canSeeContent() ? repository.links(decision.targetId()) : List.of();
+    Map<UserView, List<SocialLinkView>> socialLinks(List<UserView> users) {
+        List<UUID> visible = users.stream().filter(user -> user.visibility().canSeeContent())
+                .map(user -> user.visibility().targetId()).distinct().toList();
+        Map<UUID, List<SocialLinkView>> links = visible.isEmpty() ? Map.of() : repository.links(visible);
+        Map<UserView, List<SocialLinkView>> result = new HashMap<>();
+        for (UserView user : users) {
+            result.put(user, user.visibility().canSeeContent()
+                    ? links.getOrDefault(user.visibility().targetId(), List.of()) : List.of());
+        }
+        return result;
     }
 
     private UserView view(ProfileRow row, Visibility decision) {

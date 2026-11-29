@@ -2,6 +2,9 @@
 # Every credential here is a throwaway local-only default, not a secret.
 server:
   port: 58080
+  # Loopback only by default. A phone on the LAN needs GEZGIN_DEV_BIND_ADDRESS=0.0.0.0, which is refused while the
+  # published token key and administrator password below are in use (DevNetworkGuard, docs/ops/LOCAL_DEV.md).
+  address: ${GEZGIN_DEV_BIND_ADDRESS:127.0.0.1}
 
 spring:
   datasource:

@@ -300,7 +300,7 @@ UUID is `VALIDATION_FAILED` (rule `Format`). Every operation of this section is 
 
 | Operation | Input | Payload | Behavior and error codes |
 |---|---|---|---|
-| `follow` *(implemented)* | `userId` | `FollowPayload { user, viewer }` | Public target: the follow exists at once (`FOLLOWING`) and the target gets `NEW_FOLLOWER`. Private target: a request (`REQUESTED`) and `FOLLOW_REQUEST`. Idempotent. `VALIDATION_FAILED` (self), `NOT_FOUND` (unknown, blocked either way, suspended) |
+| `follow` *(implemented)* | `userId` | `FollowPayload { user, viewer }` | Public target: the follow exists at once (`FOLLOWING`) and the target gets `NEW_FOLLOWER`. Private target: a request (`REQUESTED`) and `FOLLOW_REQUEST`. Idempotent. At most `follow.maxPerHour` (BR-2, default 60) follows and requests are created per user in an hour (a fixed in-memory window, D-022, D-088); only a call that really creates one counts, so a repeat, a self-follow and every refused call cost nothing, and 0 refuses every new follow or request. Beyond the limit nothing is created and the answer is `RATE_LIMITED` with `retryAfterSeconds` (the seconds until the hour closes; 3600 when the limit is 0). `acceptFollowRequest`, likes, blocks and profile edits are not limited. `VALIDATION_FAILED` (self), `NOT_FOUND` (unknown, blocked either way, suspended), `RATE_LIMITED` |
 | `unfollow` *(implemented)* | `userId` | `FollowPayload` | Deletes the follow; no follow is a no-op; a pending request is not touched. `VALIDATION_FAILED`, `NOT_FOUND` |
 | `removeFollower` *(implemented)* | `userId` | `FollowPayload` | Deletes that user's follow of the viewer; no notification, no block. Idempotent. `VALIDATION_FAILED`, `NOT_FOUND` |
 | `cancelFollowRequest` *(implemented)* | `userId` | `FollowPayload` | Withdraws the viewer's pending request; none is a no-op. `VALIDATION_FAILED`, `NOT_FOUND` |
@@ -520,11 +520,14 @@ appends one `admin_audit_log` row in its own transaction (BR-20.4); reads are no
 - **`DateTime`** output is always UTC with exactly three fractional digits and a `Z` suffix
   (`2026-01-15T10:00:00.000Z`). Input must be a string ending in `Z` (fractional seconds optional,
   offsets such as `+03:00` are rejected).
-- **Errors rejected by graphql-java itself** (not by our resolvers) keep graphql-java's standard
-  `message`, `locations` and `extensions.classification`, and get a section 5 code so clients can
-  rely on `extensions.code` for every error:
-  syntax errors, schema validation errors (unknown field, wrong argument type), invalid variable
-  or literal values (for example a malformed `DateTime`), disabled introspection and aborted
+- **Errors rejected by graphql-java itself** (not by our resolvers) get a section 5 code so clients can
+  rely on `extensions.code` for every error. In the `dev` profile they keep graphql-java's standard `message`,
+  `locations` and `extensions.classification`. Everywhere else (P6-02, ARCHITECTURE section 6) syntax,
+  schema validation and variable or literal errors carry the single message `The request is not valid`, an empty
+  `locations` list and no type, field, argument name or value, so an anonymous caller learns nothing about the schema
+  and no suggestion text ever appears; the limit rejections (depth, complexity, root fields) and disabled introspection
+  keep their own messages, which name nothing. Syntax errors, schema validation errors (unknown field, wrong argument type),
+  invalid variable or literal values (for example a malformed `DateTime`), disabled introspection and aborted
   executions (query depth or complexity limit) all map to `VALIDATION_FAILED` (without `fields`).
   Any other unclassified engine error maps to `INTERNAL_ERROR` with a `correlationId` only.
 - **Bean Validation** failures map to `VALIDATION_FAILED` with `fields: [{ field, rule }]`, where

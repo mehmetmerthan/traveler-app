@@ -1,0 +1,85 @@
+Account: createdAt, email, emailVerified, firstName, id, language, lastName, profile, role, username
+AddCommentPayload: checkIn, comment
+AppInfo: defaultLanguage, minimumSupportedAppVersion, serverTime, serverVersion, supportedLanguages
+AuthPayload: accessToken, accessTokenExpiresAt, account, refreshToken, refreshTokenExpiresAt
+BadgeCollection: badges, earnedCount, hometown, isContentHidden, monthlyBadges, totalCount
+BadgeCondition: categories, fromHour, rule, target, text, toHour
+BadgeDetail: badge, condition, earnedAt, isContentHidden, isEarned, month, progress, relatedCity, relatedPlace
+BadgeProgress: current, target
+BadgeSummary: artworkKey, code, description, group, id, inCollection, name, rewardPoints, tier
+BlockPayload: isBlocked, userId, viewer
+BlockedUser: avatar, blockedAt, firstName, id, lastName, username
+BlockedUserConnection: edges, pageInfo
+BlockedUserEdge: cursor, node
+CategoryCount: category, placesCount
+ChallengeConnection: edges, pageInfo
+ChallengeEdge: cursor, node
+ChallengeSummary: completedAt, current, description, endsAt, id, periodMonth, remainingSeconds, rewardBadge, rewardPoints, ruleType, startsAt, status, target, title, unit
+CheckIn: author, caption, commentCount, createdAt, editedAt, id, likeCount, photos, place, viewerCanDelete, viewerCanEdit, viewerHasLiked
+CheckInConnection: edges, pageInfo
+CheckInEdge: cursor, node
+CheckInResult: challengeProgress, checkIn, completedChallenges, isReplay, newBadges, nonScoringReason, points, scoringEligible, user
+CheckInRules: captionMaxLength, maxPhotos, maxUploadBytes
+City: badge, code, countryCode, name, placeGroups, places, placesCount, provinceCode
+CityConnection: edges, pageInfo
+CityEdge: cursor, node
+CityPlaceGroupInfo: group, placesCount
+CodeRequestPayload: codeTtlMinutes, email, resendCooldownSeconds
+Comment: author, body, checkInId, createdAt, id, viewerCanDelete
+CommentConnection: edges, pageInfo
+CommentEdge: cursor, node
+CommentRules: maxLength
+DeleteCheckInPayload: success, user
+DeleteCommentPayload: checkIn, success
+ExplorePlace: distanceMeters, place, recentCheckInCount
+ExplorePlaceConnection: edges, pageInfo
+ExplorePlaceEdge: cursor, node
+ExploreSection: hasMore, kind, places
+FollowPayload: user, viewer
+FollowRequest: createdAt, user
+FollowRequestConnection: edges, pageInfo
+FollowRequestEdge: cursor, node
+LeaderboardConnection: audience, edges, month, pageInfo, period, viewer
+LeaderboardEdge: cursor, node
+LeaderboardEntry: points, rank, specialBadge, user
+LeaderboardViewer: isRanked, points, rank, specialBadge
+LikePayload: checkIn
+MarkAllNotificationsReadPayload: unreadCount
+MarkNotificationReadPayload: notification, unreadCount
+MostVisitedCity: countryCode, key, name, provinceCode, visitCount
+MostVisitedPlace: place, visitCount
+NearbyPlace: distanceMeters, place
+Notification: actor, badge, challenge, checkIn, comment, createdAt, id, isRead, month, readAt, target, type
+NotificationConnection: edges, pageInfo
+NotificationEdge: cursor, node
+NotificationPreference: pushEnabled, type
+NotificationPreferencesPayload: preferences
+PageInfo: endCursor, hasNextPage
+Photo: height, id, thumbnailUrl, url, width
+Place: address, adminArea, category, countryCode, grantsBadge, id, latitude, locality, longitude, name, obtainableBadges, photo, provinceCode, viewerFirstVisitAt, viewerLastVisitAt, viewerVisitCount
+PlaceCategory: code, iconKey, name
+PlaceConnection: edges, pageInfo
+PlaceEdge: cursor, node
+PlacePhoto: attribution, url
+PlaceSearchResult: distanceMeters, place
+PointLine: amount, reason
+PointTransaction: amount, badge, challengeTitle, createdAt, id, month, placeName, reason, reversedReason
+PointTransactionConnection: edges, monthlyPoints, pageInfo, totalPoints
+PointTransactionEdge: cursor, node
+PointsBreakdown: lines, total
+ProfilePayload: account, user
+Province: artworkKey, code, name
+ProvinceProgress: total, visited, visitedCodes
+ReportPayload: alreadyReported, reportId, status
+SocialLink: platform, url
+StaticPage: body, slug, title, updatedAt
+SuccessPayload: success
+UpdateCheckInPayload: checkIn
+UserBadge: badge, earnedAt, isEarned, month, progress
+UserConnection: edges, pageInfo
+UserEdge: cursor, node
+UserStatistics: badgesEarned, categoryDistribution, challengesCompleted, citiesVisited, countriesVisited, longestStreakDays, month, monthlyPoints, mostVisitedCity, mostVisitedPlace, provinces, totalCheckIns, totalPoints, uniquePlaces
+VisitedCity: countryCode, key, lastVisitAt, name, placesCount, provinceCode
+VisitedCountry: countryCode, lastVisitAt, name, placesCount
+VisitedPlace: category, firstVisitAt, lastVisitAt, latitude, longitude, name, placeId, visitCount
+VisitedRegions: cities, countries

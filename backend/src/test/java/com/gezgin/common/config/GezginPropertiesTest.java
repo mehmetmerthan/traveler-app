@@ -23,6 +23,8 @@ class GezginPropertiesTest {
         assertThat(properties.supportedLanguages()).containsExactly(Language.TR, Language.EN);
         assertThat(properties.defaultLanguage()).isEqualTo(Language.TR);
         assertThat(properties.graphql().maxDepth()).isEqualTo(15);
+        assertThat(properties.graphql().maxComplexity()).isEqualTo(500);
+        assertThat(properties.graphql().maxRootFields()).isEqualTo(10);
         assertThat(properties.token().secret()).isEmpty();
     }
 
@@ -30,7 +32,7 @@ class GezginPropertiesTest {
     void defaultLanguageMustBeSupported() {
         assertThatThrownBy(() -> new GezginProperties(
                 ZoneId.of("UTC"), "1.0.0", List.of(Language.EN), Language.TR,
-                new GezginProperties.GraphQl(15, 500), new GezginProperties.Token("", "gezgin")))
+                new GezginProperties.GraphQl(15, 500, 10), new GezginProperties.Token("", "gezgin")))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

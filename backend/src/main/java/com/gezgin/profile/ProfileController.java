@@ -15,8 +15,10 @@ import com.gezgin.profile.ProfileViews.UserView;
 import com.gezgin.common.error.NotFoundException;
 import com.gezgin.social.ViewerRelationship;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.graphql.data.method.annotation.Argument;
+import org.springframework.graphql.data.method.annotation.BatchMapping;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.graphql.data.method.annotation.SchemaMapping;
@@ -83,9 +85,10 @@ class ProfileController {
         return user.visibility().hasRequestedViewer();
     }
 
-    @SchemaMapping(typeName = "User", field = "socialLinks")
-    List<SocialLinkView> socialLinks(UserView user) {
-        return profiles.socialLinks(user.visibility());
+    /** One read of the links for every user of the response (P6-02 MINOR-6): the statements do not grow with a page. */
+    @BatchMapping(typeName = "User", field = "socialLinks")
+    Map<UserView, List<SocialLinkView>> socialLinks(List<UserView> users) {
+        return profiles.socialLinks(users);
     }
 
     @MutationMapping

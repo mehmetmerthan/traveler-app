@@ -45,10 +45,12 @@ public record GezginProperties(
      *
      * @param maxDepth maximum query depth
      * @param maxComplexity maximum query complexity (every field counts one)
+     * @param maxRootFields maximum number of root fields of one operation, aliases counted individually
      */
     public record GraphQl(
             @Min(1) @DefaultValue("15") int maxDepth,
-            @Min(1) @DefaultValue("500") int maxComplexity) {}
+            @Min(1) @DefaultValue("500") int maxComplexity,
+            @Min(1) @DefaultValue("10") int maxRootFields) {}
 
     /**
      * Access-token verification (D-024).

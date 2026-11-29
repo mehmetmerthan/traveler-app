@@ -1,9 +1,13 @@
 package com.gezgin.social;
 
 import com.gezgin.common.error.NotFoundException;
+import com.gezgin.common.error.RateLimitedException;
 import com.gezgin.common.error.ValidationFailedException;
 import com.gezgin.common.graphql.PageInfoView;
 import com.gezgin.common.graphql.TimeIdCursor;
+import com.gezgin.common.ratelimit.RateLimiter;
+import com.gezgin.common.settings.RuntimeSettings;
+import com.gezgin.common.settings.Settings;
 import com.gezgin.media.MediaService;
 import com.gezgin.media.PhotoView;
 import com.gezgin.profile.ProfileDirectory;
@@ -19,6 +23,7 @@ import com.gezgin.social.SocialViews.FollowRequestEdgeView;
 import com.gezgin.social.SocialViews.FollowRequestView;
 import com.gezgin.social.SocialViews.UserConnectionView;
 import com.gezgin.social.SocialViews.UserEdgeView;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -41,29 +46,50 @@ class SocialService {
 
     static final int DEFAULT_PAGE_SIZE = 20;
     static final int MAX_PAGE_SIZE = 50;
+    private static final Duration FOLLOW_WINDOW = Duration.ofHours(1);
 
     private final SocialGraph graph;
     private final SocialRepository repository;
     private final VisibilityPolicy policy;
     private final ProfileDirectory profiles;
     private final MediaService media;
+    private final RateLimiter limiter;
+    private final RuntimeSettings settings;
 
     SocialService(SocialGraph graph, SocialRepository repository, VisibilityPolicy policy, ProfileDirectory profiles,
-            MediaService media) {
+            MediaService media, RateLimiter limiter, RuntimeSettings settings) {
         this.graph = graph;
         this.repository = repository;
         this.policy = policy;
         this.profiles = profiles;
         this.media = media;
+        this.limiter = limiter;
+        this.settings = settings;
     }
 
     // ---- operations -----------------------------------------------------------------------
 
+    /**
+     * BR-12.2 rate limit: at most {@code follow.maxPerHour} follows and requests created per user in an hour. The graph
+     * decides under its locks whether anything was really created; only then is the hour counted, so a repeat, a
+     * self-follow, a blocked or unknown target and every other refused call cost nothing. When the limit is reached the
+     * exception rolls the creation (and its events) back. The in-memory limiter is a fixed window (D-022, D-088).
+     */
     @Transactional
     FollowPayloadView follow(UUID viewerId, String userId) {
         UUID target = requireId(userId);
-        graph.follow(viewerId, target);
+        if (graph.follow(viewerId, target)) {
+            countFollow(viewerId);
+        }
         return payload(viewerId, target);
+    }
+
+    private void countFollow(UUID viewerId) {
+        int max = settings.get(Settings.FOLLOW_MAX_PER_HOUR);
+        if (max == 0) {
+            throw new RateLimitedException(FOLLOW_WINDOW.toSeconds());
+        }
+        limiter.hit("follow:" + viewerId, max, FOLLOW_WINDOW);
     }
 
     @Transactional

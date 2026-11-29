@@ -13,6 +13,9 @@ public final class SharedPostgres {
     private static final PostgreSQLContainer CONTAINER = new PostgreSQLContainer("postgres:18.7-trixie");
 
     static {
+        // Every cached application context keeps its own connection pool; the default of 100 connections runs out when the
+        // suite grows past about ten distinct contexts (P6-02).
+        CONTAINER.withCommand("postgres", "-c", "max_connections=400");
         CONTAINER.start();
     }
 

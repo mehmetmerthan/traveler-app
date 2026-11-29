@@ -53,6 +53,8 @@ gezgin:
   graphql:
     max-depth: 15
     max-complexity: 500
+    # Root fields per operation, aliases counted (ARCHITECTURE section 6).
+    max-root-fields: 10
     # Larger request bodies are rejected before parsing (HTTP 413).
     max-request-bytes: 65536
   token:

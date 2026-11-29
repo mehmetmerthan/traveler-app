@@ -58,6 +58,7 @@ The mobile app never contains these numbers.
 | `places.cacheRefreshDays` | 30 | 1 | 30 | Provider-sourced place data older than this is refreshed |
 | `explore.previewSize` | 10 | 1 | 10 | Items in each explore section preview (the server clamps it to 1 to 10); added in P4-05 (D-073) |
 | `report.maxPerHour` | 10 | 0 | 1000 | Reports one user may file in a sliding hour; added in P4-05 (D-073) |
+| `follow.maxPerHour` | 60 | 0 | 1000 | Follows and follow requests one user may create per one-hour window of the in-memory limiter (0 refuses every new one); added in P6-02 (D-088) |
 
 Min and Max are the inclusive bounds the admin API enforces: a value outside them is refused
 (`VALIDATION_FAILED`, rule `Range`). They were added in P6-01 (D-086). `places.cacheRefreshDays`
@@ -246,10 +247,18 @@ Push delivery and other slow work happens after commit and never rolls the check
 - **BR-12.2 Follow.** Public T → follow is created immediately, T gets `NEW_FOLLOWER`.
   Private T → a follow request is created, T gets `FOLLOW_REQUEST`. Self-follow → `VALIDATION_FAILED`.
   Blocked → `NOT_FOUND`. Duplicate follow or request is a no-op that returns the current state.
+  A user may create at most `follow.maxPerHour` follows and requests per one-hour window (BR-2;
+  a fixed window of the in-memory limiter, D-022, so a burst can straddle two windows).
+  Only an operation that really creates a follow or a request counts; a no-op repeat or a
+  refused call does not. Beyond the limit → `RATE_LIMITED` with `retryAfterSeconds`
+  (added in P6-02, D-088).
 - **BR-12.3 Requests.** T may accept (creates the follow, V gets `FOLLOW_REQUEST_ACCEPTED`) or
   reject (request deleted, no notification). V may cancel a pending request.
 - **BR-12.4 Unfollow** deletes the follow. T may also remove a follower.
 - **BR-12.5 Counts** (`followers`, `following`) are maintained transactionally and count approved follows only.
+  They include follows the viewer cannot see (a block in either direction, a suspended account), so
+  a count can exceed the visible list. This residual hint is accepted: counts are not computed per
+  viewer (D-066, confirmed by the P6-02 audit, D-088).
 - **BR-12.6 Switching privacy.** Private → public: all pending requests are auto-accepted.
   Public → private: existing followers stay.
 - **BR-12.7 Visibility matrix.**

@@ -83,6 +83,9 @@ class PrivacyEnumerationIT extends SocialTestBase {
         TYPES.put("BlockedUser", TypeKind.BASIC);
         TYPES.put("Account", TypeKind.BASIC);
         TYPES.put("Photo", TypeKind.BASIC);
+        // ExplorePlace is VALUE on purpose (BR-13.5, D-073): its recentCheckInCount is the popular-places aggregate over all
+        // users (the same for every viewer, no identity, no list of who checked in) and distanceMeters depends only on the
+        // viewer position the caller sent, so it holds no data about any one user and needs no visibility decision.
         for (String name : List.of("AddCommentPayload", "AppInfo", "AuthPayload", "BadgeCondition", "BadgeSummary", "BlockPayload",
                 "BlockedUserConnection", "BlockedUserEdge", "ChallengeConnection", "ChallengeEdge", "ChallengeSummary",
                 "CheckInConnection", "CheckInEdge",
@@ -217,6 +220,39 @@ class PrivacyEnumerationIT extends SocialTestBase {
                 .containsExactlyInAnyOrderElementsOf(USER_FIELDS_KIND.keySet());
     }
 
+
+    /**
+     * MINOR-2 of the P6-02 audit: the field set of every other non-admin object type is pinned too, as {@code User} is above.
+     * A field added to a type (say a viewer-specific field on {@code Place}) must be classified before this file changes:
+     * decide whether it is basic identity, content that BR-12.7 may hide, or a value without user data, and prove it with a
+     * probe if it is not a value. The expected sets live in {@code privacy/object-type-fields.txt}.
+     */
+    @Test
+    void everyFieldOfEveryOtherObjectTypeIsPinnedSoANewFieldNeedsADecision_PRV5() throws java.io.IOException {
+        Map<String, String> expected = new LinkedHashMap<>();
+        try (var in = getClass().getResourceAsStream("/privacy/object-type-fields.txt")) {
+            assertThat(in).as("privacy/object-type-fields.txt").isNotNull();
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                if (!line.isBlank()) {
+                    int colon = line.indexOf(':');
+                    expected.put(line.substring(0, colon), line.substring(colon + 1).strip());
+                }
+            }
+        }
+        Map<String, String> actual = new LinkedHashMap<>();
+        for (GraphQLNamedType type : schema().getAllTypesAsList()) {
+            String name = type.getName();
+            if (type instanceof GraphQLObjectType object && !name.startsWith("__") && !name.startsWith("Admin")
+                    && !name.startsWith("Probe") && !Set.of("Query", "Mutation", "Subscription", "User").contains(name)) {
+                actual.put(name, object.getFieldDefinitions().stream().map(GraphQLFieldDefinition::getName).sorted()
+                        .collect(java.util.stream.Collectors.joining(", ")));
+            }
+        }
+        assertThat(actual)
+                .as("a field added to or removed from an object type needs a privacy classification (BASIC, CONTENT or VALUE) "
+                        + "before privacy/object-type-fields.txt is updated")
+                .containsExactlyInAnyOrderEntriesOf(expected);
+    }
     @Test
     void everyRootFieldHasADecisionAndTheDecisionIsConsistentWithWhatItCanReach_PRV5() {
         Map<String, GraphQLFieldDefinition> roots = new LinkedHashMap<>();

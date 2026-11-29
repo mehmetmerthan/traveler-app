@@ -57,6 +57,24 @@ class DevProfileIT {
     }
 
     @Test
+    void theServerListensOnLoopbackOnlyByDefault_MINOR7() {
+        assertThat(environment.getProperty("server.address")).isEqualTo("127.0.0.1");
+    }
+
+
+    @Test
+    void engineRejectionsKeepTheStandardMessageAndLocationsInDevelopment_MINORR3() throws Exception {
+        for (String query : new String[] {"{ ping ", "{ doesNotExist }"}) {
+            HttpResponse<String> response = call(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/graphql"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"query\":\"" + query + "\"}")));
+
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(response.body()).as(query).contains("VALIDATION_FAILED").doesNotContain("The request is not valid")
+                    .containsPattern("\"line\":1").contains("\"locations\":[{");
+        }
+    }
+    @Test
     void graphiqlIsServedInDevelopment() throws Exception {
         HttpResponse<String> response = call(
                 HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/graphiql?path=/graphql")).GET());

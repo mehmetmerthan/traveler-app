@@ -645,3 +645,42 @@
 - Decisions: D-087 (refines D-043, D-053, D-058, D-070) · Human to-do: none
 - Device QA: one block added to HANDOFF section 4 (bottom-sheet swipe, unsaved-changes guards, the comment scroll offset, screen readers, the largest font scale on 320 pt, account language, unknown links, the new Turkish copy, production dev routes).
 - Follow-ups: STATE row P6-07 (the declined `Place.obtainableBadges` viewer state, which needs a contract addition, goes to HANDOFF section 7).
+
+## 2026-11-30 01:38 — P6-02 — DONE
+- Owner: coordinator (audit by reviewer, fixes by backend-dev) · Fix rounds: 2 · Review:
+  - Audit: CHANGES_REQUIRED (0 BLOCKER, 1 MAJOR, 8 MINOR, 11 NOTE). The MAJOR: follows had no rate limit, although ARCHITECTURE §6 requires one. The MINORs: count-minus-list hint, unpinned fields of other types, schema names in anonymous validation errors, no fail-fast on a blank token secret, a weak bootstrap-admin password rule, per-row read amplification, the dev profile on all interfaces with published credentials, missing hardening tests.
+  - Round 1 fixed the MAJOR and seven MINORs. MINOR-1 is accepted in BR-12.5.
+  - Re-review: APPROVE, with 3 new MINORs (the LAN guard and a stored admin with the published password; no concurrency test for the follow limit; the dev branch of the error text untested). All three fixed in round 2. No third review: targeted changes, each pinned by a test.
+- Summary:
+  - Follows and requests are limited by the BR-2 key `follow.maxPerHour` (60; BR-12.2). Only real creations count; the answer is `RATE_LIMITED` with `retryAfterSeconds`, and the transaction rolls back.
+  - Engine validation errors outside `dev` carry one generic text and no locations.
+  - Startup fails on a blank token secret outside `dev` and `test`. The bootstrap admin password needs 12 characters and the BR-16.4 rule.
+  - `User.socialLinks` and `Notification.challenge` are batched.
+  - The `dev` profile binds loopback. A LAN bind is refused while a published credential is configured, or while a stored administrator still has the published password.
+  - `PrivacyEnumerationIT` pins the fields of every non-admin type.
+  - New schema-driven `PageBoundsIT` and `RealSchemaLimitsIT`.
+  - TESTING §3 names every hardening test.
+- Key paths:
+  - `backend/src/main/java/com/gezgin/social/{SocialService,SocialGraph}.java`
+  - `backend/src/main/java/com/gezgin/common/error/EngineErrorInterceptor.java`
+  - `backend/src/main/java/com/gezgin/common/security/SecurityConfig.java`
+  - `backend/src/main/java/com/gezgin/common/config/DevNetworkGuard.java`
+  - `backend/src/main/java/com/gezgin/identity/AdminBootstrap.java`
+  - `backend/src/main/java/com/gezgin/profile/ProfileController.java`, `backend/src/main/java/com/gezgin/gamification/ChallengeController.java`
+  - Tests: `social/FollowRateLimitIT`, `social/BatchedResolversIT`, `admin/PageBoundsIT`, `common/graphql/RealSchemaLimitsIT`, `TokenSecretStartupTest`, `DevNetworkGuardTest`, `backend/src/test/resources/privacy/object-type-fields.txt`
+  - Docs: BUSINESS_RULES BR-2, BR-12.2 and BR-12.5; TESTING §3; ARCHITECTURE §6 and §10; LOCAL_DEV (LAN section)
+- Verification (Coordinator runs):
+  - `bash scripts/verify-all.sh` → `VERIFY-ALL: PASS` (backend 1660 run, 0 failed, 0 errors, 0 skipped; mobile 118 suites, 1616 tests).
+  - `bash scripts/api-smoke.sh` → `API-SMOKE: PASS` (49 steps).
+  - Secrets: the auditor scanned all 53 commits with `git log -p --all`, and the Coordinator's own scan found only test fixtures (fake push tokens, a credential-carrying link used to test its refusal). The only `.env` files are the two `.env.example` placeholders.
+- Tests changed on purpose:
+  - `SettingsRegistryTest` expects 24 keys.
+  - `ErrorMappingIT`'s syntax case expects empty `locations`, the new contract; stronger assertions were added.
+  - `GezginPropertiesTest` covers the new property.
+  - `SharedPostgres` raises `max_connections` to 400: each cached Spring context keeps a pool, and the new statement-counting context reached the default of 100. The re-review judged this legitimate.
+- Process note: the fix worker left two `tail -f` watchers. The Coordinator stopped the agent, which ended the shells. Two orphaned `tail.exe` processes remain (PIDs 89692 and 72848). Ending them was refused by the permission classifier; they are reported to the owner.
+- Decisions: D-088 · Human to-do: none new
+- Follow-ups:
+  - P6-05: the production profile supplies `GEZGIN_TOKEN_SECRET`; a dependency advisory audit once a network is available.
+  - P6-06: override the dev admin password and token key before a LAN bind.
+  - P6-07: the accepted residuals go to HANDOFF section 7.

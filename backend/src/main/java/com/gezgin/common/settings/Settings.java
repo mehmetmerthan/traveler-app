@@ -70,6 +70,10 @@ public final class Settings {
     public static final SettingKey<Integer> REPORT_MAX_PER_HOUR =
             SettingKey.integer("report.maxPerHour", 10, 0, 1000);
 
+    // BR-2 key added in P6-02 (D-088): follows and requests one user may create in an hour (BR-12.2).
+    public static final SettingKey<Integer> FOLLOW_MAX_PER_HOUR =
+            SettingKey.integer("follow.maxPerHour", 60, 0, 1000);
+
     private static final List<SettingKey<?>> ALL = List.of(
             CHECKIN_DEFAULT_RADIUS_METERS, CHECKIN_WIDE_AREA_RADIUS_METERS, CHECKIN_MAX_ACCURACY_METERS,
             CHECKIN_SAME_PLACE_COOLDOWN_HOURS, CHECKIN_MAX_PER_HOUR, CHECKIN_MAX_PER_DAY, CHECKIN_MAX_SPEED_KMH,
@@ -78,7 +82,7 @@ public final class Settings {
             AUTH_ACCESS_TOKEN_MINUTES, AUTH_REFRESH_TOKEN_DAYS, AUTH_CODE_TTL_MINUTES, AUTH_CODE_MAX_ATTEMPTS,
             AUTH_CODE_RESEND_COOLDOWN_SECONDS, LEADERBOARD_PAGE_SIZE, PLACES_NEARBY_RADIUS_METERS,
             PLACES_CACHE_REFRESH_DAYS,
-            EXPLORE_PREVIEW_SIZE, REPORT_MAX_PER_HOUR);
+            EXPLORE_PREVIEW_SIZE, REPORT_MAX_PER_HOUR, FOLLOW_MAX_PER_HOUR);
 
     /** Every registered key, in BR-2 order. */
     public static List<SettingKey<?>> all() {

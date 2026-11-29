@@ -138,12 +138,6 @@ class ChallengeQueries {
         return views;
     }
 
-    /** The challenge of a CHALLENGE_COMPLETED notification of the viewer, or null when it is gone. */
-    ChallengeView forNotification(UUID viewerId, UUID challengeId) {
-        List<ChallengeView> views = completed(viewerId, List.of(challengeId));
-        return views.isEmpty() ? null : views.get(0);
-    }
-
     /** The titles of the instances with these ids in the language of the request (the label of a point history row). */
     Map<UUID, String> titles(List<UUID> ids) {
         Language language = language();

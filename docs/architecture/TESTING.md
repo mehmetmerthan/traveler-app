@@ -146,6 +146,28 @@ These scenarios must exist as automated tests by the end of the listed task. Add
   unknown keys refused, `explore.previewSize`, `report.maxPerHour` and `leaderboard.pageSize` effective on the next request, never retroactive points). Places (`AdminPlaceIT`: an edit survives a provider refresh, hidden places).
   Races: `AdminConcurrencyIT` (two administrators resolving one report, creating badges and the same code at once) and `AdminRaceIT`, which forces each interleaving without a sleep (`CheckInTransactionGate` holds a real check-in open, or a test transaction holds the row a deletion or another writer would hold, and the test waits, bounded, until the admin request is really blocked): a badge deactivated while a check-in holds an uncommitted earn, before it, and while the check-in has read the badge but not yet earned it (the holder counter equals the active collection badges held each time); the holder update against an account deletion; a suspension against an in-flight check-in; unsuspension revoking a surviving session; content removal against the owner's deletion; a one-off instance against the generation. `AdminPlaceRemoteIT` uses the fake remote provider for hidden places and the per-field freeze.
 - Query depth and complexity limits; rate limits; a non-admin cannot change points by any operation (ABU-8).
+  *Implemented in P6-02:*
+  - Limits against the real schema: `RealSchemaLimitsIT`.
+    - It pins the configured depth 15, complexity 500 and 10 root fields.
+    - 10 root fields pass and 11 are rejected, also through a fragment.
+    - Complexity 500 passes and 501 is rejected, on the real roots `ping` and `appInfo`.
+    - Depth 15 passes and 16 is rejected, through the real `__type` / `ofType` chain.
+    - The real, non-probe schema has no type cycle, and its longest field chain is within the depth limit.
+    - `ErrorMappingIT` keeps the `tree` probe cases.
+  - Rate limits: `RateLimiterTest`, `RateLimiterFamiliesIT` and the per-feature suites cover the in-memory limiter.
+    - `FollowRateLimitIT` covers `follow.maxPerHour` (BR-12.2): the limit with `retryAfterSeconds`, a limit of 0, and the setting read at runtime.
+    - Only a real creation counts. A repeat, a self-follow, and a blocked, unknown or suspended target do not.
+  - Bounded pages: `PageBoundsIT` reads the live schema.
+    - Every Query field with `first` or `limit` rejects 0, -1, the bound plus 1 and `Integer.MAX_VALUE` with `VALIDATION_FAILED` on that argument, and accepts the bound: 50, or 200 for the admin archive.
+    - `City.places`, the only nested paged field, has its own case. A new nested paged field fails the test.
+  - Error texts: `ErrorMappingIT` proves that engine rejections reveal no type, field or argument name or value. It covers an anonymous `{ adminUsers { x } }`, an unknown argument, an unknown field and an uncoercible variable. Each answer has the generic message and no locations, and never contains "did you mean".
+  - Startup and dev-profile guards:
+    - A blank token secret fails startup outside `dev` and `test` (`TokenSecretStartupTest`).
+    - The administrator password rule is tested in `AdminBootstrapIT`.
+    - The `dev` profile binds loopback and refuses a LAN bind while the published credentials are in use (`DevNetworkGuardTest`, `DevProfileIT`).
+  - Performance: `BatchedResolversIT` uses the JDBC statement counter. A page of N users (`User.socialLinks`) or N notifications (`Notification.challenge`) costs a constant number of statements.
+  - Privacy: `PrivacyEnumerationIT` also pins the field set of every non-admin object type.
+  - ABU-8: `PointsIT` scans the schema for any operation that can change points, with an explicit admin allow-list.
 
 ## 4. Mobile testing expectations
 

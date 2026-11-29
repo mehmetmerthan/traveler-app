@@ -59,22 +59,29 @@ public class SocialGraph {
         return clock.instant().truncatedTo(ChronoUnit.MICROS);
     }
 
-    /** BR-12.2. Public target: an approved follow. Private target: a pending request. A repeat changes nothing. */
+    /**
+     * BR-12.2. Public target: an approved follow. Private target: a pending request. A repeat changes nothing.
+     *
+     * @return whether a follow or a request was really created (a repeat returns false)
+     */
     @Transactional
-    void follow(UUID viewerId, UUID targetId) {
+    boolean follow(UUID viewerId, UUID targetId) {
         requireOther(viewerId, targetId);
         Visibility target = lockPair(viewerId, targetId);
         if (target.relationship() != ViewerRelationship.NONE) {
-            return; // FOLLOWING or REQUESTED already: a no-op that returns the current state.
+            return false; // FOLLOWING or REQUESTED already: a no-op that returns the current state.
         }
         Instant now = now();
         if (target.targetPrivate()) {
             if (repository.insertRequest(viewerId, targetId, now)) {
                 events.publishEvent(new FollowRequestCreated(viewerId, targetId, now));
+                return true;
             }
         } else if (createFollow(viewerId, targetId, now)) {
             events.publishEvent(new FollowCreated(viewerId, targetId, now));
+            return true;
         }
+        return false;
     }
 
     /** BR-12.4. A pending request is not touched. */

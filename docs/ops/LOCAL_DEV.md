@@ -103,16 +103,41 @@ through `./gradlew bootRun`, and stops with Ctrl+C. Flyway creates the schema on
 
 Quick check: `curl -s -X POST http://127.0.0.1:58080/graphql -H 'Content-Type: application/json' -d '{"query":"{ ping }"}'`.
 
+### Reaching the backend from a phone on the LAN (opt-in)
+
+The `dev` profile listens on `127.0.0.1` only (`server.address`, P6-02), so nothing else on the network can reach it. A phone
+or another machine needs the backend on a network address, which you opt into with an environment variable:
+
+```bash
+export GEZGIN_DEV_BIND_ADDRESS=0.0.0.0        # or the address of one network adapter
+export GEZGIN_TOKEN_SECRET='<your own random string of at least 32 characters>'
+export GEZGIN_AUTH_ADMIN_PASSWORD='<your own password, 12 or more characters with a letter and a digit>'
+bash scripts/backend-run.sh
+```
+
+**Warning.** The token signing key and the administrator password of `application-dev.yml` are published in this repository.
+On a network-facing address anybody on that network could forge an administrator token with the key or sign in as the
+administrator (`admin@gezgin.local`) with the password. So the backend **refuses to start** on a non-loopback address while
+either published value is still in use (`DevNetworkGuard`): override both first, as above. The database and Mailpit stay on
+`127.0.0.1` in any case (Compose binds them to loopback). Note that a changed administrator password only applies to a new
+database; an administrator account that already exists keeps its old password. The backend therefore also checks the stored
+administrators at startup (`DevAdminPasswordGuard`, only on a non-loopback address, so loopback starts do no extra hashing):
+it refuses to start while any ADMIN account still accepts the published password. Reset the database with
+`bash scripts/dev-down.sh --reset`, or change that password with `changePassword`, and start again.
+
+`scripts/backend-run.sh` and `scripts/api-smoke.sh` talk to `127.0.0.1` and keep working unchanged; they are not affected by
+this variable unless you export it in the same shell.
+
 Profiles:
 
 | Profile | Use | Database | Introspection and GraphiQL |
 |---|---|---|---|
 | `dev` | local development | Compose database `127.0.0.1:55432` with the local-only credentials, Mailpit SMTP `127.0.0.1:51025` | on |
 | `test` | automated tests | Testcontainers PostgreSQL (`postgres:18.7-trixie`), never the Compose database | off |
-| none (production) | later | `SPRING_DATASOURCE_*` and `GEZGIN_TOKEN_SECRET` environment variables | off |
+| none (production) | later | `SPRING_DATASOURCE_*` and `GEZGIN_TOKEN_SECRET` environment variables; startup fails when the key is blank | off |
 
 The `dev` and `test` profiles contain development-only token signing keys that are not secrets.
-Without a key every bearer token is rejected, which is what production does until P6-05.
+Outside `dev` and `test` the backend refuses to start without `GEZGIN_TOKEN_SECRET` (at least 32 bytes).
 Tests need Docker running (Testcontainers) but not the Compose stack.
 
 Backend gate: `bash scripts/verify-backend.sh` (see "Verification" below).
@@ -223,7 +248,7 @@ helpers in `lib.mjs`) and register it in `scripts/smoke/run.mjs`; keep earlier p
   `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`,
   `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE`,
   `GEZGIN_MAIL_FROM`; initial administrator: `GEZGIN_AUTH_ADMIN_EMAIL`, `GEZGIN_AUTH_ADMIN_USERNAME`,
-  `GEZGIN_AUTH_ADMIN_PASSWORD` (all three or none). Without a mail host the production profile fails at
+  `GEZGIN_AUTH_ADMIN_PASSWORD` (12 or more characters with a letter and a digit; all three or none). Without a mail host the production profile fails at
   startup instead of silently dropping mail.
 - Rate limits are in memory and per backend instance; restarting the backend clears them.
 

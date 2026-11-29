@@ -24,7 +24,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 class AdminBootstrap implements ApplicationRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(AdminBootstrap.class);
-    private static final int MIN_PASSWORD_LENGTH = 8;
+    /** Longer than the 8 characters of an ordinary account (BR-16.4): this account can suspend users and read the audit log. */
+    static final int MIN_PASSWORD_LENGTH = 12;
+    private static final int MAX_PASSWORD_LENGTH = 128;
 
     private final AuthProperties properties;
     private final GezginProperties gezgin;
@@ -58,9 +60,11 @@ class AdminBootstrap implements ApplicationRunner {
      */
     void ensureAdmin(String email, String username, String password) {
         if (email == null || email.isBlank() || username == null || username.isBlank()
-                || password == null || password.length() < MIN_PASSWORD_LENGTH) {
+                || password == null || password.length() < MIN_PASSWORD_LENGTH
+                || password.length() > MAX_PASSWORD_LENGTH || !password.matches(IdentityInputs.PASSWORD_RULE)) {
             throw new IllegalStateException("gezgin.auth.admin needs an email, a username and a password of at"
-                    + " least " + MIN_PASSWORD_LENGTH + " characters");
+                    + " least " + MIN_PASSWORD_LENGTH + " characters (at most " + MAX_PASSWORD_LENGTH
+                    + ") with a letter and a digit (BR-16.4)");
         }
         String normalizedEmail = email.strip().toLowerCase(Locale.ROOT);
         String normalizedUsername = username.strip().toLowerCase(Locale.ROOT);

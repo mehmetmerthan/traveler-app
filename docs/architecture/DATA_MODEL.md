@@ -398,7 +398,7 @@ A module that stores files removes them after commit, not inside `erase`.
   about the user (`subject_user_id`), which means the reports about the user's check-ins, comments and photos too: that content is erased with the
   account, so there is nothing left for an administrator to act on, and a report's note is text written about the user. It deletes by key only and takes
   no lock of the lock order. A report about content that is only soft-deleted (a deleted check-in or comment) stays until its owner's account goes.
-- Runtime settings added by P4-05 (BR-2 keys added in P4-05, D-073; `Settings`, read through `RuntimeSettings`): `explore.previewSize` (default 10, used clamped to 1 to 10) and `report.maxPerHour` (default 10, sliding hour).
+- Runtime settings added by P4-05 (BR-2 keys added in P4-05, D-073; `Settings`, read through `RuntimeSettings`): `explore.previewSize` (default 10, used clamped to 1 to 10) and `report.maxPerHour` (default 10, sliding hour). P6-02 (D-088) added `follow.maxPerHour` (default 60, 0 to 1000): follows and requests one user may create in an hour, counted by the in-memory limiter, so no table changed.
 
 ### Points (V13, P5-02)
 

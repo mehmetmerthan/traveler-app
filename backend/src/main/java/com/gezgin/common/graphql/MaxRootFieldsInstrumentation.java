@@ -1,5 +1,6 @@
 package com.gezgin.common.graphql;
 
+import com.gezgin.common.config.GezginProperties;
 import graphql.ExecutionResult;
 import graphql.execution.AbortExecutionException;
 import graphql.execution.ExecutionContext;
@@ -15,22 +16,21 @@ import graphql.language.Selection;
 import graphql.language.SelectionSet;
 import java.util.HashSet;
 import java.util.Set;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
  * Limits the number of root fields of one operation, aliases counted individually (ARCHITECTURE
  * section 6). Without it a single request could repeat an expensive or rate-limited root field
  * hundreds of times through aliases. Configured with {@code gezgin.graphql.max-root-fields}
- * (default 10); a larger operation is aborted and answered with {@code VALIDATION_FAILED}.
+ * (default 10, through {@code GezginProperties}); a larger operation is aborted and answered with {@code VALIDATION_FAILED}.
  */
 @Component
 class MaxRootFieldsInstrumentation extends SimplePerformantInstrumentation {
 
     private final int maxRootFields;
 
-    MaxRootFieldsInstrumentation(@Value("${gezgin.graphql.max-root-fields:10}") int maxRootFields) {
-        this.maxRootFields = maxRootFields;
+    MaxRootFieldsInstrumentation(GezginProperties properties) {
+        this.maxRootFields = properties.graphql().maxRootFields();
     }
 
     @Override

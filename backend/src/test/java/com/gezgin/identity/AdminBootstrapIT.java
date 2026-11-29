@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gezgin.support.GraphQlResponse;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -50,6 +51,22 @@ class AdminBootstrapIT extends IdentityTestBase {
         assertThat(login("plain.user", "Admin-Pass-1").errorCode()).isEqualTo("INVALID_CREDENTIALS");
     }
 
+
+    @Test
+    void theAdministratorPasswordNeedsTwelveCharactersALetterAndADigit_BR16_4() {
+        // 11 characters with a letter and a digit, 12 digits only, 12 letters only, and 129 characters: all refused.
+        for (String weak : List.of("Admin-Pass-1".substring(1), "123456789012", "abcdefghijkl", "a1".repeat(65))) {
+            assertThatThrownBy(() -> bootstrap.ensureAdmin("root@example.com", "site.admin", weak))
+                    .as(weak.length() + " characters")
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageNotContaining(weak);
+        }
+        assertThat(count("SELECT count(*) FROM user_account")).isZero();
+
+        bootstrap.ensureAdmin("root@example.com", "site.admin", "DevAdmin-Local-1");
+
+        assertThat(count("SELECT count(*) FROM user_account WHERE role = 'ADMIN'")).isEqualTo(1);
+    }
     @Test
     void incompleteConfigurationOrAUsernameOfAnotherAccountFailsLoudly_BR16_13() {
         assertThatThrownBy(() -> bootstrap.ensureAdmin("root@example.com", "", "Admin-Pass-1"))

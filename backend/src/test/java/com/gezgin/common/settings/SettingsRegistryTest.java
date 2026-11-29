@@ -27,7 +27,7 @@ class SettingsRegistryTest {
             registered.put(key.name(), key.defaultValue());
         }
         documented.forEach((name, values) -> documentedDefaults.put(name, values.get(0)));
-        assertThat(documented).as("BR-2 table was found and parsed").hasSize(23);
+        assertThat(documented).as("BR-2 table was found and parsed").hasSize(24);
         assertThat(registered).containsExactlyInAnyOrderEntriesOf(documentedDefaults);
     }
 

@@ -78,7 +78,8 @@ class ErrorMappingIT extends IntegrationTestBase {
         assertThat(response.status()).isEqualTo(200);
         assertThat(response.errorCode()).isEqualTo("VALIDATION_FAILED");
         assertThat(response.<String>path("$.errors[0].message")).isNotBlank();
-        assertThat(response.value("$.errors[0].locations")).isNotNull();
+        // Outside the dev profile the rejection has no locations and a generic text (P6-02 MINOR-3).
+        assertThat(response.<List<Object>>path("$.errors[0].locations")).isEmpty();
     }
 
     @Test
@@ -136,6 +137,43 @@ class ErrorMappingIT extends IntegrationTestBase {
         assertThat(response.status()).isEqualTo(200);
         assertThat(response.errorCode()).isEqualTo("VALIDATION_FAILED");
         assertThat(response.<String>path("$.errors[0].message")).containsIgnoringCase("complexity");
+    }
+
+    // --- No schema names in rejections outside the dev profile (ARCHITECTURE section 6, P6-02 MINOR-3) --------------
+
+    private static final List<String> SCHEMA_NAMES = List.of("adminUsers", "AdminUser", "Query", "Mutation", "whoAmI",
+            "foo", "bogusArgument", "doesNotExist", "String", "Int", "Account", "Boolean");
+
+    private void assertGenericRejection(GraphQlResponse response) {
+        assertThat(response.errorCode()).isEqualTo("VALIDATION_FAILED");
+        assertThat(response.<String>path("$.errors[0].message")).isEqualTo("The request is not valid");
+        assertThat(response.<List<Object>>path("$.errors[0].locations")).isEmpty();
+        for (String name : SCHEMA_NAMES) {
+            assertThat(response.body()).as("response must not contain " + name).doesNotContain(name);
+        }
+        assertThat(response.body().toLowerCase()).doesNotContain("did you mean").doesNotContain("suggest");
+    }
+
+    @Test
+    void anAnonymousRequestForAnAdminFieldRevealsNoSchemaName_ARCH6() {
+        assertGenericRejection(graphql("{ adminUsers { x } }"));
+    }
+
+    @Test
+    void anUnknownArgumentRevealsNoNameAndNeverASuggestion_ARCH6() {
+        assertGenericRejection(graphql("{ whoAmI(bogusArgument: 1) }"));
+        assertGenericRejection(graphql("{ whoAmx }"));
+        assertGenericRejection(graphql("{ doesNotExist(foo: \"x\") { id } }"));
+    }
+
+    @Test
+    void aVariableThatCannotBeCoercedRevealsNoNameOrValue_ARCH6() {
+        GraphQlResponse response = graphql(
+                "query($at: DateTime!) { echoTime(at: $at) }", Map.of("at", "not-a-time"), null);
+
+        assertThat(response.errorCode()).isEqualTo("VALIDATION_FAILED");
+        assertThat(response.<String>path("$.errors[0].message")).isEqualTo("The request is not valid");
+        assertThat(response.body()).doesNotContain("not-a-time").doesNotContain("DateTime").doesNotContain("echoTime");
     }
 
     // --- Correlation id -----------------------------------------------------------------------------

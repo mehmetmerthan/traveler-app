@@ -4,6 +4,8 @@ import com.gezgin.common.config.GezginProperties;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderNotFoundException;
@@ -24,8 +26,20 @@ import org.springframework.security.web.authentication.www.BasicAuthenticationFi
 public class SecurityConfig {
 
     @Bean
-    JwtAccessTokenIssuer accessTokenIssuer(GezginProperties properties, Clock clock) {
+    JwtAccessTokenIssuer accessTokenIssuer(GezginProperties properties, Clock clock, Environment environment) {
+        requireSigningKey(properties.token().secret(), environment);
         return new JwtAccessTokenIssuer(properties.token().secret(), properties.token().issuer(), clock);
+    }
+
+    /**
+     * A blank signing key is allowed only in {@code dev} and {@code test}: elsewhere startup fails, so a deployment that
+     * forgot {@code GEZGIN_TOKEN_SECRET} never runs with every sign-in broken (P6-02 MINOR-4, like {@code MediaUrls}).
+     */
+    static void requireSigningKey(String secret, Environment environment) {
+        if ((secret == null || secret.isBlank()) && !environment.acceptsProfiles(Profiles.of("dev", "test"))) {
+            throw new IllegalStateException("gezgin.token.secret (environment variable GEZGIN_TOKEN_SECRET) must be set "
+                    + "to a signing key of at least " + JwtAccessTokenVerifier.MIN_SECRET_BYTES + " bytes");
+        }
     }
 
     /** Signature, issuer and expiry of the token, then the account and session state (D-047). */

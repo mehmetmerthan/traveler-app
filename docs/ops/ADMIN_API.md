@@ -20,7 +20,7 @@ account that counts, never a claim in the token: demoting an account or suspendi
   administrator at startup with the local-only values documented in `docs/ops/LOCAL_DEV.md`: username `gezgin.admin`, password
   `DevAdmin-Local-1`. These values exist only in `application-dev.yml`; never use them anywhere else.
 - **Production.** Set all three variables before the first start, with values only the owner knows (HUMAN_TODO H-013):
-  `GEZGIN_AUTH_ADMIN_EMAIL`, `GEZGIN_AUTH_ADMIN_USERNAME`, `GEZGIN_AUTH_ADMIN_PASSWORD` (at least 8 characters; all three or none).
+  `GEZGIN_AUTH_ADMIN_EMAIL`, `GEZGIN_AUTH_ADMIN_USERNAME`, `GEZGIN_AUTH_ADMIN_PASSWORD` (12 to 128 characters with at least one letter and one digit, BR-16.4 with a longer minimum; all three or none; a weaker value stops the start).
   At startup the account is created and verified, or an existing verified account with that email is promoted (its password is never
   overwritten); an existing unverified account with that email stops the start. The password is never logged. After the first sign-in
   change the password with `changePassword`.
@@ -230,7 +230,7 @@ override when `value` is null. An unknown key is `key` / `Unknown`, a value that
 bounds `value` / `Range`; nothing is stored. The change is effective on the next request, with no restart (D-036): the in-memory snapshot
 is dropped after the commit.
 
-The keys and their bounds include `explore.previewSize` (1 to 10), `report.maxPerHour` (0 to 1000) and `leaderboard.pageSize` (1 to 50);
+The keys and their bounds include `explore.previewSize` (1 to 10), `report.maxPerHour` (0 to 1000), `follow.maxPerHour` (0 to 1000) and `leaderboard.pageSize` (1 to 50);
 `adminConfig` is the complete, current list.
 
 ```bash
