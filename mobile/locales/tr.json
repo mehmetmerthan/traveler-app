@@ -1,0 +1,6 @@
+{
+  "CFBundleDisplayName": "Gezgin",
+  "NSLocationWhenInUseUsageDescription": "Gezgin, yakınındaki yerleri bulmak ve check-in yaparken orada olduğunu doğrulamak için konumunu yalnızca uygulama açıkken kullanır.",
+  "NSCameraUsageDescription": "Gezgin, check-in'lerine fotoğraf ekleyebilmen için kameranı kullanır.",
+  "NSPhotoLibraryUsageDescription": "Gezgin, check-in'lerine ekleyeceğin fotoğrafları seçebilmen için fotoğraflarına erişir."
+}

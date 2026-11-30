@@ -8,6 +8,7 @@
     "lint": "eslint . --max-warnings 0",
     "test": "jest --ci",
     "codegen": "graphql-codegen --config codegen.ts",
+    "brand:assets": "node scripts/brand-assets.cjs",
     "codegen:check": "node scripts/codegen-check.mjs",
     "i18n:check": "node scripts/i18n-check.mjs",
     "doctor": "npx --yes expo-doctor@1.21.9",

@@ -1,0 +1,6 @@
+{
+  "CFBundleDisplayName": "Gezgin",
+  "NSLocationWhenInUseUsageDescription": "Gezgin uses your location only while the app is open, to find places near you and to confirm you are there when you check in.",
+  "NSCameraUsageDescription": "Gezgin uses your camera so you can take photos for your check-ins.",
+  "NSPhotoLibraryUsageDescription": "Gezgin accesses your photos so you can choose pictures for your check-ins."
+}

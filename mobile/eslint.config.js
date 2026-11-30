@@ -9,6 +9,11 @@ module.exports = defineConfig([
   prettier,
   globalIgnores(['dist/*', 'src/graphql/*', '.expo/*', 'coverage/*']),
   {
+    // Plain Node scripts (CommonJS): Node globals.
+    files: ['scripts/**/*.cjs'],
+    languageOptions: { globals: { Buffer: 'readonly', __dirname: 'readonly' } },
+  },
+  {
     // Design-system guard: no raw color, font-size or spacing values outside the theme folder.
     files: ['app/**/*.{ts,tsx,js,jsx}', 'src/**/*.{ts,tsx,js,jsx}'],
     ignores: ['src/ui/theme/**'],

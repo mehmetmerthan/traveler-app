@@ -51,7 +51,7 @@ the list above.)*
 - [ ] Android: plain `http://` to the development backend works in the development build (release builds will need HTTPS).
 - [ ] Stop the backend: the error state and "Try again" appear; start it again: retry recovers.
 - [ ] Device language Turkish, English and a third language (for example German): Turkish unless the device is English.
-- [ ] App icon, the name "Gezgin" and the splash screen look right on both platforms (the icon and splash images are still Expo template placeholders until P6-06).
+- [ ] App icon, the name "Gezgin" and the splash screen look right on both platforms (generated from the design system in P6-06; the detailed checks are in the P6-06 block below).
 
 **P1-01 — Design direction and theme tokens** (direction "Çini", DESIGN_SYSTEM §3–§8)
 - [ ] Fonts render on both platforms: Bricolage Grotesque for titles and numbers, Figtree for body text; no flash of the system font (the splash screen holds until fonts are ready, at most 4 s).
@@ -275,6 +275,36 @@ the list above.)*
 - [ ] An unknown link (for example `gezgin://x/y`), signed in and signed out, shows "Bu sayfa bulunamadı", and "Go to the start" works.
 - [ ] Read the new Turkish copy on screen ("Taslak silinsin mi?", "Taslağı sil", "Bu sayfa bulunamadı", the intro "Meydan okumaları tamamla").
 - [ ] In a production build, `/dev/gallery` and `/dev/status` cannot be reached.
+
+**P6-06 — Build configuration, app icon and the device guide**
+- [ ] Icon on the home screen:
+  - Android: adaptive (round and squircle masks; the white-on-blue mark stays inside the safe zone), and the Android 13 themed icon (monochrome layer);
+  - iOS: light; on iOS 18 also dark (light rings on the inverse background) and tinted (grayscale).
+- [ ] Splash on both platforms:
+  - the `canvas` background with the blue mark and the red north point, 200 pt wide;
+  - no color jump when the first screen appears;
+  - the phone's dark mode does not change the app, which stays light.
+- [ ] iOS permission dialogs (location "while the app is open", camera, photos):
+  - in Turkish and in English (Settings → General → Language);
+  - a device set to another language, for example German, shows Turkish.
+- [ ] Android permissions:
+  - the app asks only for location, camera and notifications;
+  - the merged manifest shows no READ_MEDIA_* or other unexpected permission (`cd mobile/android && ./gradlew :app:processDebugMainManifest` after a local prebuild);
+  - the photo picker works without a library permission.
+- [ ] Android push: the small notification icon (the white mark) and its blue accent.
+- [ ] Names and languages:
+  - "Gezgin" under the icon on both platforms;
+  - the Android per-app language picker lists Turkish and English.
+- [ ] Development builds reach the backend over plain HTTP:
+  - `http://10.0.2.2:58080` from the emulator;
+  - `http://localhost:58080` from the simulator;
+  - `http://<LAN address>:58080` from a phone, after the D-088 overrides;
+  - release builds need HTTPS.
+- [ ] Follow `docs/ops/MOBILE_RUN.md` end to end once and note every step that was wrong. In particular:
+  - the Windows prebuild time (section 3);
+  - the Android SDK, build tools and NDK versions;
+  - the EAS commands, which were never executed in this run;
+  - the preview and production profiles, which the EAS service has not validated (let EAS generate the Android keystore when asked).
 
 ## 5. Unverified areas
 

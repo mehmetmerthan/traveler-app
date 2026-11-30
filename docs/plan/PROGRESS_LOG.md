@@ -714,3 +714,24 @@
 - Tests changed on purpose: `PrivacyEnumerationIT` gained one assertion that no `/dev` path exists outside `dev`. No smoke assertion was removed or relaxed.
 - Decisions: D-089 · Human to-do: none
 - Follow-ups: STATE row P6-05 (the deployment guide states that `dev` is never activated in production).
+
+## 2026-11-30 03:18 — P6-06 — DONE
+- Owner: mobile-dev · Fix rounds: 0 · Review: none
+- Summary:
+  - build profiles in `mobile/eas.json` (configuration only);
+  - an environment-driven `app.config.ts` (Maps keys, `EAS_PROJECT_ID`, `GOOGLE_SERVICES_JSON`, `APP_ENV`);
+  - permission texts in Turkish and English, with the unused permissions removed;
+  - a complete brand asset set from the design system, produced by a reproducible script with SVG sources (no Expo template image left);
+  - `docs/ops/MOBILE_RUN.md` (twelve sections: prerequisites, Android, iOS, EAS cloud builds, backend addressing including the LAN case of D-088, keys and push credentials, test accounts and the dev clock, app identity, device QA, troubleshooting, known limitations);
+  - DESIGN_SYSTEM §8.6.
+- Key paths: `mobile/eas.json`, `mobile/app.config.ts`, `mobile/locales/{tr,en}.json`, `mobile/scripts/brand-assets.cjs`, `mobile/assets/{brand,images}/`, `mobile/src/lib/build-config.test.ts`, `docs/ops/MOBILE_RUN.md`, DESIGN_SYSTEM §8.6
+- Verification (Coordinator run): `bash scripts/verify-mobile.sh` → `VERIFY-MOBILE: PASS` (119 suites, 1638 tests; i18n 1024 keys each; codegen OK; expo-doctor 20/20). No `android/` or `ios/` folder remains.
+- Prebuild check (worker), in a git-ignored folder under `.tmp/`:
+  - Android `expo prebuild --no-install` finished.
+  - iOS finished only with Expo's Windows platform check bypassed (generated files and config plugins validated, no Xcode build).
+  - An Android prebuild with `node_modules` inside the project folder stalls on Windows (a path walk over `node_modules`). MOBILE_RUN documents it.
+- Committed alone with a path-limited add while P6-05 runs. No backend file is included.
+- Tests changed on purpose: `native-colors.test.ts` expects the `primary` adaptive-icon background (a design decision, D-090) and is stricter than before.
+- Decisions: D-090 · Human to-do: H-002, H-003, H-004, H-005, H-008 and H-010 point to their MOBILE_RUN sections (the backend parts of H-003 and H-004 follow with P6-05).
+- Device QA: one block added to HANDOFF section 4 (icons and themed icons, splash, permission dialogs in both languages, the merged Android manifest, the push icon, names and language picker, plain-HTTP reachability, following MOBILE_RUN end to end). The stale "template placeholder" note in the Phase 0 block is corrected.
+- Follow-ups: the LOCAL_DEV link to MOBILE_RUN is added with P6-05, which owns that file now.

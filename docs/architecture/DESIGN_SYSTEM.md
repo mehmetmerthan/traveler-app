@@ -104,7 +104,8 @@ Light theme only ships now. The tokens are semantic (roles, not hues), live in o
 `useTheme().colors`. A dark palette can be added later by supplying a second object with the
 same keys; no feature code changes. Because there is no dark theme, `userInterfaceStyle` is
 `light` in `app.config.ts` so system chrome (keyboard, alerts, status bar default) matches.
-The splash background and the Android adaptive-icon background equal `canvas`.
+The splash background equals `canvas` (`inverse` for the dark splash variant) and the Android adaptive-icon
+background equals `primary`; see 8.6.
 
 A test parses the table below and compares it with `colors.ts`; another computes every row of
 the contrast table from the code values.
@@ -714,6 +715,41 @@ Width to height. `aspectRatios` holds the numeric value.
 | `cover` | 16:9 | Profile, place and challenge covers |
 | `square` | 1:1 | Square thumbnails |
 | `badge` | 1:1 | Badge art |
+
+### 8.6 App icon, splash and favicon (P6-06)
+
+One mark, drawn from the direction in section 3: the **stamp** (a double ring) holding a four-point
+**compass star** whose north point is the `accent` (Nar red). The artwork is flat, uses only theme
+tokens and carries no text, so it stays legible at 29 pt and in a themed (single color) icon.
+
+| File (`mobile/assets/images/`) | Size | Used for | Colors |
+|---|---|---|---|
+| `icon.png` | 1024 | App icon (iOS light, top-level `icon`) | `primary` tile; `surface` outer ring and star, `primarySoft` inner ring, `accent` north point |
+| `icon-dark.png` | 1024 | iOS 18 dark appearance | `inverse` tile; `primarySoft` outer ring, `primary` inner ring, `surface` star, `accent` north point |
+| `icon-tinted.png` | 1024 | iOS 18 tinted appearance | grayscale on black (the system recolors it) |
+| `android-icon-foreground.png` | 1024 | Adaptive icon foreground | same as `icon.png`, transparent, scaled to 80 % so it stays inside the 66 % safe zone |
+| `android-icon-background.png` | 1024 | Adaptive icon background | solid `primary` (`adaptiveIcon.backgroundColor` is `primary` too) |
+| `android-icon-monochrome.png` | 1024 | Android 13 themed icon | one color, alpha only |
+| `splash-icon.png` | 1024 (shown 200 pt wide) | Splash, light, on `canvas` | `primary` mark, `accent` north point |
+| `splash-icon-dark.png` | 1024 | Splash, dark, on `inverse` (generated and kept, **not wired** into the config yet, see below) | `primarySoft` ring, `surface` star, `accent` north point |
+| `notification-icon.png` | 96 | Android status-bar icon of push notifications (color `primary`) | white, alpha only |
+| `favicon.png` | 96 | Web favicon | as `icon.png` |
+
+- **Source and reproducibility.** `mobile/scripts/brand-assets.cjs` holds the geometry once and writes both the PNG
+  files and the SVG sources in `mobile/assets/brand/` (`npm run brand:assets`; a small built-in rasterizer, no extra
+  dependency). `src/lib/build-config.test.ts` fails when a color drifts from the theme tokens, when a referenced file is
+  missing, and when a small asset differs from the script's output. Change the artwork in the script, never edit a PNG.
+- **Dark variants.** The app is light-only (4.4). The dark and tinted *home-screen icons* work today on iOS 18+ whatever the
+  app's own theme is. Android has no dark icon variant: the monochrome layer serves its themed icons. The dark splash is
+  generated but not wired: configuring a `dark` splash makes `expo-splash-screen` set the iOS interface style to automatic
+  (prebuild warns that `userInterfaceStyle` conflicts), which would break the light-only rule. Wire `dark` (image
+  `splash-icon-dark.png`, background `inverse`) in the same task that adds a dark theme.
+- **Native permission texts** (not artwork, kept beside it): `mobile/locales/tr.json` and `en.json` hold the iOS
+  Info.plist strings (display name, location while in use, camera, photos). Expo writes them as `InfoPlist.strings` per
+  language; the Info.plist default is Turkish and `CFBundleDevelopmentRegion` is `tr`, so any other device language sees
+  Turkish, like the app. Voice: one sentence, "Gezgin ..." plus the reason, second person, no jargon. Android has no manifest
+  usage text; the in-app `PermissionPrompt` rationale (PERM-2, 9.6a) comes first. Notifications have no iOS usage string; the same rationale
+  screen covers them.
 
 ## 9. Components
 

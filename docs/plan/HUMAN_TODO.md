@@ -31,7 +31,7 @@
 - Needed for: map display in the app.
 - What works without it: everything except map tiles; map screens cannot be verified.
 - What the owner must do: enable Maps SDK for Android and Maps SDK for iOS; create one key per platform, restricted to the app identifiers.
-- Where it plugs in: environment variables `GOOGLE_MAPS_ANDROID_API_KEY` and `GOOGLE_MAPS_IOS_API_KEY` (in `mobile/.env`, git-ignored, or the build environment), read by `mobile/app.config.ts` (from P0-05; see `mobile/.env.example`) and passed to the `react-native-maps` config plugin (from P3-05). Without the iOS key the iOS build uses the system map; with it, the Google provider (D-059). A development-build rebuild is needed after setting them. Build-time details are completed by P6-06 in `docs/ops/MOBILE_RUN.md`.
+- Where it plugs in: environment variables `GOOGLE_MAPS_ANDROID_API_KEY` and `GOOGLE_MAPS_IOS_API_KEY` (in `mobile/.env`, git-ignored, or the build environment), read by `mobile/app.config.ts` (from P0-05; see `mobile/.env.example`) and passed to the `react-native-maps` config plugin (from P3-05). Without the iOS key the iOS build uses the system map; with it, the Google provider (D-059). A development-build rebuild is needed after setting them. Step by step: `docs/ops/MOBILE_RUN.md` section 7 "Keys, project id and push credentials" (P6-06).
 - Added by: planning session
 
 ## H-003 — Expo account and project
@@ -39,7 +39,7 @@
 - Needed for: development builds in the cloud and the Expo push service.
 - What works without it: all automated checks; local native builds if Android Studio is installed.
 - What the owner must do: create an Expo account and link the project when asked in `docs/ops/MOBILE_RUN.md`.
-- Where it plugs in: the EAS project id in `extra.eas.projectId` of `mobile/app.config.ts` — without it the app gets no Expo push token and push stays silently off (D-070). Push only works in a development or release build, not in Expo Go. Backend (P4-04): set `GEZGIN_PUSH_SENDER=expo` to send through the Expo push service; `GEZGIN_PUSH_EXPO_ACCESS_TOKEN` (a secret) only if the Expo project enables enhanced push security; optional `GEZGIN_PUSH_EXPO_BASE_URL`; details in `docs/ops/PUSH.md`. The rest is completed by P6-06.
+- Where it plugs in: the EAS project id comes from the environment variable `EAS_PROJECT_ID`, which `mobile/app.config.ts` writes to `extra.eas.projectId` (P6-06). Without it the app gets no Expo push token and push stays silently off (D-070). Push only works in a development or release build, not in Expo Go. Steps: `docs/ops/MOBILE_RUN.md` section 7 and its "Push notifications end to end"; the build profiles are in `mobile/eas.json` (section 5). Backend (P4-04): set `GEZGIN_PUSH_SENDER=expo` to send through the Expo push service. `GEZGIN_PUSH_EXPO_ACCESS_TOKEN` (a secret) is needed only if the Expo project enables enhanced push security; `GEZGIN_PUSH_EXPO_BASE_URL` is optional. Details: `docs/ops/PUSH.md`.
 - Added by: planning session
 
 ## H-004 — Firebase project for Android push
@@ -47,7 +47,7 @@
 - Needed for: push notifications on Android.
 - What works without it: in-app notifications; push is logged instead of sent.
 - What the owner must do: create a Firebase project, add the Android app with the package from D-008, provide the credentials as documented.
-- Where it plugs in: the app needs `google-services.json` referenced from `mobile/app.config.ts` and FCM credentials uploaded to EAS for the Expo push service (P4-09); the backend's Expo push adapter switch is documented by P4-04 in `docs/ops/`; build details are completed by P6-06.
+- Where it plugs in: the environment variable `GOOGLE_SERVICES_JSON` (the path of `google-services.json`, or an EAS file variable), read by `mobile/app.config.ts` (P6-06). The FCM credentials go to EAS with `eas credentials`, run by you, for the Expo push service. Steps: `docs/ops/MOBILE_RUN.md` section 7, "Push notifications end to end". The backend push switch is in `docs/ops/PUSH.md`.
 - Added by: planning session
 
 ## H-005 — Apple Developer account
@@ -55,7 +55,7 @@
 - Needed for: iOS builds on devices, iOS push, App Store release. iOS builds also need macOS or a cloud build service.
 - What works without it: Android path; all automated checks.
 - What the owner must do: enroll, then follow `docs/ops/MOBILE_RUN.md`.
-- Where it plugs in: APNs credentials through EAS for iOS push (P4-09); build and signing details are completed by P6-06.
+- Where it plugs in: the APNs credentials go through EAS (`eas credentials`, run by you) for iOS push. iOS builds need macOS (`docs/ops/MOBILE_RUN.md` section 4) or an EAS cloud build (section 5). Push setup is in section 7, "Push notifications end to end" (P6-06).
 - Added by: planning session
 
 ## H-006 — SMTP provider
@@ -79,7 +79,7 @@
 - Needed for: confirming how the app looks and behaves; nothing was run on a device.
 - What works without it: all automated checks.
 - What the owner must do: follow the device QA checklist in `docs/plan/HANDOFF.md` and report what needs changing.
-- Where it plugs in: `docs/plan/HANDOFF.md`.
+- Where it plugs in: the checklist is `docs/plan/HANDOFF.md` section 4. How to run the app for it: `docs/ops/MOBILE_RUN.md` section 10 "Running the device QA" (P6-06).
 - Added by: planning session
 
 ## H-009 — Legal texts
@@ -95,7 +95,7 @@
 - Needed for: store release. Identifiers cannot change after publication.
 - What works without it: defaults from DECISIONS D-008.
 - What the owner must do: confirm or change the display name, package and bundle identifiers.
-- Where it plugs in: `mobile/app.config.ts` — `name`, `slug`, `scheme`, `ios.bundleIdentifier`, `android.package` (from P0-05).
+- Where it plugs in: `mobile/app.config.ts` — `name`, `slug`, `scheme`, `ios.bundleIdentifier`, `android.package` (from P0-05), and the localized display name in `mobile/locales/{tr,en}.json` (P6-06). Steps: `docs/ops/MOBILE_RUN.md` section 9.
 - Added by: planning session
 
 ## H-011 — Optional: custom badge artwork
