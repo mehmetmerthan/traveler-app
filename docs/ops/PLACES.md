@@ -55,3 +55,9 @@ the app:
 The 25 landmark places are in migration `V7__seed_landmark_places.sql` (provider `SEED`, external id = landmark code, check-in
 radius = zone radius). Their positions were checked against Wikidata and OpenStreetMap in P3-02; the two that differed from the
 catalog baseline by more than 100 m are recorded in DECISIONS.
+
+## In production
+
+The production variables, the key restriction and the check that a real search stores a Turkish place with its province code are in
+`docs/ops/DEPLOYMENT.md` sections 2.5 and 7.1. With `SPRING_PROFILES_ACTIVE=prod` the backend refuses to start when
+`GEZGIN_PLACES_PROVIDER=google` is set without `GEZGIN_PLACES_GOOGLE_API_KEY` (the silent fall-back to the database adapter is only for development).

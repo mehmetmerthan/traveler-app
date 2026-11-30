@@ -15,7 +15,7 @@ class ImageProcessorTest {
 
     private static ImageProcessor processor(long maxPixels) {
         return new ImageProcessor(new MediaProperties(
-                new MediaProperties.Storage("unused"),
+                MediaProperties.Storage.local("unused"),
                 new MediaProperties.Image(800, 100, 0.8, 0.7, maxPixels, 2, Duration.ofMillis(50)),
                 new MediaProperties.Upload(0, 1, 1),
                 new MediaProperties.Cleanup(Duration.ofHours(24), Duration.ofHours(1)),

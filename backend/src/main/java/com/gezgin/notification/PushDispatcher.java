@@ -41,10 +41,12 @@ class PushDispatcher {
     private final ProfileDirectory profiles;
     private final TransactionTemplate transaction;
     private final Executor executor;
+    private final PushReceiptService receipts;
 
     PushDispatcher(PushSender sender, NotificationRepository repository, NotificationPreferenceService preferences,
             AccountDirectory accounts, ProfileDirectory profiles, PlatformTransactionManager transactionManager,
-            PushExecutor executor) {
+            PushExecutor executor, PushReceiptService receipts) {
+        this.receipts = receipts;
         this.sender = sender;
         this.repository = repository;
         this.preferences = preferences;
@@ -85,6 +87,7 @@ class PushDispatcher {
             if (!gone.isEmpty()) {
                 transaction.executeWithoutResult(status -> gone.forEach(t -> repository.deleteToken(t, plan.recipientId())));
             }
+            receipts.remember(outcomes);
         } catch (RuntimeException e) {
             // The text of an exception may echo a token or a message: log the type only.
             LOG.warn("Push delivery failed ({})", e.getClass().getSimpleName());

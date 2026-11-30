@@ -1,0 +1,21 @@
+# Production profile (SPRING_PROFILES_ACTIVE=prod, set by the Dockerfile). docs/ops/DEPLOYMENT.md lists every variable.
+# Nothing here is a secret or a default that could be mistaken for a real value: the database, the token key, the mail
+# server, the administrator and the public URL come from environment variables, and ProductionGuard stops the start-up when
+# one that production needs is missing. GraphiQL and introspection stay off (application.yml). The dev profile is never active.
+server:
+  shutdown: graceful
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+management:
+  health:
+    mail:
+      # A mail outage must not make the container unhealthy (and restarted): mail is sent after the commit and a failure is logged.
+      enabled: false
+  endpoint:
+    health:
+      probes:
+        enabled: true
+gezgin:
+  mail:
+    transport: smtp

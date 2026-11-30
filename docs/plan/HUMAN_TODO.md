@@ -23,7 +23,7 @@
 - Needed for: real nearby and text place search.
 - What works without it: places come from the seeded landmarks and from places already stored.
 - What the owner must do: create a Google Cloud project with billing, enable "Places API (New)", create a server-side API key restricted to that API. Then run one real nearby search and one real text search (for example near Sultanahmet) and check that a Turkish result is stored with its province code — the adapter has only been tested against documented response shapes, never against the live service.
-- Where it plugs in: `GEZGIN_PLACES_PROVIDER=google` and `GEZGIN_PLACES_GOOGLE_API_KEY=<server key>` (properties `gezgin.places.provider`, `gezgin.places.google.api-key`); optional `gezgin.places.google.base-url`, `language-code` (default `tr`), `connect-timeout`, `read-timeout`. Without both values the database adapter is used (startup warning). Details: `docs/ops/PLACES.md` (from P3-02); production reference completed by P6-05 in `docs/ops/DEPLOYMENT.md`.
+- Where it plugs in: `GEZGIN_PLACES_PROVIDER=google` and `GEZGIN_PLACES_GOOGLE_API_KEY=<server key>` (properties `gezgin.places.provider`, `gezgin.places.google.api-key`); optional `gezgin.places.google.base-url`, `language-code` (default `tr`), `connect-timeout`, `read-timeout`. Outside production, missing values select the database adapter with a startup warning. In production, `google` without a key stops the start. Details: `docs/ops/PLACES.md` (from P3-02). Production reference: `docs/ops/DEPLOYMENT.md` §2.5. Enable and verify it: §7.1 (a nearby search near Sultanahmet, then the `place` table shows a GOOGLE place with `province_code` 34).
 - Added by: planning session
 
 ## H-002 — Google Maps SDK keys for Android and iOS
@@ -39,7 +39,7 @@
 - Needed for: development builds in the cloud and the Expo push service.
 - What works without it: all automated checks; local native builds if Android Studio is installed.
 - What the owner must do: create an Expo account and link the project when asked in `docs/ops/MOBILE_RUN.md`.
-- Where it plugs in: the EAS project id comes from the environment variable `EAS_PROJECT_ID`, which `mobile/app.config.ts` writes to `extra.eas.projectId` (P6-06). Without it the app gets no Expo push token and push stays silently off (D-070). Push only works in a development or release build, not in Expo Go. Steps: `docs/ops/MOBILE_RUN.md` section 7 and its "Push notifications end to end"; the build profiles are in `mobile/eas.json` (section 5). Backend (P4-04): set `GEZGIN_PUSH_SENDER=expo` to send through the Expo push service. `GEZGIN_PUSH_EXPO_ACCESS_TOKEN` (a secret) is needed only if the Expo project enables enhanced push security; `GEZGIN_PUSH_EXPO_BASE_URL` is optional. Details: `docs/ops/PUSH.md`.
+- Where it plugs in: the EAS project id comes from the environment variable `EAS_PROJECT_ID`, which `mobile/app.config.ts` writes to `extra.eas.projectId` (P6-06). Without it the app gets no Expo push token and push stays silently off (D-070). Push only works in a development or release build, not in Expo Go. Steps: `docs/ops/MOBILE_RUN.md` section 7 and its "Push notifications end to end"; the build profiles are in `mobile/eas.json` (section 5). Backend (P4-04): set `GEZGIN_PUSH_SENDER=expo` to send through the Expo push service. `GEZGIN_PUSH_EXPO_ACCESS_TOKEN` (a secret) is needed only if the Expo project enables enhanced push security; `GEZGIN_PUSH_EXPO_BASE_URL` is optional. The receipt poll (P6-05) has `GEZGIN_PUSH_RECEIPTS_DELAY` (PT15M), `..._INTERVAL` (PT5M), `..._MAX_AGE` (PT24H) and `..._BATCH_SIZE` (1000). Reference: `docs/ops/DEPLOYMENT.md` §2.6; verify: §7.3. Adapter details: `docs/ops/PUSH.md`.
 - Added by: planning session
 
 ## H-004 — Firebase project for Android push
@@ -47,7 +47,7 @@
 - Needed for: push notifications on Android.
 - What works without it: in-app notifications; push is logged instead of sent.
 - What the owner must do: create a Firebase project, add the Android app with the package from D-008, provide the credentials as documented.
-- Where it plugs in: the environment variable `GOOGLE_SERVICES_JSON` (the path of `google-services.json`, or an EAS file variable), read by `mobile/app.config.ts` (P6-06). The FCM credentials go to EAS with `eas credentials`, run by you, for the Expo push service. Steps: `docs/ops/MOBILE_RUN.md` section 7, "Push notifications end to end". The backend push switch is in `docs/ops/PUSH.md`.
+- Where it plugs in: the environment variable `GOOGLE_SERVICES_JSON` (the path of `google-services.json`, or an EAS file variable), read by `mobile/app.config.ts` (P6-06). The FCM credentials go to EAS with `eas credentials`, run by you, for the Expo push service. Steps: `docs/ops/MOBILE_RUN.md` section 7, "Push notifications end to end". Nothing is set on the backend for FCM itself; its side is the same push switch as H-003 (`docs/ops/DEPLOYMENT.md` §7.3, `docs/ops/PUSH.md`).
 - Added by: planning session
 
 ## H-005 — Apple Developer account
@@ -63,7 +63,7 @@
 - Needed for: real verification and password-reset emails.
 - What works without it: emails are captured by the development mail catcher.
 - What the owner must do: choose an email provider and supply SMTP host, port, user, password and sender address.
-- Where it plugs in: environment variables `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE`, `GEZGIN_MAIL_FROM` (optional `GEZGIN_MAIL_TRANSPORT`, default `smtp`); production startup fails without an SMTP host (from P2-02; see `docs/ops/LOCAL_DEV.md` "Production notes"). Verification steps are completed by P6-05 in `docs/ops/DEPLOYMENT.md`.
+- Where it plugs in: environment variables `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE`, `GEZGIN_MAIL_FROM` (optional `GEZGIN_MAIL_TRANSPORT`, default `smtp`); In production `SPRING_MAIL_HOST` and `GEZGIN_MAIL_FROM` are both required and have no dev default (P6-05). `SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE` can replace STARTTLS, and `GEZGIN_MAIL_ASYNC` is optional. Reference: `docs/ops/DEPLOYMENT.md` §2.2; verify: §7.2 (register a test account; the code mail arrives).
 - Added by: planning session
 
 ## H-007 — Cloud bucket for photos
@@ -71,7 +71,11 @@
 - Needed for: storing media in production.
 - What works without it: photos are stored on local disk.
 - What the owner must do: create a Google Cloud Storage or Firebase Storage bucket and a service account with access to it.
-- Where it plugs in: the `MediaStorage` port (`backend/src/main/java/com/gezgin/media/MediaStorage.java`; today the local-disk adapter `LocalDiskMediaStorage`, selected in `MediaStorageConfig`, from P2-05). The production adapter (Google Cloud Storage or Firebase Storage) with its environment variables is added by P6-05 and documented in `docs/ops/DEPLOYMENT.md`.
+- Where it plugs in: `GEZGIN_MEDIA_STORAGE_TYPE=gcs` and `GEZGIN_MEDIA_STORAGE_GCS_BUCKET` (required with `gcs`). Optional: `GEZGIN_MEDIA_STORAGE_GCS_PREFIX` and `GEZGIN_MEDIA_STORAGE_GCS_PROJECT_ID`. `GEZGIN_MEDIA_STORAGE_GCS_CREDENTIALS_JSON` holds the service-account key JSON (a secret; blank uses the application default credentials).
+  - A Firebase Storage bucket is a Cloud Storage bucket, so the same adapter serves both: `GcsMediaStorage`, selected in `MediaStorageConfig` (P6-05).
+  - Local disk stays the default (`GEZGIN_MEDIA_STORAGE_DIRECTORY`, `/data/media` in the image).
+  - `GEZGIN_MEDIA_PUBLIC_BASE_URL` is always required in production.
+  - Reference: `docs/ops/DEPLOYMENT.md` §2.7; enable and verify: §7.4.
 - Added by: planning session
 
 ## H-008 — Device QA
@@ -87,7 +91,7 @@
 - Needed for: privacy policy, terms of use and data-protection notices in Turkish and English.
 - What works without it: placeholder texts clearly marked as placeholders.
 - What the owner must do: provide final texts.
-- Where it plugs in: `backend/src/main/resources/static-pages/privacy-policy.{tr,en}.txt` and `terms-of-use.{tr,en}.txt` (the `help.{tr,en}.txt` files are placeholders too). Format: header lines `title:` and `updated:` (ISO-8601 instant, shown as the last-updated date), a blank line, then plain text with blank-line paragraphs and `# ` headings; the files are validated at startup (from P2-05, D-054). Rebuild and restart the backend after replacing them.
+- Where it plugs in: `backend/src/main/resources/static-pages/privacy-policy.{tr,en}.txt` and `terms-of-use.{tr,en}.txt` (the `help.{tr,en}.txt` files are placeholders too). Format: header lines `title:` and `updated:` (ISO-8601 instant, shown as the last-updated date), a blank line, then plain text with blank-line paragraphs and `# ` headings; the files are validated at startup (from P2-05, D-054). After replacing them, rebuild the image and restart the backend (`docs/ops/DEPLOYMENT.md` §10, the first-deployment checklist).
 - Added by: planning session
 
 ## H-010 — Confirm app identity
@@ -119,7 +123,7 @@
 - Needed for: production deployment (token signing key, admin bootstrap, database password).
 - What works without it: development defaults that must never be used in production.
 - What the owner must do: generate strong values and set them as environment variables.
-- Where it plugs in: token signing key `GEZGIN_TOKEN_SECRET` (at least 32 bytes; blank rejects every token); database `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` (from P0-04). Initial admin (all three or none, from P2-02): `GEZGIN_AUTH_ADMIN_EMAIL`, `GEZGIN_AUTH_ADMIN_USERNAME`, `GEZGIN_AUTH_ADMIN_PASSWORD` — an existing unverified account with that email stops startup. The token secret must be identical on every instance (code hashes derive from it). The full reference is completed by P6-05 in `docs/ops/DEPLOYMENT.md`.
+- Where it plugs in: token signing key `GEZGIN_TOKEN_SECRET` (at least 32 bytes; blank rejects every token); database `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` (from P0-04). Initial admin (all three or none, from P2-02): `GEZGIN_AUTH_ADMIN_EMAIL`, `GEZGIN_AUTH_ADMIN_USERNAME`, `GEZGIN_AUTH_ADMIN_PASSWORD` — an existing unverified account with that email stops startup. The token secret must be identical on every instance, because code hashes derive from it. In production a blank or short secret, the published dev key or the published dev admin password stops the start: `ProductionGuard` lists every missing or unsafe value by name (P6-05, D-088). Reference: `docs/ops/DEPLOYMENT.md` §2.1, §2.3 and §8.
 - Added by: planning session
 
 ## H-014 — Confirm the Google Places storage reading

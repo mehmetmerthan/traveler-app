@@ -735,3 +735,31 @@
 - Decisions: D-090 · Human to-do: H-002, H-003, H-004, H-005, H-008 and H-010 point to their MOBILE_RUN sections (the backend parts of H-003 and H-004 follow with P6-05).
 - Device QA: one block added to HANDOFF section 4 (icons and themed icons, splash, permission dialogs in both languages, the merged Android manifest, the push icon, names and language picker, plain-HTTP reachability, following MOBILE_RUN end to end). The stale "template placeholder" note in the Phase 0 block is corrected.
 - Follow-ups: the LOCAL_DEV link to MOBILE_RUN is added with P6-05, which owns that file now.
+
+## 2026-11-30 03:45 — P6-05 — DONE
+- Owner: backend-dev · Fix rounds: 0 · Review: none
+- Summary:
+  - The production image (`backend/Dockerfile`, non-root, health check).
+  - The `prod` profile with a fail-fast check of every required and unsafe value.
+  - A production-like Compose example with placeholder env (`infra/docker-compose.prod-example.yml`, `infra/prod.env.example`).
+  - The Google Cloud Storage media adapter (`GcsMediaStorage`), switched on by configuration.
+  - The Expo push receipts poll (V18 `push_receipt`, `PushReceiptService`, `PushReceiptJob`).
+  - `docs/ops/DEPLOYMENT.md`: variable reference, Flyway, backups, proxy, scaling, enabling and verifying each production adapter, the administrator and secrets, the dependency audit, a first-deployment checklist.
+- Key paths: `backend/Dockerfile`, `backend/docker/healthcheck.sh`, `backend/src/main/resources/application-prod.yml`, `backend/src/main/java/com/gezgin/common/config/{ProductionGuard,ProductionEnvironmentCheck}.java`, `backend/src/main/java/com/gezgin/media/GcsMediaStorage.java`, `backend/src/main/java/com/gezgin/notification/{PushReceiptService,PushReceiptJob}.java`, `V18__push_receipt.sql`, `infra/docker-compose.prod-example.yml`, `docs/ops/DEPLOYMENT.md`
+- Verification (Coordinator runs):
+  - `bash scripts/verify-all.sh` → `VERIFY-ALL: PASS` (backend 1703 run / 0 failed; mobile 119 suites, 1638 tests).
+  - `bash scripts/api-smoke.sh` → `API-SMOKE: PASS` (87 steps; 77 of 77 mobile documents).
+  - `docker build -t gezgin-backend:0.1.0 backend` → built (715 MB).
+  - `docker compose -f infra/docker-compose.prod-example.yml --env-file <throwaway placeholder file outside the repository> up -d` started:
+    - both containers healthy, Flyway applied 18 migrations, `/actuator/health` answered `{"status":"UP"}`, `/dev/clock` answered 401;
+    - then `down -v` and the image removed; no container, volume, network or env file is left.
+  - `up --build` stopped with a Compose Bake entitlement error on Windows. DEPLOYMENT §1 documents building first, or `COMPOSE_BAKE=false`.
+- Tests changed on purpose:
+  - `ExpoPushSenderTest` expectations now also assert the ticket ids (stronger).
+  - Two test constructors use the new `Storage.local(dir)` factory.
+- Process note: the worker left four `until grep … ; do sleep 15; done` polling loops. Stopping the agent's task ended them; nothing else remained.
+- Decisions: D-091 · Human to-do: H-001, H-003, H-004, H-006, H-007, H-009 and H-013 now name their exact variables and DEPLOYMENT sections.
+- Follow-ups (recorded for the handoff):
+  - a shared rate-limit store before running more than one instance;
+  - an optional script to copy local media into the bucket;
+  - a dependency or image audit once online.

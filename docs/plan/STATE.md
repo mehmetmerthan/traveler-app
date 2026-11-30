@@ -10,10 +10,10 @@
 ## Now
 
 - **Current phase:** P6 — Administration, hardening and handoff
-- **Next task:** P6-07 (coordinator; review required) after P6-05 and P6-06
-- **In flight:** P6-05 (backend-dev)
-- **Notes:** P6-01 to P6-04 committed. Remaining: P6-05 with P6-06, then P6-07.
-- **Last updated:** 2026-11-30 03:18 by the Coordinator
+- **Next task:** P6-07 (coordinator; review required)
+- **In flight:** none
+- **Notes:** P6-01 to P6-06 committed. Remaining: P6-07 (final review and handoff).
+- **Last updated:** 2026-11-30 03:45 by the Coordinator
 
 ## Tasks
 
@@ -106,7 +106,7 @@
 | P6-02 | Security and privacy audit | coordinator | DONE | 2026-11-30 01:38 | Whole-backend audit (no BLOCKER, no bypass, no leak beyond accepted count hints, no secret in 53 commits); follow limit (BR-2 follow.maxPerHour); generic engine errors outside dev; fail-fast token secret; strong bootstrap password; batched resolvers; loopback dev bind with LAN guard; schema-driven page-bound and limit tests; 1660 backend tests; 2 fix rounds, re-review APPROVE; D-088 |
 | P6-03 | Mobile: completeness and consistency pass | mobile-dev | DONE | 2026-11-30 00:33 | Checklist of 47 routes in DESIGN_SYSTEM §10.15 (F1–F14); leave guard rebuilt on usePreventRemove; compose discard; sheet swipe; not-found screen; offline states; comment deep link; account-language adoption; Turkish copy pass; format:check in the gate; 118 suites, 1616 tests; review APPROVE (7 MINOR fixed in 1 round); D-087 |
 | P6-04 | End-to-end API journey and fixes | coordinator | DONE | 2026-11-30 02:27 | Smoke of 87 steps (main 80 on the dev database, timetravel 7 on a throwaway database and second backend); every feature area and the admin operations; month rollover via the dev-only clock control; MOBILE-DOCUMENTS 77 of 77; no defect found; PASS with and without --reset; VERIFY-ALL PASS (1674 backend); D-089 |
-| P6-05 | Backend: packaging and operations guide | backend-dev | IN_PROGRESS | 2026-11-30 02:29 | From P0-04: `SettingsRegistryTest` reads `docs/product/BUSINESS_RULES.md`; an image build that runs tests needs that path (D-036). From P2-02 (D-050): document `SERVER_FORWARD_HEADERS_STRATEGY` for proxies, a shared limiter store for more than one instance, raising `gezgin.rate-limit.max-keys-per-family` when scaling; fail fast on a blank production token secret. From P2-05 planning: implement the production `MediaStorage` adapter (Google Cloud Storage or Firebase Storage, D-005, D-006) with unit tests against a fake, switched on by configuration (H-007). From P2-05 (D-054): `GEZGIN_MEDIA_PUBLIC_BASE_URL` is required in production; Windows may reserve port 58080 dynamically (excluded port ranges), so scripts must not assume it. From P4-04 (D-071): add a scheduled Expo receipts poll (about 15 minutes after sending) and keep docs/ops/PUSH.md in the deployment guide. From P6-01 review (NOTE-13): the active-user statistic (ADM-8) reads user_session; a session cleanup job must keep the rows that statistic needs or change the statistic. From P6-02 (D-088): the production profile must supply `GEZGIN_TOKEN_SECRET` (startup now fails without it); recommend a dependency advisory audit once a network is available. From P6-04 (D-089): the deployment guide must state that the `dev` profile is never activated in production (it carries the clock control and published credentials) |
+| P6-05 | Backend: packaging and operations guide | backend-dev | DONE | 2026-11-30 03:45 | Non-root production image; prod profile with a fail-fast environment check; Compose example (verified by the Coordinator: healthy, 18 migrations, health UP); GCS media adapter; Expo receipts poll (V18); DEPLOYMENT.md; HUMAN_TODO pointers; 1703 backend tests; D-091 |
 | P6-06 | Mobile: build configuration and device run guide | mobile-dev | DONE | 2026-11-30 03:18 | eas.json profiles (configuration only); env-driven app config; Turkish and English permission texts; brand assets from the design system by a reproducible script; MOBILE_RUN.md; Android prebuild check passed, iOS prebuild validated with the Windows platform check bypassed; 119 suites, 1638 tests; D-090 |
 | P6-07 | Final review and handoff | coordinator | TODO | — | From P6-03 (D-078): carry to HANDOFF section 7 the declined viewer state of `Place.obtainableBadges` (place badge rows keep the earned look; needs a contract addition). From P6-02 (D-088): list the accepted audit residuals in HANDOFF section 7 — the count-minus-list hint (BR-12.5), the admin API without a rate limit, admin reads not audited, unverified registrations that never expire, INTERNAL_ERROR logs that may carry a constraint value, the push-token move on re-registration, Argon2 without a concurrency cap, and a dependency advisory check that needs a network |
 

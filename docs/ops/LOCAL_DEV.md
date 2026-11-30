@@ -105,6 +105,8 @@ Quick check: `curl -s -X POST http://127.0.0.1:58080/graphql -H 'Content-Type: a
 
 ### Reaching the backend from a phone on the LAN (opt-in)
 
+The full device walkthrough is in `docs/ops/MOBILE_RUN.md`. It covers the emulator, the simulator, a phone on the LAN, the Maps keys and the push credentials. An Android emulator reaches the backend at `http://10.0.2.2:58080` and the iOS simulator at `http://localhost:58080`, so neither needs the LAN mode below.
+
 The `dev` profile listens on `127.0.0.1` only (`server.address`, P6-02), so nothing else on the network can reach it. A phone
 or another machine needs the backend on a network address, which you opt into with an environment variable:
 
@@ -134,7 +136,7 @@ Profiles:
 |---|---|---|---|
 | `dev` | local development | Compose database `127.0.0.1:55432` with the local-only credentials, Mailpit SMTP `127.0.0.1:51025` | on |
 | `test` | automated tests | Testcontainers PostgreSQL (`postgres:18.7-trixie`), never the Compose database | off |
-| none (production) | later | `SPRING_DATASOURCE_*` and `GEZGIN_TOKEN_SECRET` environment variables; startup fails when the key is blank | off |
+| `prod` | production (the container image sets it) | `SPRING_DATASOURCE_*`, `GEZGIN_TOKEN_SECRET`, SMTP and the public media URL from environment variables; `ProductionGuard` stops the start-up when one is missing; never together with `dev` | off |
 
 The `dev` and `test` profiles contain development-only token signing keys that are not secrets.
 Outside `dev` and `test` the backend refuses to start without `GEZGIN_TOKEN_SECRET` (at least 32 bytes).
@@ -331,6 +333,9 @@ helpers in `lib.mjs`) and register it in a stage of `scripts/smoke/run.mjs`; kee
 - Rate limits are in memory and per backend instance; restarting the backend clears them.
 
 ## Production notes
+
+The complete production guide (image, every variable, database upgrades, backups, proxy, scaling, how to enable and check each adapter, a
+first-deployment checklist) is `docs/ops/DEPLOYMENT.md`; the notes below are the short list.
 
 - **Public media URL (required).** Set `GEZGIN_MEDIA_PUBLIC_BASE_URL` to the absolute public URL of the API, for example
   `https://api.example.com` (property `gezgin.media.public-base-url`). Outside the `dev` and `test` profiles the backend

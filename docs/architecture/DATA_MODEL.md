@@ -132,6 +132,7 @@ Migrations are Flyway SQL files in `backend/src/main/resources/db/migration`; Hi
 | V15 | `V15__challenges.sql` | `challenge_template` (12 seeded rows), `challenge`, `user_challenge`, `ix_notification_challenge` |
 | V16 | `V16__leaderboard.sql` | `monthly_leaderboard_entry`, `ix_monthly_leaderboard_entry_user`, `ix_user_stats_rank` |
 | V17 | `V17__admin.sql` | `admin_audit_log` with its append-only trigger and indexes, `place.active`, `place.admin_edited` and `place.admin_fields`, `place_category.icon_key` and `active`, `report.resolution_note`, `ix_user_account_created`, `ix_user_session_created`, `ix_checkin_flagged_page` |
+| V18 | `V18__push_receipt.sql` | `push_receipt` (Expo ticket id, token, send time) and its index on `sent_at` |
 
 - `app_config` holds only overrides. A missing row means the default declared in code
   (`com.gezgin.common.settings.Settings`, one entry per BR-2 key) applies. Reads go through
@@ -366,6 +367,12 @@ A module that stores files removes them after commit, not inside `erase`.
   or actor, the user's like memory and the user's push tokens. It changes no counter and takes no account, statistics or check-in row lock,
   only deletes rows of its own tables by key, so it does not take part in the lock order above. Notifications on check-ins of the user
   disappear earlier through the cascade of the check-in eraser (15).
+- `push_receipt (receipt_id, token, sent_at)` (V18, P6-05, D-071): the Expo ticket of every accepted push, kept until its receipt is read (about
+  15 minutes after sending), until the token disappears, or until `gezgin.push.receipts.max-age` (24 hours). `receipt_id` is the primary key (a
+  ticket is stored once); `token` is plain text without a foreign key, because the row is only useful while the token exists and a vanished
+  token makes it moot (`PushReceiptService.poll` deletes such rows first). A `DeviceNotRegistered` receipt deletes the token from `push_token`.
+  Nothing in it is personal beyond the device token, and it holds no text of a notification. Account deletion needs no hook: the poll
+  removes the orphaned rows. `docs/ops/PUSH.md` describes the flow.
 - Savepoints: the event listeners run in the business transaction, so each creates its notification behind a database `SAVEPOINT` and rolls
   back to it on any failure (the JPA transaction manager has no nested transactions). A problem undoes only the notification (and its like
   memory) and is logged by exception type; the like, comment or follow commits. `NotificationDirectory.create` is deliberately not

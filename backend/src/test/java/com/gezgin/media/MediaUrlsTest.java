@@ -11,7 +11,7 @@ import org.springframework.mock.env.MockEnvironment;
 class MediaUrlsTest {
 
     private static MediaProperties properties(String baseUrl) {
-        return new MediaProperties(new MediaProperties.Storage("x"),
+        return new MediaProperties(MediaProperties.Storage.local("x"),
                 new MediaProperties.Image(1600, 320, 0.85, 0.8, 16_000_000, 2, Duration.ofSeconds(1)),
                 new MediaProperties.Upload(0, 1, 1), new MediaProperties.Cleanup(Duration.ofHours(24), Duration.ofHours(1)),
                 baseUrl);

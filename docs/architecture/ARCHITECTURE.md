@@ -51,6 +51,8 @@ are the Expo SDK 58 ranges: install them with `npx expo install` so they stay SD
 | Validation | Jakarta Bean Validation | Confirmed | Hibernate Validator 9.1.6.Final (Boot-managed) |
 | JSON | Jackson 3 (Spring Boot 4 default) | Confirmed | Jackson 3.1.8 (Boot-managed) |
 | Mail | Spring Boot mail starter behind a `MailSender` port | Confirmed | Angus Mail 2.0.5 (Boot-managed) |
+| Media bucket client | `com.google.cloud:google-cloud-storage` for the Cloud Storage adapter, used only when `gezgin.media.storage.type=gcs` (D-005, D-006: no AWS) | Confirmed (P6-05, D-091) | 2.76.0 (it pulls google-auth-library 1.55.0 and, through the Boot BOM, protobuf 4.36.2) |
+| Packaging | Multi-stage `backend/Dockerfile`: Temurin JDK to build the boot jar, Temurin JRE to run, non-root | Confirmed (P6-05, D-091) | `eclipse-temurin:25.0.5_8-jdk-noble` · `eclipse-temurin:25.0.5_8-jre-noble` |
 | Scheduling | Spring scheduling; jobs idempotent at the database level | Confirmed | Part of Spring Framework 7.1.0 |
 | Rate limiting | Small in-house in-memory limiter in `common`, driven by the injected `Clock`, limits read from configuration (D-022) | Confirmed | No dependency |
 | Images | Thumbnailator for resizing and EXIF orientation; TwelveMonkeys ImageIO plugins for robust JPEG and WebP decoding; display version and thumbnail re-encoded as JPEG without metadata (D-023) | Confirmed | Thumbnailator 0.4.21 · TwelveMonkeys `imageio-jpeg` and `imageio-webp` 3.15.3 |
@@ -253,18 +255,19 @@ The schema files in the backend are the single source of truth for the contract.
 
 ## 7. External services
 
-| Capability | Port | Local / test adapter | Production adapter (later) | Needed from the owner |
+| Capability | Port | Local / test adapter | Production adapter | Needed from the owner |
 |---|---|---|---|---|
-| Place data | `PlaceProvider` | Database-backed provider over seeded and cached places | Google Places API | Server API key with billing |
+| Place data | `PlaceProvider` | Database-backed provider over seeded and cached places | Google Places API (`GooglePlacesProvider`, `gezgin.places.provider=google`) | Server API key with billing |
 | Map display | mobile map component | cannot be verified in this run | Google Maps SDK for Android and iOS | Android and iOS map keys |
-| Email | `MailSender` | Dev mail catcher in Docker; in-memory in tests | Any SMTP provider | SMTP credentials |
-| Push | `PushSender` | Logging sender | Expo push service (uses FCM and APNs) | Expo project, Firebase project, Apple push key |
-| Media storage | `MediaStorage` | Local disk volume | Google Cloud Storage or Firebase Storage | Bucket and service account |
+| Email | `MailSender` | Dev mail catcher in Docker; in-memory in tests | Any SMTP provider (`SmtpMailSender`, the default transport) | SMTP credentials |
+| Push | `PushSender` | Logging sender | Expo push service (`ExpoPushSender`, `gezgin.push.sender=expo`; uses FCM and APNs; receipts polled, D-071) | Expo project, Firebase project, Apple push key |
+| Media storage | `MediaStorage` | Local disk volume | Google Cloud Storage or Firebase Storage (`GcsMediaStorage`, `gezgin.media.storage.type=gcs`; P6-05, D-091) | Bucket and service account |
 
 Every item in the last column is tracked in `docs/plan/HUMAN_TODO.md`. The production
 adapters are implemented and unit-tested against fakes or recorded shapes where practical,
 and switched on by configuration once credentials exist. Their real-world behavior is
 explicitly listed as unverified in the handoff.
+How to switch each one on and check it: `docs/ops/DEPLOYMENT.md` section 7.
 
 ## 8. Repository layout
 
@@ -462,7 +465,8 @@ CLAUDE.md     Entry point for every agent
 - The in-memory rate limiter is per backend instance (D-022); a determined attacker with many
   addresses can fill one limiter family for one window (D-050).
 - Media files whose deletion fails after commit stay on disk, unreachable (no file sweeper, D-054).
-- Media are stored on local disk until the production storage adapter exists (P6-05, H-007).
+- Media are stored on local disk unless the bucket adapter is switched on (`GEZGIN_MEDIA_STORAGE_TYPE=gcs`, H-007); it is tested against a fake client only, and files already on disk are not migrated automatically (docs/ops/DEPLOYMENT.md section 7.4).
+- The backend is packaged as one container image (`backend/Dockerfile`) and runs as one instance by default; the rate limiter and its counters are per instance (docs/ops/DEPLOYMENT.md section 6). No dependency vulnerability audit has been run (no network in the build; DEPLOYMENT section 9).
 - The Google Places adapter has never made a live call (no key in the run); it is tested
   against documented response shapes only (D-057, H-001).
 - Stale Google place rows are kept, not deleted, because check-in history references them;
@@ -478,9 +482,9 @@ CLAUDE.md     Entry point for every agent
   expected volume, revisit for high deletion rates (D-066).
 - Follower and following counts include suspended followers that the lists omit, so a count
   can exceed the visible list (BR-12.5, D-066); the same holds for like and comment counts (D-064).
-- Expo push receipts are not polled; a device that vanishes after the send ticket keeps its
-  token until the next send reports `DeviceNotRegistered` (P6-05, D-071). The live Expo push
-  service and the Places API have never been called in this run.
+- Expo push receipts are polled about 15 minutes after a send, and a `DeviceNotRegistered`
+  receipt removes the token (P6-05, D-091; tested against a fake sender). The live Expo push
+  service, the Places API and a real Cloud Storage bucket have never been called in this run.
 - The monthly close runs every 10 minutes after a 5-minute grace, so a month's winners are
   announced up to about 15 minutes after midnight in the app timezone. A check-in that commits
   after its month was closed still adds to the total, but not to the closed month (D-083).

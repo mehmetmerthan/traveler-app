@@ -1,0 +1,68 @@
+# Production-like example: the Gezgin backend image and PostgreSQL 18 (docs/ops/DEPLOYMENT.md). A starting point, not a
+# turnkey installation: it has no TLS, no backups and one backend instance. Every value comes from the env file
+# (infra/prod.env.example documents them); a required one that is missing stops `docker compose` before anything starts.
+#   docker compose -f infra/docker-compose.prod-example.yml --env-file infra/prod.env up -d --build
+name: gezgin-prod-example
+
+services:
+  postgres:
+    image: postgres:18.7-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gezgin
+      POSTGRES_USER: gezgin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    # No published port: only the backend reaches the database, on the private Compose network.
+    volumes:
+      # PostgreSQL 18+ keeps data in /var/lib/postgresql/18/docker, so mount the parent.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  backend:
+    build:
+      context: ../backend
+    image: gezgin-backend:0.1.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${BACKEND_HOST_PORT:-8080}:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/gezgin
+      SPRING_DATASOURCE_USERNAME: gezgin
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      GEZGIN_TOKEN_SECRET: ${GEZGIN_TOKEN_SECRET:?set GEZGIN_TOKEN_SECRET (at least 32 bytes)}
+      GEZGIN_MEDIA_PUBLIC_BASE_URL: ${GEZGIN_MEDIA_PUBLIC_BASE_URL:?set GEZGIN_MEDIA_PUBLIC_BASE_URL}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:?set SPRING_MAIL_HOST}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH:-true}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE:-true}
+      GEZGIN_MAIL_FROM: ${GEZGIN_MAIL_FROM:?set GEZGIN_MAIL_FROM}
+      GEZGIN_AUTH_ADMIN_EMAIL: ${GEZGIN_AUTH_ADMIN_EMAIL:-}
+      GEZGIN_AUTH_ADMIN_USERNAME: ${GEZGIN_AUTH_ADMIN_USERNAME:-}
+      GEZGIN_AUTH_ADMIN_PASSWORD: ${GEZGIN_AUTH_ADMIN_PASSWORD:-}
+      GEZGIN_PLACES_PROVIDER: ${GEZGIN_PLACES_PROVIDER:-database}
+      GEZGIN_PLACES_GOOGLE_API_KEY: ${GEZGIN_PLACES_GOOGLE_API_KEY:-}
+      GEZGIN_PUSH_SENDER: ${GEZGIN_PUSH_SENDER:-log}
+      GEZGIN_PUSH_EXPO_ACCESS_TOKEN: ${GEZGIN_PUSH_EXPO_ACCESS_TOKEN:-}
+      GEZGIN_MEDIA_STORAGE_TYPE: ${GEZGIN_MEDIA_STORAGE_TYPE:-local}
+      GEZGIN_MEDIA_STORAGE_GCS_BUCKET: ${GEZGIN_MEDIA_STORAGE_GCS_BUCKET:-}
+      GEZGIN_MEDIA_STORAGE_GCS_PREFIX: ${GEZGIN_MEDIA_STORAGE_GCS_PREFIX:-}
+      GEZGIN_MEDIA_STORAGE_GCS_PROJECT_ID: ${GEZGIN_MEDIA_STORAGE_GCS_PROJECT_ID:-}
+      GEZGIN_MEDIA_STORAGE_GCS_CREDENTIALS_JSON: ${GEZGIN_MEDIA_STORAGE_GCS_CREDENTIALS_JSON:-}
+      SERVER_FORWARD_HEADERS_STRATEGY: ${SERVER_FORWARD_HEADERS_STRATEGY:-none}
+    volumes:
+      # Used by the local-disk media adapter only; with the bucket adapter it stays empty.
+      - media-data:/data/media
+
+volumes:
+  postgres-data:
+  media-data:

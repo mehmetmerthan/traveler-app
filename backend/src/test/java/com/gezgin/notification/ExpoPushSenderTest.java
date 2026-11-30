@@ -58,7 +58,7 @@ class ExpoPushSenderTest {
 
         List<PushOutcome> outcomes = sender(null).send(List.of(message("ExponentPushToken[a]")));
 
-        assertThat(outcomes).containsExactly(new PushOutcome("ExponentPushToken[a]", Status.SENT));
+        assertThat(outcomes).containsExactly(new PushOutcome("ExponentPushToken[a]", Status.SENT, "receipt-1"));
         server.verify();
     }
 
@@ -90,7 +90,7 @@ class ExpoPushSenderTest {
                 message("ExponentPushToken[2]"), message("ExponentPushToken[3]"), message("ExponentPushToken[4]")));
 
         assertThat(outcomes).containsExactly(
-                new PushOutcome("ExponentPushToken[1]", Status.SENT),
+                new PushOutcome("ExponentPushToken[1]", Status.SENT, "r1"),
                 new PushOutcome("ExponentPushToken[2]", Status.DEVICE_NOT_REGISTERED),
                 new PushOutcome("ExponentPushToken[3]", Status.FAILED),
                 new PushOutcome("ExponentPushToken[4]", Status.FAILED));
@@ -162,6 +162,49 @@ class ExpoPushSenderTest {
 
         assertThat(expo.toString()).doesNotContain("secret-access-token");
         assertThat(message("ExponentPushToken[a]").toString()).doesNotContain("ExponentPushToken").doesNotContain("Title");
+    }
+
+    private static final String RECEIPTS_URL = "https://exp.example.test/--/api/v2/push/getReceipts";
+
+    @Test
+    void receiptsAreAskedByIdAndMappedToStatuses_missingIdsAreNotReady() {
+        server.expect(requestTo(RECEIPTS_URL)).andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.ids.length()").value(4))
+                .andExpect(jsonPath("$.ids[0]").value("a"))
+                .andRespond(withSuccess("""
+                        {"data":{
+                          "a":{"status":"ok"},
+                          "b":{"status":"error","message":"gone","details":{"error":"DeviceNotRegistered"}},
+                          "c":{"status":"error","message":"x","details":{"error":"MessageRateExceeded"}}}}""",
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(sender(null).receipts(List.of("a", "b", "c", "d"))).containsOnly(
+                Map.entry("a", Status.SENT), Map.entry("b", Status.DEVICE_NOT_REGISTERED), Map.entry("c", Status.FAILED));
+        server.verify();
+    }
+
+    @Test
+    void receiptsCarryTheAccessTokenAndAFailedRequestIsEmptyWithoutThrowing() {
+        server.expect(requestTo(RECEIPTS_URL)).andExpect(header("Authorization", "Bearer tkn"))
+                .andRespond(withServerError());
+
+        assertThat(sender("tkn").receipts(List.of("a"))).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    void receiptsAreRequestedInBatchesOfAtMost1000() {
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < 1500; i++) {
+            ids.add("id" + i);
+        }
+        server.expect(requestTo(RECEIPTS_URL)).andExpect(jsonPath("$.ids.length()").value(1000))
+                .andRespond(withSuccess("{\"data\":{}}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(RECEIPTS_URL)).andExpect(jsonPath("$.ids.length()").value(500))
+                .andRespond(withSuccess("{\"data\":{}}", MediaType.APPLICATION_JSON));
+
+        assertThat(sender(null).receipts(ids)).isEmpty();
+        server.verify();
     }
 
     private static String tickets(int count) {

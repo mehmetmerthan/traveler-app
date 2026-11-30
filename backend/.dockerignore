@@ -1,0 +1,12 @@
+# Keep the build context small and free of local state and secrets.
+build/
+.gradle/
+.local-data/
+.idea/
+.vscode/
+*.iml
+src/test/
+**/.env
+**/.env.*
+!**/.env.example
+*.log

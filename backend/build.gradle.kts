@@ -44,6 +44,9 @@ dependencies {
     implementation("net.coobird:thumbnailator:0.4.21")
     implementation("com.twelvemonkeys.imageio:imageio-jpeg:3.15.3")
     implementation("com.twelvemonkeys.imageio:imageio-webp:3.15.3")
+    // Production media storage in a Google Cloud Storage or Firebase Storage bucket (D-005, D-006; no AWS). Used only when
+    // gezgin.media.storage.type=gcs (docs/ops/DEPLOYMENT.md).
+    implementation("com.google.cloud:google-cloud-storage:2.76.0")
     runtimeOnly("org.postgresql:postgresql")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")

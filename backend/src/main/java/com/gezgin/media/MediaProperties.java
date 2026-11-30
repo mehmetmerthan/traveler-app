@@ -14,7 +14,7 @@ import org.springframework.validation.annotation.Validated;
  * Static media configuration (prefix {@code gezgin.media}). The tunable BR-2 number
  * {@code media.maxUploadBytes} is a runtime setting and is not repeated here.
  *
- * @param storage where files are kept (the local-disk adapter; a cloud adapter comes later)
+ * @param storage where files are kept (local disk, or a Cloud Storage bucket)
  * @param image image processing parameters
  * @param upload upload guard parameters
  * @param cleanup unattached-media cleanup (BR-17.3)
@@ -31,10 +31,44 @@ public record MediaProperties(
         @DefaultValue("") String publicBaseUrl) {
 
     /**
+     * @param type {@code local} (default) or {@code gcs} (a Google Cloud Storage or Firebase Storage bucket)
+     * @param gcs settings of the bucket adapter, used only when the type is {@code gcs}
      * @param directory root directory of the local-disk adapter; relative paths resolve against the working
      *     directory ({@code .local-data/media} in development, a temporary directory in tests)
      */
-    public record Storage(@NotBlank @DefaultValue(".local-data/media") String directory) {}
+    public record Storage(
+            @NotBlank @DefaultValue("local") String type,
+            @NotBlank @DefaultValue(".local-data/media") String directory,
+            @Valid @DefaultValue Gcs gcs) {
+
+        /** The local-disk settings with the given directory (tests). */
+        public static Storage local(String directory) {
+            return new Storage("local", directory, new Gcs("", "", "", ""));
+        }
+    }
+
+    /**
+     * Settings of the bucket adapter (type {@code gcs}).
+     *
+     * @param bucket the bucket name (required); a Firebase Storage bucket is a Cloud Storage bucket
+     * @param prefix optional folder prefix inside the bucket, for example {@code media/}; blank for the bucket root
+     * @param projectId optional Google Cloud project id; blank takes it from the credentials
+     * @param credentialsJson optional content of a service account key (JSON). A secret: only in the environment, never
+     *     printed. Blank uses the application default credentials (a workload identity, or the file named by
+     *     GOOGLE_APPLICATION_CREDENTIALS)
+     */
+    public record Gcs(
+            @DefaultValue("") String bucket,
+            @DefaultValue("") String prefix,
+            @DefaultValue("") String projectId,
+            @DefaultValue("") String credentialsJson) {
+
+        @Override
+        public String toString() {
+            return "Gcs[bucket=" + bucket + ", prefix=" + prefix + ", projectId=" + projectId + ", credentialsJson="
+                    + (credentialsJson == null || credentialsJson.isBlank() ? "" : "***") + "]";
+        }
+    }
 
     /**
      * @param displayMaxEdge longest edge of the display version in pixels (never enlarged)

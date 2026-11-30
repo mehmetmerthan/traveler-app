@@ -18,7 +18,23 @@ import org.springframework.validation.annotation.Validated;
 public record PushProperties(
         @NotBlank @DefaultValue("log") String sender,
         @DefaultValue("true") boolean async,
-        @DefaultValue Expo expo) {
+        @DefaultValue Expo expo,
+        @DefaultValue Receipts receipts) {
+
+    /**
+     * The follow-up of accepted pushes (D-071).
+     *
+     * @param delay how long after sending a receipt is first asked for (Expo advises about 15 minutes)
+     * @param interval pause between two polls
+     * @param maxAge a ticket without a receipt after this long is dropped (the push service keeps receipts 24 hours)
+     * @param batchSize tickets asked per run, at most 1000
+     */
+    public record Receipts(
+            @DefaultValue("PT15M") Duration delay,
+            @DefaultValue("PT5M") Duration interval,
+            @DefaultValue("PT24H") Duration maxAge,
+            @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(1000) @DefaultValue("1000") int batchSize) {}
+
 
     /**
      * @param baseUrl origin of the Expo push API

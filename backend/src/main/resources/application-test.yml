@@ -31,3 +31,7 @@ gezgin:
     cleanup:
       # The scheduled run never fires during a test; tests call the cleanup themselves with the controlled clock.
       interval: PT24H
+  push:
+    receipts:
+      # The scheduled poll never fires during a test; tests call PushReceiptService themselves with the controlled clock.
+      interval: PT24H

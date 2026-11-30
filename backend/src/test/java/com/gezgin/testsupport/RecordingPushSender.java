@@ -25,6 +25,12 @@ public class RecordingPushSender implements PushSender {
     public volatile RuntimeException failure;
     /** When set, answers the status of each token (default SENT). */
     public volatile Function<String, PushOutcome.Status> statusOf = token -> PushOutcome.Status.SENT;
+    /** When set, answers the receipt id of each sent message (default none). */
+    public volatile Function<String, String> receiptIdOf = token -> null;
+    /** The receipts answered by {@link #receipts}, by receipt id. */
+    public final java.util.Map<String, PushOutcome.Status> receiptStatuses = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The ids asked for at each {@link #receipts} call. */
+    public final List<List<String>> receiptRequests = new CopyOnWriteArrayList<>();
 
     @Override
     public List<PushOutcome> send(List<PushMessage> messages) {
@@ -35,14 +41,29 @@ public class RecordingPushSender implements PushSender {
         sent.addAll(messages);
         List<PushOutcome> outcomes = new ArrayList<>();
         for (PushMessage message : messages) {
-            outcomes.add(new PushOutcome(message.token(), statusOf.apply(message.token())));
+            outcomes.add(new PushOutcome(message.token(), statusOf.apply(message.token()), receiptIdOf.apply(message.token())));
         }
         return outcomes;
+    }
+
+    @Override
+    public java.util.Map<String, PushOutcome.Status> receipts(List<String> receiptIds) {
+        receiptRequests.add(List.copyOf(receiptIds));
+        java.util.Map<String, PushOutcome.Status> answer = new java.util.HashMap<>();
+        for (String id : receiptIds) {
+            if (receiptStatuses.containsKey(id)) {
+                answer.put(id, receiptStatuses.get(id));
+            }
+        }
+        return answer;
     }
 
     public void reset() {
         sent.clear();
         failure = null;
         statusOf = token -> PushOutcome.Status.SENT;
+        receiptIdOf = token -> null;
+        receiptStatuses.clear();
+        receiptRequests.clear();
     }
 }
