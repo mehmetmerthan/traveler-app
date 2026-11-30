@@ -384,6 +384,45 @@ class PlaceQueriesIT extends PlaceTestBase {
         assertThat(place(user.accessToken(), cafe.toString()).<Boolean>path("$.data.place.grantsBadge")).isTrue();
     }
 
+    // ---- reading never records a visit (EXP-7) --------------------------------------------------------------
+
+    @Test
+    void readingPlacesNeverRecordsAVisitOrChangesTheStats_EXP7() {
+        TestUser user = createSignedInUser();
+        UUID galata = seededPlaceId("LM_GALATA");
+        OffsetDateTime first = OffsetDateTime.of(2026, 1, 2, 9, 30, 0, 0, ZoneOffset.UTC);
+        jdbc.update("INSERT INTO user_place_visit VALUES (?, ?, 3, ?, ?)", user.id(), galata, first, first);
+        jdbc.update("UPDATE user_stats SET checkin_count = 3, unique_place_count = 1 WHERE user_id = ?", user.id());
+        String before = visitState(user);
+
+        for (int round = 0; round < 2; round++) {
+            String token = user.accessToken();
+            assertThat(place(token, galata.toString()).errorCodeOrNull()).isNull();
+            assertThat(place(token, seededPlaceId("LM_SULTANAHMET").toString()).errorCodeOrNull()).isNull();
+            assertThat(nearby(token, SULTANAHMET_LAT, SULTANAHMET_LNG).errorCodeOrNull()).isNull();
+            assertThat(search(token, "galata", null, null, null).errorCodeOrNull()).isNull();
+            GraphQlResponse explore = graphql("""
+                    query($p: PositionInput) { exploreSections(position: $p) { kind places { place { id viewerVisitCount } } } }""",
+                    Map.of("p", Map.of("latitude", SULTANAHMET_LAT, "longitude", SULTANAHMET_LNG)), token);
+            assertThat(explore.errorCodeOrNull()).isNull();
+            assertThat(explore.<List<?>>path("$.data.exploreSections")).isNotEmpty();
+        }
+
+        assertThat(visitState(user)).isEqualTo(before);
+        assertThat(place(user.accessToken(), galata.toString()).<Integer>path("$.data.place.viewerVisitCount")).isEqualTo(3);
+        assertThat(place(user.accessToken(), seededPlaceId("LM_SULTANAHMET").toString())
+                .<Integer>path("$.data.place.viewerVisitCount")).isZero();
+    }
+
+    /** The user's stats counters, visit rows and check-in rows as one comparable text. */
+    private String visitState(TestUser user) {
+        return jdbc.queryForList("SELECT checkin_count, unique_place_count FROM user_stats WHERE user_id = ?", user.id())
+                + "|" + jdbc.queryForList(
+                        "SELECT place_id, visit_count, first_visit_at, last_visit_at FROM user_place_visit WHERE user_id = ? ORDER BY place_id",
+                        user.id())
+                + "|" + jdbc.queryForObject("SELECT count(*) FROM checkin WHERE user_id = ?", Long.class, user.id());
+    }
+
     private static List<String> names(GraphQlResponse response) {
         if (response.value("$.data.nearbyPlaces") != null) {
             return response.path("$.data.nearbyPlaces[*].place.name");

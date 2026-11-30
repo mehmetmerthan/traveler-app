@@ -13,7 +13,7 @@ import { useRefresh } from '@/features/system/data-state';
 import { useOnReconnect } from '@/lib/connectivity';
 import { Screen, ScreenHeader, ThemedRefreshControl, useTheme } from '@/ui';
 
-import { FeedEmpty, FeedFooter } from './feed-parts';
+import { FeedDiscoverCard, FeedEmpty, FeedFooter, followsNobody } from './feed-parts';
 import { useHomeFeed } from './use-home-feed';
 
 /**
@@ -65,6 +65,9 @@ export function HomeScreen() {
           <View style={{ gap: spacing.lg, paddingBottom: spacing.sm }}>
             <ScreenHeader title="Gezgin" variant="display" trailing={<NotificationBell />} />
             <ChallengesEntry />
+            {feed.items.length > 0 && followsNobody(profile.account?.profile.followingCount) ? (
+              <FeedDiscoverCard />
+            ) : null}
           </View>
         }
         renderItem={({ item }) => (

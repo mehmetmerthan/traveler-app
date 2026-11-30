@@ -763,3 +763,30 @@
   - a shared rate-limit store before running more than one instance;
   - an optional script to copy local media into the bucket;
   - a dependency or image audit once online.
+
+## 2026-11-30 04:59 — P6-07 — DONE
+- Owner: coordinator (trace by two reviewers in parallel; fixes by backend-dev and mobile-dev in parallel; final review by reviewer) · Fix rounds: 1 · Review: the trace (two reviewers), then a final review: APPROVE (0 BLOCKER, 0 MAJOR, 7 MINOR, all fixed in a short follow-up round)
+- Requirement trace: all 203 PRD ids, in two parts (98 and 105). First result: 195 IMPLEMENTED, 8 PARTIAL, 0 NOT DONE.
+- Fixed in this task (D-092):
+  - ABU-2: category radius classes (V19); both BR-2 radius settings now decide the radius at runtime. Before, they were editable but had no effect.
+  - FEED-2 and CMT-2: `@username`, and the exact date and time on feed cards.
+  - FEED-8: a discover card while the viewer follows nobody.
+  - UX-3: a once-per-device celebration of monthly winner badges.
+  - EXP-7: a test that reads never record a visit.
+- Final result: 200 IMPLEMENTED, 3 PARTIAL (PLC-1 place photos, SET-1 email change, HMT-3 province artwork; each with its reason and a HUMAN_TODO or next-step entry), 0 NOT DONE.
+- Handoff: `docs/plan/HANDOFF.md` written in full from its template.
+  - summary and final state;
+  - how to run it;
+  - what the owner must provide, H-001 to H-015 (H-015 new: optional place photos);
+  - the device QA checklist, 179 checks across 24 task blocks with a flow table;
+  - unverified areas, with exact steps for every TESTING §5 row;
+  - the 203-row requirement trace;
+  - known issues, including the accepted audit residuals;
+  - decisions worth reviewing;
+  - suggested next steps.
+- BUSINESS_RULES BR-2 and SEED_CATALOG §1 now describe the radius classes.
+- Verification (Coordinator runs):
+  - `bash scripts/verify-all.sh` on the final code: backend 1709 run / 0 failed; mobile 120 suites, 1698 tests (after the follow-up round). `expo-doctor`'s network-only schema check timed out once, and the doctor alone then passed 20/20 (noted in HANDOFF section 7).
+  - After the final commit: `bash scripts/verify-all.sh`, `bash scripts/api-smoke.sh`, `bash scripts/status.sh` and `git status --porcelain` were run once more (recorded in the conversation).
+- Decisions: D-092 · Human to-do: H-015 added.
+- Run summary: 58 of 58 roadmap tasks done, none blocked or skipped; decisions D-001 to D-092.

@@ -72,7 +72,13 @@ export function CheckInCard({
   const { spacing } = useTheme();
   const id = testID ?? `check-in-${checkIn.id}`;
   const name = authorName(checkIn.author);
-  const when = format.relative(checkIn.createdAt);
+  const relative = format.relative(checkIn.createdAt);
+  // Device time zone (Intl default): the same clock the viewer reads. Past four weeks the relative
+  // text is already a date, so only the exact date and time line is drawn.
+  const exact = format.dateTime(checkIn.createdAt);
+  const showRelative = relative !== format.date(checkIn.createdAt);
+  const when = showRelative ? `${relative}, ${exact}` : exact;
+  const username = checkIn.author.username;
   const detail = variant === 'detail';
   const open = onPress ?? (() => router.push(routes.checkIn(checkIn.id)));
   const openPlace = onPressPlace ?? (() => router.push(routes.place(checkIn.place.id)));
@@ -87,9 +93,19 @@ export function CheckInCard({
         <Text variant="bodyStrong" numberOfLines={1} testID={`${id}-author`}>
           {name}
         </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <Text variant="caption" color="textSecondary" testID={`${id}-when`}>
-            {when}
+        <Text variant="caption" color="textSecondary" numberOfLines={1} testID={`${id}-username`}>
+          @{username}
+        </Text>
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm }}
+        >
+          {showRelative ? (
+            <Text variant="caption" color="textSecondary" testID={`${id}-when`}>
+              {relative}
+            </Text>
+          ) : null}
+          <Text variant="caption" color="textSecondary" testID={`${id}-datetime`}>
+            {exact}
           </Text>
           {checkIn.editedAt ? (
             <View
@@ -115,7 +131,7 @@ export function CheckInCard({
         <Touchable
           testID={`${id}-author-link`}
           accessibilityRole="link"
-          accessibilityLabel={t('checkin.card.authorLabel', { name })}
+          accessibilityLabel={t('checkin.card.authorLabel', { name, username, when })}
           onPress={onPressAuthor}
         >
           {header}
@@ -126,7 +142,7 @@ export function CheckInCard({
         <Touchable
           testID={`${id}-open`}
           accessibilityRole="button"
-          accessibilityLabel={t('checkin.card.openLabel', { name, when })}
+          accessibilityLabel={t('checkin.card.openLabel', { name, username, when })}
           onPress={open}
         >
           {header}
@@ -152,7 +168,7 @@ export function CheckInCard({
             testID={`${id}-caption-open`}
             accessibilityRole="button"
             accessibilityLabel={checkIn.caption}
-            accessibilityHint={t('checkin.card.openLabel', { name, when })}
+            accessibilityHint={t('checkin.card.openLabel', { name, username, when })}
             onPress={open}
           >
             <Text variant="body" numberOfLines={3} testID={`${id}-caption`}>

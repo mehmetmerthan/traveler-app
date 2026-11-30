@@ -499,8 +499,8 @@
     },
     "card": {
       "headerLabel": "{{name}}, {{when}}",
-      "openLabel": "Open check-in by {{name}}, {{when}}",
-      "authorLabel": "Open the profile of {{name}}",
+      "openLabel": "Open check-in by {{name}}, @{{username}}, {{when}}",
+      "authorLabel": "{{name}}, @{{username}}, {{when}}. Open profile",
       "edited": "Edited",
       "editedLabel": "This check-in was edited",
       "placeLabel": "{{name}}, {{where}}. Open place",
@@ -616,7 +616,7 @@
       "title": "Comments",
       "titleCount": "Comments ({{count}})",
       "open": "Comments",
-      "authorLabel": "Open the profile of {{name}}",
+      "authorLabel": "{{name}}, @{{username}}. Open profile",
       "loading": "Loading comments",
       "emptyTitle": "No comments yet",
       "emptyBody": "Start the conversation.",
@@ -1373,6 +1373,12 @@
     }
   },
   "badges": {
+    "monthlyCelebration": {
+      "title": "Monthly winner badge",
+      "step": "{{current}} of {{total}}",
+      "skipAll": "Skip all",
+      "next": "Next"
+    },
     "summary": "{{earned}} / {{total}}",
     "summaryLabel": "{{earned}} of {{total}} badges earned",
     "summaryCaption": "badges earned",

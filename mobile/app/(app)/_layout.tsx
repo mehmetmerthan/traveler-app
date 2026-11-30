@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 
+import { useMonthlyBadgeCelebrations } from '@/features/badges/use-monthly-badge-celebrations';
 import { useSeedChallengeCelebrations } from '@/features/challenges/use-challenge-celebrations';
 import { useStackScreenOptions } from '@/features/shell/stack-options';
 
@@ -7,6 +8,7 @@ import { useStackScreenOptions } from '@/features/shell/stack-options';
 export default function AppLayout() {
   const options = useStackScreenOptions();
   useSeedChallengeCelebrations();
+  useMonthlyBadgeCelebrations();
   return (
     <Stack screenOptions={options}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

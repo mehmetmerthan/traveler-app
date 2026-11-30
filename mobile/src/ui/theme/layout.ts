@@ -11,6 +11,7 @@ export const spacing = {
 } as const;
 
 export const radii = {
+  none: 0,
   xs: 6,
   sm: 10,
   md: 14,

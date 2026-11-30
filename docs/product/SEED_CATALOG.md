@@ -14,7 +14,7 @@
 ## 1. Place categories
 
 Wide-area categories use `checkin.wideAreaRadiusMeters` (1000 m); the rest use
-`checkin.defaultRadiusMeters` (200 m). Both are per-category values in the database.
+`checkin.defaultRadiusMeters` (200 m). A category stores its radius class (`WIDE` or `DEFAULT`); the radius itself comes from those two settings at runtime (P6-07, D-092).
 
 | Code | Turkish | English | Radius class | Provider type hints |
 |---|---|---|---|---|

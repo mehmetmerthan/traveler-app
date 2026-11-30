@@ -133,3 +133,11 @@
 - What the owner must do: read the current Google Maps Platform Terms and Service Specific Terms for Places API (New) and confirm the policy of D-057: place ids kept indefinitely; name, address, position, category and region fields kept with a sync time and refreshed after `places.cacheRefreshDays` (30) before being served again; stale rows kept (not deleted) because check-in history points at them. If keeping name and address for the life of the check-in history is not acceptable, the fallback is to store only the id and fetch the rest on demand (a backend change in `com.gezgin.place`).
 - Where it plugs in: `docs/ops/PLACES.md` (storage policy); `places.cacheRefreshDays` runtime setting.
 - Added by: P3-02
+
+## H-015 — Optional: place photos
+- Status: OPEN
+- Needed for: a photo on the place screen (PLC-1). Today every place shows its designed category tile instead.
+- What works without it: everything; the category tile stands in for the photo.
+- What the owner must do: choose a photo source. Either supply licensed pictures for the 25 seeded landmarks with their sources, or decide to enable Google place photos. That needs attribution handling and a fresh look at the provider's terms (H-014).
+- Where it plugs in: the place's photo URL and attribution columns exist but nothing writes them (D-057 deliberately requests no Google photos). A small migration with licensed landmark pictures, or an admin field for the photo, would fill them (D-092).
+- Added by: P6-07

@@ -774,3 +774,21 @@ owner accepted without comment; the Coordinator may supersede them with a good r
 - Consequences:
   - The Coordinator re-ran the acceptance check: the image builds, the example starts against its PostgreSQL with all 18 migrations applied, health answers UP, and `/dev/clock` is denied.
   - The real bucket, Places API and Expo services stay unverified until the owner supplies credentials; DEPLOYMENT §7 gives a check for each.
+
+## D-092 — Final requirement trace: fixes and recorded gaps
+- Date: 2026-11-30 · By: coordinator (trace by two reviewers, fixes by backend-dev and mobile-dev) · Task: P6-07
+- Status: ACTIVE
+- Context: The requirement-by-requirement trace of all 203 PRD ids, in two parts, found 195 IMPLEMENTED, 8 PARTIAL and none NOT DONE. Five of the gaps could be closed within the run. Three need owner input, or a feature of their own.
+- Decision: (1) Fixed in P6-07:
+  - ABU-2: each place category stores a radius class (`WIDE` or `DEFAULT`, V19). The check-in radius follows `checkin.wideAreaRadiusMeters` or `checkin.defaultRadiusMeters` at runtime, and a place override still wins. With the default settings every radius is unchanged. Before, both settings were editable but had no effect.
+  - FEED-2 and CMT-2: the feed card and the comment rows show `@username`. The feed card shows the exact date and time in the device time zone, with the relative time under four weeks.
+  - FEED-8: a compact discover card sits above a non-empty feed while the viewer follows nobody.
+  - UX-3: a monthly winner badge is celebrated once per device, from the viewer's own monthly badges at launch and on returning to the foreground. It uses the D-079 baseline ledger, now shared by challenges and badges.
+  - EXP-7 gained a test proving that place reads never record a visit.
+  (2) Recorded as PARTIAL, with reasons:
+  - PLC-1: there are no place photos. No licensed imagery exists, Google photos are not requested (D-057), and the category tile stands in (H-015).
+  - SET-1: the email address cannot be changed; it is the account's identity anchor in this version. A code-confirmed change flow is future work.
+  - HMT-3: the 81 province plates are generated, with four shared ornaments. Illustrated province art comes through H-011.
+  (3) HANDOFF section 6 holds the full trace table. Sections 7 and 9 list the recorded gaps.
+- Alternatives: An email change flow in the final task (a contract change and a security-sensitive feature with no review time left); seeding place photos without a license; drawing 81 province emblems without the owner's input.
+- Consequences: The owner decides on place photos (H-015) and province art (H-011). An email change flow is a suggested next step. BR-2 and SEED_CATALOG §1 describe the radius classes.

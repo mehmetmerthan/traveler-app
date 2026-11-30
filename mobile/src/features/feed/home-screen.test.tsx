@@ -145,6 +145,25 @@ describe('home feed: empty, error and offline', () => {
     expect(router.push).toHaveBeenLastCalledWith(routes.explore);
   });
 
+  it('shows compact guidance above the cards for a viewer who follows nobody but has check-ins (FEED-8)', async () => {
+    const { release } = await open([feedMock(['c1'], null)], 0);
+    await release();
+    expect(await screen.findByTestId('feed-discover-card')).toBeTruthy();
+    expect(screen.getByText('Find people to follow')).toBeTruthy();
+    // The empty state is not drawn next to cards, and the card sits above the first one.
+    expect(screen.queryByTestId('feed-discover')).toBeNull();
+    expect(cards()).toEqual(['feed-check-in-c1']);
+    await fireEvent.press(screen.getByTestId('feed-discover-card-action'));
+    expect(router.push).toHaveBeenLastCalledWith(routes.search());
+  });
+
+  it('shows no guidance card to a viewer who follows somebody', async () => {
+    const { release } = await open([feedMock(['c1'], null)], 3);
+    await release();
+    await screen.findByTestId('feed-check-in-c1');
+    expect(screen.queryByTestId('feed-discover-card')).toBeNull();
+  });
+
   it('tells a viewer whose followees have not checked in that the feed is quiet', async () => {
     const { release } = await open([feedMock([], null)], 4);
     await release();

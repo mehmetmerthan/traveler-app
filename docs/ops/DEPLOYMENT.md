@@ -154,8 +154,12 @@ runtime settings an administrator changes through the admin API (`docs/ops/ADMIN
 
 - **Engine:** PostgreSQL 18. Create an empty database and a user that owns it; the backend needs no superuser rights and no extension.
 - **Migrations:** Flyway runs at startup, before the application accepts requests, from the SQL files inside the jar
-  (`db/migration/V1` to `V18` today). Hibernate only validates the schema and never changes it. A migration that has been applied is
+  (`db/migration/V1` to `V19` today). Hibernate only validates the schema and never changes it. A migration that has been applied is
   never edited: a change is always a new file.
+- **Upgrading to V19 (P6-07, D-092):** after it, each category's check-in radius follows the BR-2 settings `checkin.defaultRadiusMeters`
+  and `checkin.wideAreaRadiusMeters` through the category's radius class. Before, the seeded categories ignored both settings. If either
+  setting was overridden through `adminUpdateConfig`, the categories of that class use the overridden value from the upgrade on. With
+  the default settings nothing changes.
 - **Before an upgrade:** take a database backup (section 4); read the new migration files in the release, because a migration runs once
   and cannot be taken back by redeploying the old image; deploy one instance first when you run several (a second instance waits on
   the Flyway lock while the first migrates). To roll back an upgrade that migrated, restore the backup taken before it.

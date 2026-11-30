@@ -9,11 +9,11 @@
 
 ## Now
 
-- **Current phase:** P6 — Administration, hardening and handoff
-- **Next task:** P6-07 (coordinator; review required)
+- **Current phase:** complete (all six phases done)
+- **Next task:** none — every roadmap task is done
 - **In flight:** none
-- **Notes:** P6-01 to P6-06 committed. Remaining: P6-07 (final review and handoff).
-- **Last updated:** 2026-11-30 03:45 by the Coordinator
+- **Notes:** All 58 roadmap tasks are DONE, none blocked or skipped. The owner's starting point is docs/plan/HANDOFF.md.
+- **Last updated:** 2026-11-30 04:59 by the Coordinator
 
 ## Tasks
 
@@ -108,7 +108,7 @@
 | P6-04 | End-to-end API journey and fixes | coordinator | DONE | 2026-11-30 02:27 | Smoke of 87 steps (main 80 on the dev database, timetravel 7 on a throwaway database and second backend); every feature area and the admin operations; month rollover via the dev-only clock control; MOBILE-DOCUMENTS 77 of 77; no defect found; PASS with and without --reset; VERIFY-ALL PASS (1674 backend); D-089 |
 | P6-05 | Backend: packaging and operations guide | backend-dev | DONE | 2026-11-30 03:45 | Non-root production image; prod profile with a fail-fast environment check; Compose example (verified by the Coordinator: healthy, 18 migrations, health UP); GCS media adapter; Expo receipts poll (V18); DEPLOYMENT.md; HUMAN_TODO pointers; 1703 backend tests; D-091 |
 | P6-06 | Mobile: build configuration and device run guide | mobile-dev | DONE | 2026-11-30 03:18 | eas.json profiles (configuration only); env-driven app config; Turkish and English permission texts; brand assets from the design system by a reproducible script; MOBILE_RUN.md; Android prebuild check passed, iOS prebuild validated with the Windows platform check bypassed; 119 suites, 1638 tests; D-090 |
-| P6-07 | Final review and handoff | coordinator | TODO | — | From P6-03 (D-078): carry to HANDOFF section 7 the declined viewer state of `Place.obtainableBadges` (place badge rows keep the earned look; needs a contract addition). From P6-02 (D-088): list the accepted audit residuals in HANDOFF section 7 — the count-minus-list hint (BR-12.5), the admin API without a rate limit, admin reads not audited, unverified registrations that never expire, INTERNAL_ERROR logs that may carry a constraint value, the push-token move on re-registration, Argon2 without a concurrency cap, and a dependency advisory check that needs a network |
+| P6-07 | Final review and handoff | coordinator | DONE | 2026-11-30 04:59 | PRD trace of all 203 ids by two reviewers (195 implemented, 8 partial); 5 gaps fixed (ABU-2 radius classes, FEED-2, CMT-2, FEED-8, UX-3) and EXP-7 pinned; 3 recorded (PLC-1, SET-1, HMT-3); HANDOFF.md complete; final review APPROVE (7 MINOR fixed); 1709 backend and 1698 mobile tests; D-092 |
 
 ## Added tasks
 

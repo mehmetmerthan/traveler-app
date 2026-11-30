@@ -230,6 +230,12 @@ class AdminPlaceIT extends PlaceTestBase {
                 Map.of(), adminToken());
         assertThat(list.<List<String>>path("$.data.adminPlaceCategories[*].code")).hasSize(16).startsWith("HISTORIC_SITE", "MUSEUM");
         assertThat(list.<Integer>path("$.data.adminPlaceCategories[8].placeCount")).isEqualTo(1);
+        assertThat(list.<List<Integer>>path("$.data.adminPlaceCategories[?(@.code == 'PARK')].checkInRadiusMeters")).containsExactly(1000);
+        assertThat(list.<List<Integer>>path("$.data.adminPlaceCategories[?(@.code == 'CAFE')].checkInRadiusMeters")).containsExactly(200);
+        settings.set(com.gezgin.common.settings.Settings.CHECKIN_WIDE_AREA_RADIUS_METERS, 1500, null);
+        GraphQlResponse widened = graphql("{ adminPlaceCategories { code checkInRadiusMeters } }", Map.of(), adminToken());
+        assertThat(widened.<List<Integer>>path("$.data.adminPlaceCategories[?(@.code == 'PARK')].checkInRadiusMeters")).containsExactly(1500);
+        assertThat(widened.<List<Integer>>path("$.data.adminPlaceCategories[?(@.code == 'CAFE')].checkInRadiusMeters")).containsExactly(200);
 
         GraphQlResponse changed = graphql(CATEGORY, Map.of("i", Map.of("code", "CAFE", "nameTr", "Kahve Evi", "nameEn", "Coffee House",
                 "iconKey", "coffee-cup")), adminToken());

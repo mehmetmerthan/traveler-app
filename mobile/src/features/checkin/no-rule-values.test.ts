@@ -14,6 +14,10 @@ const roots = [
   'features/places',
   'features/feed',
   'features/social',
+  'features/badges',
+  'features/statistics',
+  'features/profile',
+  'features/notifications',
   'lib/location',
   'lib/media',
 ].map((folder) => path.resolve(__dirname, '../../', folder));
@@ -31,7 +35,7 @@ function sourceFiles(folder: string): string[] {
 describe('no rule values in the app', () => {
   const files = roots.flatMap(sourceFiles);
 
-  it('looks at the check-in, places, feed, social, location and media code', () => {
+  it('looks at the check-in, places, feed, social, badges, statistics, profile, notifications, location and media code', () => {
     expect(files.length).toBeGreaterThan(15);
   });
 

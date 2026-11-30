@@ -35,18 +35,29 @@ class PlaceDirectoryIT extends PlaceTestBase {
     }
 
     @Test
-    void aPlaceOverrideBeatsTheCategoryAndACategoryWithoutRadiusFallsBackToTheSetting() {
+    void aPlaceOverrideBeatsTheCategoryAndTheCategoryClassFollowsTheSettings_BR2() {
         UUID park = insertPlace("GOOGLE", "p3", "Tiny Park", null, 40.0, 30.0, "PARK", clock.instant());
         jdbc.update("UPDATE place SET checkin_radius_m = 75 WHERE id = ?", park);
+        UUID bigPark = insertPlace("GOOGLE", "p5", "Big Park", null, 40.0, 30.0, "PARK", clock.instant());
         UUID other = insertPlace("GOOGLE", "p4", "Odd Place", null, 40.0, 30.0, "OTHER", clock.instant());
-        jdbc.update("UPDATE place_category SET checkin_radius_m = NULL WHERE code = 'OTHER'");
+        settings.set(Settings.CHECKIN_DEFAULT_RADIUS_METERS, 321, null);
+        settings.set(Settings.CHECKIN_WIDE_AREA_RADIUS_METERS, 1234, null);
+
+        assertThat(directory.find(park).orElseThrow().effectiveRadiusMeters()).isEqualTo(75);
+        assertThat(directory.find(bigPark).orElseThrow().effectiveRadiusMeters()).isEqualTo(1234);
+        assertThat(directory.find(other).orElseThrow().effectiveRadiusMeters()).isEqualTo(321);
+    }
+
+    @Test
+    void aFixedCategoryRadiusBeatsTheClassSetting_BR2() {
+        UUID other = insertPlace("GOOGLE", "p6", "Fixed Place", null, 40.0, 30.0, "OTHER", clock.instant());
+        jdbc.update("UPDATE place_category SET checkin_radius_m = 90 WHERE code = 'OTHER'");
         try {
             settings.set(Settings.CHECKIN_DEFAULT_RADIUS_METERS, 321, null);
 
-            assertThat(directory.find(park).orElseThrow().effectiveRadiusMeters()).isEqualTo(75);
-            assertThat(directory.find(other).orElseThrow().effectiveRadiusMeters()).isEqualTo(321);
+            assertThat(directory.find(other).orElseThrow().effectiveRadiusMeters()).isEqualTo(90);
         } finally {
-            jdbc.update("UPDATE place_category SET checkin_radius_m = 200 WHERE code = 'OTHER'");
+            jdbc.update("UPDATE place_category SET checkin_radius_m = NULL WHERE code = 'OTHER'");
         }
     }
 

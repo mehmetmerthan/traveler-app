@@ -259,7 +259,7 @@ gql 'mutation($i: AdminUpdatePlaceInput!) { adminUpdatePlace(input: $i) { id nam
 category is an enum of the contract and of badge and challenge rules; **no category can be created or deleted**. The names (both
 languages, up to 80 characters), the icon key (lower case words joined by `-`, up to 40 characters; the app falls back to a neutral icon for
 a key it does not know) and `active` can change. An inactive category is left out of `placeCategories` (the pickers) and stays on its
-places and in badge conditions. The check-in radius of a category is a seeded number of BR-2 and is not edited here.
+places and in badge conditions. The check-in radius of a category is not edited here: it follows the two BR-2 settings through the category's radius class (`checkin.wideAreaRadiusMeters` for the seven wide-area categories, `checkin.defaultRadiusMeters` for the rest; change them with `adminUpdateConfig`), and `checkInRadiusMeters` shows the current value. A single place can still be given its own radius (the place override, seeded for the landmarks) and then ignores both settings.
 
 ```bash
 gql '{ adminPlaceCategories { code nameTr nameEn iconKey active checkInRadiusMeters sortOrder placeCount } }' '{}'

@@ -499,8 +499,8 @@
     },
     "card": {
       "headerLabel": "{{name}}, {{when}}",
-      "openLabel": "{{name}} kullanıcısının check-in'ini aç, {{when}}",
-      "authorLabel": "{{name}} profilini aç",
+      "openLabel": "{{name}} (@{{username}}) kullanıcısının check-in'ini aç, {{when}}",
+      "authorLabel": "{{name}}, @{{username}}, {{when}}. Profili aç",
       "edited": "Düzenlendi",
       "editedLabel": "Bu check-in düzenlendi",
       "placeLabel": "{{name}}, {{where}}. Yeri aç",
@@ -616,7 +616,7 @@
       "title": "Yorumlar",
       "titleCount": "Yorumlar ({{count}})",
       "open": "Yorumlar",
-      "authorLabel": "{{name}} profilini aç",
+      "authorLabel": "{{name}}, @{{username}}. Profili aç",
       "loading": "Yorumlar yükleniyor",
       "emptyTitle": "Henüz yorum yok",
       "emptyBody": "Sohbeti sen başlat.",
@@ -1373,6 +1373,12 @@
     }
   },
   "badges": {
+    "monthlyCelebration": {
+      "title": "Aylık kazanan rozeti",
+      "step": "{{current}} / {{total}}",
+      "skipAll": "Hepsini geç",
+      "next": "Sonraki"
+    },
     "summary": "{{earned}} / {{total}}",
     "summaryLabel": "{{total}} rozetten {{earned}} tanesi kazanıldı",
     "summaryCaption": "rozet kazanıldı",

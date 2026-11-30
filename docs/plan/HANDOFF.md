@@ -1,49 +1,125 @@
 # Handoff
 
-> **Status: LIVING — written by the Coordinator in task P6-07** (or earlier, if the run has to
-> stop before the roadmap is finished). Until then this is a template. Write for the owner:
-> plain language, exact commands, no assumptions about what they remember.
+> **Status: LIVING — written by the Coordinator in task P6-07 (2026-11-30).** For the owner: what was built, how to
+> run it, what you must provide, what to check on a device, and what is still open.
 
 ---
 
 ## 1. Summary
 
-*(What was built, in one paragraph. Final status line from `bash scripts/status.sh`.
-Date and the last commit id.)*
+Gezgin is built: a Spring Boot backend with PostgreSQL and an Expo React Native app, Turkish first and English second.
+
+**What it does**
+- Accounts with email verification by code.
+- Profiles with privacy.
+- Location-verified check-ins at nearby places, with photos.
+- A personal visit map.
+- Follows, follow requests and blocking.
+- A home feed with likes and comments, and notifications with push.
+- Explore and search.
+- Points, 50 collectible badges and hometown badges, monthly challenges, leaderboards with a monthly close and winner badges, and travel statistics.
+- An admin API with an audit log.
+- A production image and operations guides.
+
+**What was checked**
+- Every roadmap task passed its gate. The reviewed tasks had no open BLOCKER or MAJOR finding at the end.
+- A whole-backend security and privacy audit, with its fixes re-reviewed.
+- An 87-step API journey that runs every mobile GraphQL document against the backend.
+
+**What was not checked:** nothing was run on a phone, and no real Google, Expo, SMTP or cloud service was called. Sections 3 to 5 say what you must provide and check.
+
+**Final state (2026-11-30).**
+- Gate: `bash scripts/verify-all.sh` → `VERIFY-ALL: PASS`, with 1709 backend tests and 1698 mobile tests (120 suites).
+- Journey: `bash scripts/api-smoke.sh` → `API-SMOKE: PASS`, 87 steps, with all 77 mobile documents executed.
+- Commit: this handoff is part of the final commit, `[P6-07] Complete the final review and the handoff`; `git log -1` shows its id. The commit before it is 89b4e39.
+- `bash scripts/status.sh` at that commit prints:
+
+```
+STATE: DONE 58/58 | SKIPPED 0 | BLOCKED 0 | IN_PROGRESS 0 | IN_REVIEW 0 | TODO 0
+REMAINING: 0
+IN_FLIGHT: none
+BLOCKED_IDS: none
+NEXT_TODO: none
+```
 
 ## 2. How to run it
 
-*(Short, exact steps with commands: start local services, start the backend, start the
-mobile app as a development build. Link to `docs/ops/LOCAL_DEV.md`, `docs/ops/MOBILE_RUN.md`
-and `docs/ops/DEPLOYMENT.md` for detail.)*
+You need Docker Desktop, a JDK and Node.js 24 (exact versions: `docs/ops/LOCAL_DEV.md`). Use Git Bash on Windows. From the repository root:
+
+```bash
+bash scripts/dev-up.sh          # PostgreSQL on 127.0.0.1:55432 and the Mailpit mail catcher (http://127.0.0.1:58025)
+bash scripts/backend-run.sh     # the backend, dev profile: http://127.0.0.1:58080/graphql (GraphiQL at /graphiql)
+```
+
+- **Local administrator:** `gezgin.admin` / `DevAdmin-Local-1`. These values are published and local-only.
+- **Verification codes:** they arrive in Mailpit.
+- **Admin API:** `docs/ops/ADMIN_API.md`.
+- **Development clock:** `docs/ops/LOCAL_DEV.md`.
+
+Check everything at any time:
+
+```bash
+bash scripts/verify-all.sh      # every backend and mobile test, last line VERIFY-ALL: PASS
+bash scripts/api-smoke.sh       # the 87-step API journey, last line API-SMOKE: PASS (add --reset for a fresh database)
+bash scripts/status.sh          # the roadmap summary
+bash scripts/dev-down.sh        # stop the local services (add --reset to delete the database)
+```
+
+- **The app on a phone or emulator** is a development build, not Expo Go:
+  - Android: `docs/ops/MOBILE_RUN.md` section 3;
+  - iOS on a Mac: section 4;
+  - an EAS cloud build: section 5.
+- **Production:** `docs/ops/DEPLOYMENT.md`. It covers the image, every environment variable, and how to switch on and verify each real service. Section 10 is a first-deployment checklist.
 
 ## 3. What the owner must provide
 
-*(Summary table of every OPEN item in `HUMAN_TODO.md`: what, why, where it goes.)*
+Every open item of `docs/plan/HUMAN_TODO.md`, which has the details:
+
+| Item | What | Why | Where it goes |
+|---|---|---|---|
+| H-001 | Google Places API key (server) | Real nearby and text place search | `GEZGIN_PLACES_PROVIDER=google`, `GEZGIN_PLACES_GOOGLE_API_KEY`. DEPLOYMENT §2.5 and §7.1 |
+| H-002 | Google Maps SDK keys for Android and iOS | Map tiles in the app | `GOOGLE_MAPS_ANDROID_API_KEY`, `GOOGLE_MAPS_IOS_API_KEY` in `mobile/.env` or the build environment. MOBILE_RUN §7 |
+| H-003 | Expo account and project | Cloud builds and the Expo push service | `EAS_PROJECT_ID`; on the backend `GEZGIN_PUSH_SENDER=expo`. MOBILE_RUN §5 and §7; DEPLOYMENT §2.6 and §7.3 |
+| H-004 | Firebase project | Push on Android | `GOOGLE_SERVICES_JSON`; FCM credentials through `eas credentials`. MOBILE_RUN §7 |
+| H-005 | Apple Developer account | iPhone builds, iOS push, App Store | APNs through `eas credentials`; builds on a Mac or with EAS. MOBILE_RUN §4, §5 and §7 |
+| H-006 | SMTP provider | Real verification and reset emails | `SPRING_MAIL_HOST`, `GEZGIN_MAIL_FROM` and the other `SPRING_MAIL_*` values. DEPLOYMENT §2.2 and §7.2 |
+| H-007 | Cloud bucket for photos | Media storage in production | `GEZGIN_MEDIA_STORAGE_TYPE=gcs`, `GEZGIN_MEDIA_STORAGE_GCS_BUCKET`, `GEZGIN_MEDIA_STORAGE_GCS_CREDENTIALS_JSON`. DEPLOYMENT §2.7 and §7.4 |
+| H-008 | Device QA | Nothing was run on a device | The checklist in section 4; how to run the app for it: MOBILE_RUN §10 |
+| H-009 | Legal texts | Privacy policy and terms in Turkish and English | `backend/src/main/resources/static-pages/*.txt`, then rebuild the image (DEPLOYMENT §10) |
+| H-010 | Confirm the app identity | Identifiers cannot change after a store release | `mobile/app.config.ts`, `mobile/locales/*.json`. MOBILE_RUN §9 |
+| H-011 | Optional: custom badge artwork | Illustrated badges instead of the generated ones | `mobile/src/ui/components/badge-art/`. DESIGN_SYSTEM §11 |
+| H-012 | Optional: a git remote | Off-machine backup | git configuration |
+| H-013 | Production secrets and the administrator | Deployment | `GEZGIN_TOKEN_SECRET`, `SPRING_DATASOURCE_*`, `GEZGIN_AUTH_ADMIN_*`. DEPLOYMENT §2.1, §2.3 and §8 |
+| H-014 | Confirm the Google Places storage reading | The provider's terms (BR-18.3) | `docs/ops/PLACES.md`; the `places.cacheRefreshDays` setting (at most 30) |
+| H-015 | Optional: place photos | A photo on the place screen (PLC-1); today the category tile stands in | Licensed landmark pictures, or a decision to enable Google place photos with attribution (D-092) |
 
 ## 4. Device QA checklist
 
-Nothing in this project was run on a phone or emulator. Check each item on a device and
-note what should change. *(Assemble from every DEVICE_QA_ITEMS list reported by mobile-dev,
-grouped by flow. One line per check: where to go, what to do, what you should see.)*
+Nothing in this project was run on a phone or emulator.
 
-- [ ] First launch, intro, registration, email code, sign in
-- [ ] Permissions: location, camera, photos, notifications — allow and deny paths
-- [ ] Check-in: nearby list, search, compose with photos, result and celebration
-- [ ] Feed, likes, comments, photo viewer and zoom
-- [ ] Profiles, follow, private account behavior, blocking, reporting
-- [ ] Explore, search, place detail, city page
-- [ ] Personal map: markers, clustering, marker details
-- [ ] Badges, hometown, challenges, leaderboard, statistics
-- [ ] Notifications and push
-- [ ] Settings, language switch, sign out, delete account
-- [ ] Small and large screens, larger system font size, reduce motion
-- *(replace with the detailed list)*
+1. Install a development build (`docs/ops/MOBILE_RUN.md` sections 3 to 5) and start the backend (section 2 above).
+2. Sign in with a test account. Verification codes arrive in Mailpit at http://127.0.0.1:58025.
+3. Work through the flows below. Each flow names the detailed blocks underneath that hold its checks; every line there is one check: where to go, what to do, and what you should see.
+4. Note what should change and report it (H-008). The development clock control (`docs/ops/LOCAL_DEV.md`) helps with month-based features such as the monthly close.
 
-### Collected during the run
+| Flow | Detailed checks (blocks below) |
+|---|---|
+| Install, first launch, intro, registration, email code, sign in | P0-05, P1-04, P2-03, P6-06 |
+| Permissions: location, camera, photos, notifications, allow and deny | P1-04, P3-04, P4-09, P6-06 |
+| Check-in: nearby list, search, compose with photos, result and celebration | P3-04, P5-08, P6-03 |
+| Feed, likes, comments, photo viewer and zoom | P3-06, P4-06, P6-03, P6-07 |
+| Profiles, follow, private accounts, blocking, reporting | P2-06, P4-07, P4-10 |
+| Explore, search, place detail, city page | P3-05, P4-08 |
+| Personal map: markers, clustering, marker details | P3-08 |
+| Badges, hometown, challenges, leaderboard, statistics | P5-07, P5-09, P5-10, P5-11, P6-07 |
+| Notifications and push | P4-09, P5-10, P6-03 |
+| Settings, language switch, sign out, delete account | P2-06, P6-03 |
+| Look and feel: theme, components, navigation, icon, splash | P1-01, P1-02, P1-03, P6-06 |
+| Small and large screens, largest font size, screen readers, reduce motion | P1-02, P6-03, and the accessibility lines of each block |
 
-*(Raw DEVICE_QA_ITEMS as each mobile task reports them; P6-07 regroups them by flow into
-the list above.)*
+### Detailed checks by task
+
+These are the checks each mobile task reported, in build order.
 
 **P0-05 — Mobile skeleton**
 - [ ] Install a development build: the app launches to the "Gezgin" status screen with no red screen.
@@ -306,31 +382,319 @@ the list above.)*
   - the EAS commands, which were never executed in this run;
   - the preview and production profiles, which the EAS service has not validated (let EAS generate the Android keystore when asked).
 
+**P6-07 — Final requirement fixes** (usernames and exact times, discover guidance, monthly winner celebration)
+- [ ] The check-in card header in the feed, the journal and the detail screen:
+  - three lines: the name, `@username`, and the relative time with the exact date and time;
+  - nothing clips or overlaps at the largest font scale on a narrow phone;
+  - both formats read naturally: Turkish ("20 Kas 2026, 14:05") and English ("Nov 20, 2026 at 2:05 PM");
+  - the exact time matches the phone's clock and time zone.
+- [ ] Comment rows in a narrow column with long names: the name, `@username` and the time wrap cleanly.
+- [ ] A brand-new user who has checked in once and follows nobody:
+  - the "find people" guidance card shows above the first feed card, and its spacing, icon and button look right;
+  - "Find people" opens search;
+  - the card disappears after the first follow and a return to Home.
+- [ ] Monthly winner celebration, with a test account that receives a monthly winner badge after installing (the development clock control can close a month, `docs/ops/LOCAL_DEV.md`):
+  - the celebration plays once, with the medal art, the month and the points;
+  - it does not replay on relaunch, and a fresh install does not replay old badges;
+  - with several badges, "Next" and "Skip all" work;
+  - bringing the app to the foreground after a monthly close triggers it, also with reduce motion on.
+- [ ] A screen reader reads the new labels: the check-in header, the author link and the comment author link.
+- [ ] The profile cover still has square corners (the new `radii.none` token).
+
 ## 5. Unverified areas
 
-*(Everything from TESTING §5 with its current status: maps, places provider, push, real
-email, cloud storage, native modules, store builds.)*
+| Area | Status | What to do |
+|---|---|---|
+| Rendering and layout | Never seen on a screen. Component tests, the accessibility scans and a production bundle check pass. | Run the checklist in section 4 (MOBILE_RUN §10). |
+| Native modules (maps, camera, location, notifications, secure storage) | Never run on a device. Each one sits behind a small wrapper with tests. | Install a development build (MOBILE_RUN §3–§5), then section 4. |
+| Google Maps and Places | Never called with a real key. The Places adapter is tested against documented response shapes. | H-002 (MOBILE_RUN §7), then H-001 (DEPLOYMENT §7.1): a nearby search near Sultanahmet must store a GOOGLE place with `province_code` 34. |
+| Push delivery | Never sent to a device. The Expo adapter and the receipts poll are tested against fakes. | H-003, H-004 and H-005 (MOBILE_RUN §7, "Push notifications end to end"; DEPLOYMENT §7.3). |
+| Email delivery to real inboxes | In development, mail goes to Mailpit. In P6-05 the production image delivered a registration code to a Mailpit container, which proves the variables bind. | H-006 (DEPLOYMENT §7.2): register a test account and check the inbox. |
+| Cloud media storage | The Cloud Storage adapter is tested against a fake. | H-007 (DEPLOYMENT §7.4). |
+| App store builds | Configuration only (`mobile/eas.json`); no `eas` command was ever run. The Android native project generation check passed. The iOS check passed only with Expo's Windows platform test bypassed, so no Xcode build was ever made. | H-003 and H-005: build with EAS or on a Mac (MOBILE_RUN §4–§5). |
+| Dependency advisories | Not checked: there was no network for an advisory database. | DEPLOYMENT §9. |
 
 ## 6. Requirement trace
 
-*(Table produced in P6-07: one row per PRD requirement id — IMPLEMENTED / PARTIAL / NOT
-DONE — where it is implemented, where it is tested, notes.)*
+Every PRD requirement id, traced in P6-07 by two independent reviewers against the code, the tests and the API smoke. Five
+gaps were fixed in the same task (D-092). Result: **200 IMPLEMENTED, 3 PARTIAL, 0 NOT DONE** (203 ids).
+
+- "Device QA: Pn-nn" names the block in section 4 that confirms a behaviour only a device can show.
+- Paths: `B/` is `backend/src/main/java/com/gezgin/` and `M/` is `mobile/src/features/`.
+- Test names are classes under `backend/src/test/java/com/gezgin/`, files under `mobile/src/`, or smoke modules under `scripts/smoke/`.
 
 | Requirement | Status | Implementation | Tests | Notes |
 |---|---|---|---|---|
-| | | | | |
+| PLAT-1 | IMPLEMENTED | `mobile/app.config.ts`, `mobile/eas.json` | `build-config.test.ts`, `app-config.test.ts` | The Android prebuild check passed. The iOS prebuild check passed only with Expo's Windows platform test bypassed, so the iOS native build is unverified (D-090). Device QA: P6-06. |
+| PLAT-2 | IMPLEMENTED | `B/common/i18n/`, `B/place/` (country codes, names) | `PlaceSeedIT`, `VisitMapIT` | Places and countries abroad are supported (BR-1.3, D-062). |
+| UX-1 | IMPLEMENTED | `M/shell/`, `M/checkin/` | `app-navigation.test.tsx`, `check-in-flow.test.tsx` | Device QA: P1-01, P1-03. |
+| UX-2 | IMPLEMENTED | `mobile/src/ui/components/`, `mobile/eslint-rules/` | the `no-raw-style-values` lint rule, theme parity tests | Device QA: P1-02. |
+| UX-3 | IMPLEMENTED | `mobile/src/ui/components/celebration.tsx`, `M/checkin/use-result-celebration.tsx`, `M/challenges/use-challenge-celebrations.ts`, `M/badges/use-monthly-badge-celebrations.tsx` | `celebration.test.tsx`, `result-screen.test.tsx`, `challenge-celebrations.test.tsx`, `monthly-badge-celebrations.test.tsx` | Celebrations for badges and challenges earned in a check-in, challenges completed elsewhere (D-079), and monthly winner badges, each once per device (P6-07, D-092). Device QA: P5-08, P5-10, P6-07. |
+| UX-4 | IMPLEMENTED | `mobile/locales/`, `mobile/src/lib/i18n/`, `B/common/i18n/` | `i18n:check` in the gate, language tests | Turkish default, English second. Device QA: P2-06, P6-03. |
+| UX-5 | IMPLEMENTED | `docs/architecture/DESIGN_SYSTEM.md`, `mobile/src/ui/theme/` | theme parity tests | D-007, D-040. |
+| NAV-1 | IMPLEMENTED | `mobile/app/(app)/(tabs)/_layout.tsx`, `M/shell/main-tab-bar.tsx` | `app-navigation.test.tsx` | Device QA: P1-03. |
+| NAV-2 | IMPLEMENTED | `M/shell/main-tab-bar.tsx` | `app-navigation.test.tsx` | The raised check-in button is a rendering check. Device QA: P1-03. |
+| NAV-3 | IMPLEMENTED | `M/feed/home-screen.tsx`, `M/notifications/notification-bell.tsx` | `home-screen.test.tsx`, `notifications-screen.test.tsx` | |
+| NAV-4 | IMPLEMENTED | `M/challenges/challenges-entry.tsx` (Home and Profile) | `route-map.test.tsx`, challenges tests | |
+| AUTH-1 | IMPLEMENTED | `M/auth/auth-schemas.ts`, `B/identity/AuthService.java` | `RegistrationIT`, `auth-screens.test.tsx` | |
+| AUTH-2 | IMPLEMENTED | `B/identity/IdentityRepository.java`, `V2__identity.sql` | `RegistrationIT` | Unique, case-insensitive, also under concurrency. |
+| AUTH-3 | IMPLEMENTED | `B/identity/AuthService.java`, `IdentityMailer.java`, `M/auth/` | `VerificationIT`, `phase2-identity-profile.mjs` | Six-digit code (D-013). Real inbox delivery needs H-006. Device QA: P2-03. |
+| AUTH-4 | IMPLEMENTED | `B/identity/AuthService.java`, `M/auth/session-source.ts`, `M/settings/account-screens.tsx` | `SessionIT`, `VerificationIT`, `AccountErasureIT`, `BruteForceIT` | Device QA: P2-03. |
+| AUTH-5 | IMPLEMENTED | `B/identity/AuthService.java` (one transaction) | `RegistrationIT` | BR-16.5. |
+| AUTH-6 | IMPLEMENTED | `B/identity/IdentityRepository.java` (zeroed `user_stats`) | `RegistrationIT` | |
+| PERM-1 | IMPLEMENTED | `M/auth/intro-screen.tsx` | `intro-screen.test.tsx` | Device QA: P2-03. |
+| PERM-2 | IMPLEMENTED | `mobile/src/lib/permissions/`, `M/checkin/compose-photos.tsx`, `M/notifications/push-opt-in.tsx` | `permissions.test.ts`, `use-permission.test.ts` | Asked at the point of use after an explanation. Photos use the system picker without a library permission (D-045, D-090). Device QA: P1-04, P6-06. |
+| PERM-3 | IMPLEMENTED | `M/checkin/nearby-screen.tsx`, `M/explore/nearby-opt-in.tsx`, `M/map/` | `nearby-screen.test.tsx`, `explore-screen.test.tsx`, `no-location.test.ts` | Only the check-in needs location. Device QA: P3-04, P4-08. |
+| PERM-4 | IMPLEMENTED | `M/checkin/location-notice.tsx`, `mobile/src/lib/permissions/` | `nearby-screen.test.tsx`, `permissions.test.ts` | Denied and blocked states with "Open settings". Device QA: P1-04, P3-04. |
+| FEED-1 | IMPLEMENTED | `B/feed/FeedRepository.java`, `M/feed/use-home-feed.ts` | `HomeFeedIT`, `M/feed/home-screen.test.tsx`, `phase4-social.mjs` | Keyset on (created_at, id), filtered in SQL by the visibility policy; the viewer's own check-ins included (BR-13.1, D-069). |
+| FEED-2 | IMPLEMENTED | `M/checkin/check-in-card.tsx`, `M/social/check-in-card-footer.tsx` | `M/checkin/check-in-card.test.tsx` (FEED-2 block), `home-screen.test.tsx` | Avatar, name, `@username`, place, city, the relative time and the exact date and time (device time zone), caption, photos, counts, like and comment buttons. Fixed in P6-07 (D-092). Device QA: P6-07. |
+| FEED-3 | IMPLEMENTED | `check-in-card.tsx` (`onPressAuthor`), `M/social/use-open-profile.ts` | `home-screen.test.tsx`, `social-navigation.test.tsx` | Avatar and name open the profile; the own id goes to the profile tab. |
+| FEED-4 | IMPLEMENTED | `check-in-card.tsx` (place line) | `home-screen.test.tsx` | |
+| FEED-5 | IMPLEMENTED | `M/checkin/photo-carousel.tsx` | `check-in-card.test.tsx` | Device QA: P3-06 carousel. |
+| FEED-6 | IMPLEMENTED | `M/checkin/photo-viewer.tsx`, `zoomable-image.tsx`, `zoom-math.ts` | `photo-viewer.test.tsx`, `photo-viewer-screen.test.tsx`, `zoom-math.test.ts` | Device QA: P3-06 photo viewer. |
+| FEED-7 | IMPLEMENTED | `M/feed/home-screen.tsx` (refresh control, merge policy D-065) | `home-screen.test.tsx` | Device QA: P4-06 feed scrolling. |
+| FEED-8 | IMPLEMENTED | `M/feed/feed-parts.tsx` (`FeedEmpty`, `FeedDiscoverCard`), `home-screen.tsx` | `home-screen.test.tsx`, `HomeFeedIT` | Guidance in the empty feed, and a compact discover card above a non-empty feed while the viewer follows nobody. Fixed in P6-07 (D-092). Device QA: P6-07. |
+| CHK-1 | IMPLEMENTED | `M/checkin/use-device-position.ts` | `nearby-screen.test.tsx`, `check-in-flow.test.tsx` | Device QA: P3-04 (real GPS). |
+| CHK-2 | IMPLEMENTED | `B/place/PlaceService.java`, `M/checkin/nearby-screen.tsx`, `M/places/place-row.tsx` | `PlaceQueriesIT`, `nearby-screen.test.tsx` | |
+| CHK-3 | IMPLEMENTED | `B/place/PlaceService.java` | `PlaceQueriesIT`, `GeoSqlAgreementIT` | Nearest first (D-057). |
+| CAT-1 | IMPLEMENTED | `V6__place.sql`, `B/place/PlaceCategoryCode.java`, category icons | `PlaceSeedIT`, category icon tests | 16 categories in Turkish and English. Device QA: P1-01. |
+| CHK-4 | IMPLEMENTED | `B/place/PlaceService.java`, `M/checkin/nearby-screen.tsx` | `PlaceQueriesIT`, `TextFoldingSqlIT`, `nearby-screen.test.tsx` | Turkish-folded name search inside the nearby radius (D-058). |
+| CHK-5 | IMPLEMENTED | `B/place/GooglePlacesProvider.java`, `PlaceProviderConfig.java`, `M/map/map-surface.tsx` | `GooglePlacesProviderTest`, `GooglePlacesParserTest`, `PlaceRemoteProviderIT` | The database adapter is the default (D-005, D-017). Live Google calls need H-001, H-002, H-014. Device QA: P3-05, P3-08. |
+| CHK-6 | IMPLEMENTED | `B/place/PlaceStore.java`, `uq_place_provider_external` | `PlaceRemoteProviderIT`, `PlaceSeedIT` | No duplicate places (BR-18.6). |
+| CHK-7 | IMPLEMENTED | `M/checkin/compose-screen.tsx`, `compose-photos.tsx` | `compose-screen.test.tsx` | Device QA: P3-04. |
+| CHK-8 | IMPLEMENTED | `B/checkin/CheckInValidation.java` | `CheckInCreateIT`, `compose-screen.test.tsx` | |
+| CHK-9 | IMPLEMENTED | `B/checkin/CheckInValidation.java`, setting `checkin.maxPhotos` | `CheckInCreateIT`, `no-rule-values.test.ts` | The app reads the limit from `checkInRules`. |
+| CHK-10 | IMPLEMENTED | `M/checkin/compose-photos.tsx`, `use-compose-photos.ts` | `compose-screen.test.tsx`, `compose-store.test.ts` | Device QA: P3-04. |
+| CHK-11 | IMPLEMENTED | `B/checkin/CheckInService.java`, the gamification listeners, `M/checkin/result-screen.tsx` | `CheckInCreateIT`, `PointsIT`, `BadgesIT`, `ChallengesIT`, `phase3-places-checkins.mjs`, `phase5-gamification.mjs` | All eleven steps in one transaction (BR-5). |
+| CHK-12 | IMPLEMENTED | `M/checkin/result-parts.tsx`, `use-count-up.ts` | `result-screen.test.tsx` | |
+| CHK-13 | IMPLEMENTED | `M/checkin/use-result-celebration.tsx`, `mobile/src/ui/components/celebration.tsx` | `result-screen.test.tsx`, `celebration.test.tsx` | Device QA: P5-08. |
+| CHK-14 | IMPLEMENTED | `B/checkin/CheckInService.java`, `M/checkin/check-in-edit-screen.tsx` | `CheckInEditIT`, `check-in-edit-screen.test.tsx` | Device QA: P3-06. |
+| CHK-15 | IMPLEMENTED | `B/checkin/CheckInService.java`, `M/checkin/use-delete-check-in.ts` | `CheckInDeleteIT`, `check-in-detail-screen.test.tsx` | |
+| CHK-16 | IMPLEMENTED | `B/checkin/CheckInAccess.java` | `CheckInEditIT`, `CheckInDeleteIT` | |
+| CHK-17 | IMPLEMENTED | `B/checkin/CheckInService.java`, `B/gamification/PointLedger.java`, `ChallengeEngine.java` | `CheckInDeleteIT`, `PointsIT`, `ChallengesIT`, `CheckInMonthlyCloseRaceIT` | Points reversed, challenges recounted, badges kept. |
+| LIKE-1 | IMPLEMENTED | `B/feed/LikeService.java` | `LikesIT` | A hidden, deleted or unknown check-in gives NOT_FOUND. |
+| LIKE-2 | IMPLEMENTED | `LikeService.java`, `B/notification/NotificationListeners.java`, `M/social/like-button.tsx` | `LikesIT`, `NotificationsIT`, `like-button.test.tsx`, `phase4-social.mjs` | Device QA: P4-06 like animation and haptic. |
+| LIKE-3 | IMPLEMENTED | `LikeService.java`, `M/social/like-controller.ts` | `LikesIT`, `like-button.test.tsx` | Idempotent unlike; the unread notification is removed (BR-14.2, D-071). |
+| LIKE-4 | IMPLEMENTED | `V10__likes_comments.sql` (unique key), `LikeService.java` | `LikesIT`, `FeedConcurrencyIT`, `phase4-social.mjs` | |
+| LIKE-5 | IMPLEMENTED | `LikeService.java` (likers), `M/social/likers-screen.tsx` | `LikesIT`, `likers-screen.test.tsx` | Hidden and blocked users are left out of the list; the counter keeps them (D-064). |
+| LIKE-6 | IMPLEMENTED | `LikeService.java`, `NotificationListeners.java` | `LikesIT`, `phase4-social.mjs` | No notification for the owner's own like. |
+| CMT-1 | IMPLEMENTED | `B/feed/CommentService.java`, `M/social/comments-section.tsx`, `comment-composer.tsx` | `CommentsIT`, `comments-section.test.tsx`, `phase4-social.mjs` | |
+| CMT-2 | IMPLEMENTED | `M/social/comment-row.tsx` | `comments-section.test.tsx` | Avatar, name, `@username`, text, date. Fixed in P6-07 (D-092). Device QA: P6-07. |
+| CMT-3 | IMPLEMENTED | `CommentService.java`, `NotificationListeners.java` | `CommentsIT`, `NotificationsIT`, `phase4-social.mjs` | |
+| CMT-4 | IMPLEMENTED | `CommentService.java` (soft delete), `comment-row.tsx` (`viewerCanDelete`) | `CommentsIT`, `comments-section.test.tsx` | |
+| CMT-5 | IMPLEMENTED | `CommentService.java` (author or check-in owner) | `CommentsIT` | |
+| CMT-6 | IMPLEMENTED | `CommentService.java` (trim, then `VALIDATION_FAILED`), `comment-composer.tsx` | `CommentsIT`, `comments-section.test.tsx` | |
+| CMT-7 | IMPLEMENTED | `CommentService.java` (per-minute limit, duplicate rule), control-character check, reports | `CommentsIT`, `ControlCharactersIT`, `ReportIT` | Limits from BR-2 at runtime. |
+| EXP-1 | IMPLEMENTED | `B/place/ExploreService.java`, `B/social/UserSearch.java`, `M/explore/`, `M/search/` | `ExploreIT`, `UserSearchIT`, `explore-screen.test.tsx`, `phase7-explore-places.mjs` | |
+| EXP-2 | IMPLEMENTED | `M/search/use-unified-search.ts`, `search-groups.tsx` | `search-screen.test.tsx`, `UserSearchIT`, `CityIT` | Users, places and cities as three groups (D-068). |
+| EXP-3 | IMPLEMENTED | `B/social/UserSearch.java`, `search-groups.tsx` | `UserSearchIT`, `search-screen.test.tsx`, `phase4-social.mjs` | Turkish-folded matching on names and username. |
+| EXP-4 | IMPLEMENTED | `B/place/PlaceController.java`, `M/places/place-screen.tsx` | `PlaceQueriesIT`, `place-screen.test.tsx`, `phase7-explore-places.mjs` | |
+| EXP-5 | IMPLEMENTED | `ExploreService.java`, `ExploreRepository.java`, `M/explore/explore-screen.tsx` | `ExploreIT`, `explore-screen.test.tsx`, `phase7-explore-places.mjs` | Device QA: P4-08. |
+| EXP-6 | IMPLEMENTED | `ExploreService.java` (city and place groups), `M/city/` | `CityIT`, `city-screen.test.tsx`, `phase7-explore-places.mjs` | Groups LANDMARKS, HISTORIC_TOURIST, OTHER (D-073). Device QA: P4-08. |
+| EXP-7 | IMPLEMENTED | Read paths write no visit; only `CheckInService` writes `user_place_visit` | `PlaceQueriesIT` (`readingPlacesNeverRecordsAVisitOrChangesTheStats_EXP7`), `phase7-explore-places.mjs` | Reading a place, nearby places, search and explore twice leaves the visits and statistics unchanged (P6-07). |
+| PLC-1 | PARTIAL | `B/place/PlaceService.java`, `M/places/place-screen.tsx`, `place-hero.tsx` | `PlaceQueriesIT`, `place-screen.test.tsx`, `phase7-explore-places.mjs` | Every element except the photo. No place has a photo: no licensed imagery exists, and Google photos are deliberately not stored (D-057). The designed category tile stands in (D-092; section 7, H-015). Device QA: P3-05. |
+| PLC-2 | IMPLEMENTED | `B/gamification/BadgeController.java`, `M/places/place-badges.tsx` | `BadgesIT`, `PlaceQueriesIT`, `place-screen.test.tsx` | |
+| PRF-1 | IMPLEMENTED | `M/profile/profile-header.tsx`, `profile-screen.tsx` | `profile-screen.test.tsx`, `ProfileReadIT` | Device QA: P2-06. |
+| PRF-2 | IMPLEMENTED | `M/profile/profile-screen.tsx` | `profile-screen.test.tsx` | Overview and Check-ins tabs. |
+| PRF-3 | IMPLEMENTED | `M/profile/profile-overview.tsx`, `M/badges/overview-badges.tsx`, `M/map/visit-map-preview.tsx` | `profile-screen.test.tsx`, `visit-map-preview.test.tsx` | Device QA: P5-09. |
+| PRF-4 | IMPLEMENTED | `M/checkin/use-user-check-ins.ts`, `journal-parts.tsx`, `B/checkin/CheckInQueries.java` | `CheckInReadIT`, `profile-screen.test.tsx` | |
+| PRF-5 | IMPLEMENTED | `B/profile/`, `M/profile/edit-profile-screen.tsx`, `M/settings/preference-screens.tsx` | `ProfileEditIT`, `ProfilePrivacyIT`, `edit-profile-screen.test.tsx` | Device QA: P2-06. |
+| PRF-6 | IMPLEMENTED | `B/profile/`, `M/profile/social-links.ts` | `ProfileEditIT`, `edit-profile-screen.test.tsx` | Seven platforms, https only. |
+| PRF-7 | IMPLEMENTED | `B/profile/`, `B/identity/IdentityRepository.java` | `ProfileEditIT`, `edit-profile-screen.test.tsx` | |
+| OPR-1 | IMPLEMENTED | `M/profile/user-profile-screen.tsx` | `user-profile-screen.test.tsx` | |
+| OPR-2 | IMPLEMENTED | `B/profile/`, `B/social/VisibilityPolicy.java`, `M/profile/user-profile-screen.tsx` | `ProfileReadIT`, `VisibilityMatrixIT`, `user-profile-screen.test.tsx` | |
+| OPR-3 | IMPLEMENTED | `M/social/follow-button.tsx` | `user-profile-screen.test.tsx`, `follow-cache.test.tsx`, `FollowIT` | |
+| FLW-1 | IMPLEMENTED | `B/social/SocialService.java`, `SocialGraph.java` | `FollowIT`, `phase4-social.mjs` | |
+| FLW-2 | IMPLEMENTED | `SocialService.java`, `M/social/follow-button.tsx`, `follow-requests-screen.tsx` | `FollowIT`, `follow-lists.test.tsx`, `phase4-social.mjs` | Follow, unfollow, lists, accept, reject, cancel. |
+| FLW-3 | IMPLEMENTED | `SocialService.java`, a database check constraint | `FollowIT` | No self-follow. |
+| FLW-4 | IMPLEMENTED | `V9__social.sql` (unique keys) | `FollowIT`, `SocialConcurrencyIT` | |
+| FLW-5 | IMPLEMENTED | `SocialService.java` (counters in the same transaction), `M/social/follow-cache.ts` | `FollowIT`, `BlockIT`, `follow-cache.test.tsx` | Device QA: P4-07. |
+| PRV-1 | IMPLEMENTED | `B/profile/ProfileService.java`, `M/settings/preference-screens.tsx` | `ProfileEditIT`, `PrivacySwitchIT`, `preference-screens.test.tsx` | |
+| PRV-2 | IMPLEMENTED | `B/social/VisibilityPolicy.java` | `VisibilityMatrixIT`, `FollowIT` | |
+| PRV-3 | IMPLEMENTED | `VisibilityPolicy.java`, `M/profile/user-profile-screen.tsx` | `VisibilityMatrixIT`, `PrivacySwitchIT`, `user-profile-screen.test.tsx` | Device QA: P4-07. |
+| PRV-4 | IMPLEMENTED | `VisibilityPolicy.java` (Java and SQL forms) | `VisibilityMatrixIT`, `PrivacyEnumerationIT` | One policy, both forms tested to agree. |
+| PRV-5 | IMPLEMENTED | `VisibilityPolicy.java`, `B/media/MediaController.java` | `PrivacyEnumerationIT`, `phase4-social.mjs` | Every root, REST path and media path probed. |
+| MAP-1 | IMPLEMENTED | `B/checkin/VisitMapQueries.java`, `M/map/visit-map-screen.tsx` | `VisitMapIT`, `visit-map-screen.test.tsx` | Device QA: P3-08. |
+| MAP-2 | IMPLEMENTED | `B/checkin/VisitMapQueries.java`, `M/map/regions-sheet.tsx` | `VisitMapIT`, `visit-map-screen.test.tsx` | D-062, D-063. |
+| MAP-3 | IMPLEMENTED | `M/map/place-visits-sheet.tsx` | `visit-map-screen.test.tsx` | |
+| MAP-4 | IMPLEMENTED | `user_place_visit`, `M/map/place-visits-sheet.tsx` | `VisitMapIT`, `CheckInCreateIT` | One marker per place. |
+| MAP-5 | IMPLEMENTED | `M/map/map-zoom-controls.tsx`, `map-surface.tsx` | `map-surface.test.tsx`, `visit-map-screen.test.tsx` | Device QA: P3-08. |
+| MAP-6 | IMPLEMENTED | `M/map/clustering.ts`, `use-clustered-markers.ts` | `clustering.test.ts` | D-063. Device QA: P3-08. |
+| MAP-7 | IMPLEMENTED | `B/checkin/CheckInService.java`, `M/places/use-refetch-on-refocus.ts` | `VisitMapIT`, `visit-map-screen.test.tsx` | Device QA: P3-08. |
+| MAP-8 | IMPLEMENTED | `M/map/` (no location import) | `no-location.test.ts` | D-063. |
+| PTS-1 | IMPLEMENTED | `B/gamification/CheckInPointsListener.java`, `PointLedger.java` | `PointsIT`, `BadgesIT`, `ChallengesIT` | |
+| PTS-2 | IMPLEMENTED | `V13__points.sql` (seed), `PointRules.java` | `PointsIT`, `phase5-gamification.mjs` | Amounts match SEED_CATALOG §2. |
+| PTS-3 | IMPLEMENTED | `PointRules.java` (read on every use), `PointRuleAdmin.java` | `PointsIT`, `AdminConfigIT`, `phase8-admin.mjs`, `no-rule-values.test.ts` | No point amount in the app. |
+| PTS-4 | IMPLEMENTED | `PointLedger.java` | `PointsIT` | Totals equal the ledger. |
+| PTS-5 | IMPLEMENTED | `PointLedger.java`, `PointHistoryService.java` | `PointsIT`, `phase5-gamification.mjs` | |
+| PTS-6 | IMPLEMENTED | `PointLedger.java`, a database unique key | `PointsIT`, `CheckInConcurrencyIT` | |
+| BDG-1 | IMPLEMENTED | `V14__badges.sql` (seed), `B/gamification/BadgeCatalog.java` | `BadgesIT` | 25 landmark, 12 city, 13 achievement badges. |
+| BDG-2 | IMPLEMENTED | `BadgeEngine.java`, `BadgeRule.java` | `BadgesIT` | |
+| BDG-3 | IMPLEMENTED | `badge.graphqls`, `mobile/src/ui/components/badge-art/` | `BadgesIT`, `badge-art.test.tsx` | Generated artwork (D-011, D-075; H-011). |
+| BDG-4 | IMPLEMENTED | `BadgeEngine.java`, `LandmarkZones.java` | `BadgesIT`, `LandmarkZonesTest`, `phase5-gamification.mjs` | Flagged check-ins earn no place badge (D-080). |
+| BDG-5 | IMPLEMENTED | `BadgeEngine.java` (`CITY_VISIT`) | `BadgesIT` | |
+| BDG-6 | IMPLEMENTED | `BadgeEngine.java`, `BadgeMetrics.java` | `BadgesIT`, `AdminBadgesIT` | Every BR-7.3 rule at its threshold. |
+| BDG-7 | IMPLEMENTED | `M/badges/badge-collection-screen.tsx`, `badge-tile.tsx` | `badge-collection-screen.test.tsx`, `BadgesIT` | Device QA: P5-07, P5-09. |
+| BDG-8 | IMPLEMENTED | `M/badges/badge-screen.tsx` | `badge-screen.test.tsx`, `BadgesIT` | Device QA: P5-09. |
+| BDG-9 | IMPLEMENTED | `V14__badges.sql` (unique key), `BadgeEngine.java` | `BadgesIT` | Earned once, also under concurrency. |
+| HMT-1 | IMPLEMENTED | `B/profile/ProfileService.java` | `BadgesIT` | The hometown is a profile attribute. |
+| HMT-2 | IMPLEMENTED | `ProfileService.java`, `M/profile/hometown-screen.tsx`, `profile-header.tsx` | `ProfileEditIT`, `ProvinceSeedIT`, `hometown-screen.test.tsx`, `phase6-account-settings.mjs` | Device QA: P2-06, P5-09. |
+| HMT-3 | PARTIAL | `mobile/src/ui/components/badge-art/badge-art.tsx`, `provinces.ts` | `badge-art.test.tsx`, `ProvinceSeedIT` | Each province has its own artwork key and a distinct plate (monogram and plate code), but the ornament is one of four shared patterns, not drawn from the province's own symbols. Generated artwork by D-011 and D-075; the owner can supply province art (H-011). Section 7. |
+| HMT-4 | IMPLEMENTED | `ProfileService.java` | `BadgesIT`, `ProfileEditIT` | No check-in, points or notification. |
+| HMT-5 | IMPLEMENTED | `user_profile.hometown_province` | `ProfileEditIT` | One hometown, replaceable. |
+| HMT-6 | IMPLEMENTED | `BadgeCatalog.java` (hometown outside the 50) | `BadgesIT` | |
+| HMT-7 | IMPLEMENTED | `ProfileService.java`, `M/profile/use-own-profile.ts` | `ProfileEditIT`, `phase6-account-settings.mjs` | Stored on the server, so it follows the account. |
+| CHL-1 | IMPLEMENTED | `B/gamification/ChallengeDefinition.java`, `ChallengeQueries.java`, `M/challenges/challenge-card.tsx` | `ChallengesIT` | The card shows the month and the time left. |
+| CHL-2 | IMPLEMENTED | `V15__challenges.sql` (seed), `ChallengeEngine.java` | `ChallengesIT` | 3 check-ins between 21:00 and 06:00. |
+| CHL-3 | IMPLEMENTED | same | same | 5 check-ins between 06:00 and 18:00. |
+| CHL-4 | IMPLEMENTED | same | `ChallengesIT` | |
+| CHL-5 | IMPLEMENTED | `ChallengeEngine.java` (`CONSECUTIVE_DAYS`) | `ChallengesIT` | |
+| CHL-6 | IMPLEMENTED | `ChallengeEngine.java` (`BADGES_EARNED`) | `ChallengesIT` | |
+| CHL-7 | IMPLEMENTED | `V15__challenges.sql` (12 templates) | `ChallengesIT` | |
+| CHL-8 | IMPLEMENTED | `ChallengeQueries.java`, `M/challenges/challenges-screen.tsx` | `ChallengesIT`, `challenges-screen.test.tsx` | |
+| CHL-9 | IMPLEMENTED | `challenge-card.tsx` (progress bar, "x / y") | `challenges-screen.test.tsx` | Device QA: P5-10. |
+| CHL-10 | IMPLEMENTED | `B/gamification/CheckInChallengeListener.java` | `ChallengesIT`, `phase5-gamification.mjs` | |
+| CHL-11 | IMPLEMENTED | `ChallengeEngine.java`, `M/challenges/use-challenge-celebrations.ts` | `ChallengesIT`, `challenge-celebrations.test.tsx` | Completed once, celebrated once (D-079). Device QA: P5-08, P5-10. |
+| CHL-12 | IMPLEMENTED | `ChallengeQueries.java` (read-time expiry, D-082) | `ChallengesIT` | |
+| LDB-1 | IMPLEMENTED | `B/gamification/LeaderboardService.java`, `M/leaderboard/` | `LeaderboardIT`, `leaderboard-screen.test.tsx`, `phase5-gamification.mjs` | |
+| LDB-2 | IMPLEMENTED | `LeaderboardService.java`, `M/leaderboard/leaderboard-view.ts` | `LeaderboardIT`, `leaderboard-screen.test.tsx` | In-screen controls (D-081). |
+| LDB-3 | IMPLEMENTED | `LeaderboardRepository.java` | `LeaderboardIT`, `phase5-gamification.mjs` | |
+| LDB-4 | IMPLEMENTED | `M/leaderboard/leaderboard-row.tsx` | `leaderboard-screen.test.tsx`, `LeaderboardIT` | |
+| LDB-5 | IMPLEMENTED | `M/leaderboard/leaderboard-screen.tsx`, `mobile/src/ui/components/rank-medal.tsx` | `leaderboard-screen.test.tsx` | Device QA: P5-11. |
+| LDB-6 | IMPLEMENTED | `LeaderboardService.java` (viewer entry), pinned row | `LeaderboardIT`, `leaderboard-screen.test.tsx` | Device QA: P5-11. |
+| LDB-7 | IMPLEMENTED | `LeaderboardRepository.java` (points, earlier change, user id) | `LeaderboardIT`, `LeaderboardEdgesTest`, `phase10-time-travel.mjs` | |
+| MCH-1 | IMPLEMENTED | `B/gamification/MonthlyClose.java`, `MonthlyCloseJob.java` | `MonthlyCloseIT`, `phase10-time-travel.mjs` | |
+| MCH-2 | IMPLEMENTED | `MonthlyClose.java`, `BadgeEngine.grantMonthlyWinner` | `MonthlyCloseIT`, `phase10-time-travel.mjs` | |
+| MCH-3 | IMPLEMENTED | `MonthlyClose.java`, `V14__badges.sql` | `MonthlyCloseIT`, `BadgesIT` | |
+| MCH-4 | IMPLEMENTED | `earned_badge` unique per month, `M/badges/overview-badges.tsx` | `BadgesIT`, `profile-screen.test.tsx` | Device QA: P5-09. |
+| MCH-5 | IMPLEMENTED | `user_monthly_points` keyed by month | `MonthlyCloseIT`, `PointsIT`, `phase10-time-travel.mjs` | |
+| MCH-6 | IMPLEMENTED | `V16__leaderboard.sql`, `LeaderboardArchive.java`, `adminMonthlyLeaderboard` | `MonthlyCloseIT`, `AdminModerationIT`, `phase8-admin.mjs` | Admin-only archive (D-074). |
+| MCH-7 | IMPLEMENTED | `MonthlyCloseJob.java`, `monthly_close` marker | `MonthlyCloseIT`, `CheckInMonthlyCloseRaceIT`, `phase10-time-travel.mjs` | |
+| NTF-1 | IMPLEMENTED | `B/notification/NotificationService.java`, `M/notifications/notifications-screen.tsx` | `NotificationsIT`, `notifications-screen.test.tsx` | |
+| NTF-2 | IMPLEMENTED | `NotificationListeners.java`, `NotificationDirectory.java` | `NotificationsIT`, `BadgesIT`, `ChallengesIT`, `MonthlyCloseIT`, `phase4-social.mjs` | All eight types. |
+| NTF-3 | IMPLEMENTED | `M/notifications/notification-row.tsx` | `notifications-screen.test.tsx` | Device QA: P4-09. |
+| NTF-4 | IMPLEMENTED | `M/notifications/notification-model.ts` | `notification-model.test.ts`, `notifications-screen.test.tsx` | Device QA: P5-10, P6-03. |
+| NTF-5 | IMPLEMENTED | `M/notifications/notification-bell.tsx`, `use-unread-count.ts` | `notifications-screen.test.tsx` | |
+| NTF-6 | IMPLEMENTED | `NotificationService.java`, `notifications-screen.tsx` | `NotificationsIT`, `notifications-screen.test.tsx`, `phase4-social.mjs` | |
+| NTF-7 | IMPLEMENTED | `B/notification/ExpoPushSender.java`, `PushReceiptJob.java`, `M/notifications/push-registration.ts` | `PushIT`, `PushReceiptIT`, `ExpoPushSenderTest`, `push-registration.test.ts` | The live Expo service was never called. Device QA: P4-09; needs H-003, H-004, H-005. |
+| STA-1 | IMPLEMENTED | `B/gamification/StatisticsService.java`, `M/statistics/statistics-screen.tsx` | `StatisticsIT`, `StatisticsIndexIT`, `statistics-screen.test.tsx`, `phase5-gamification.mjs` | |
+| STA-2 | IMPLEMENTED | same | `StatisticsIT`, `phase5-gamification.mjs` | |
+| STA-3 | IMPLEMENTED | `StatisticsService.java`, `M/statistics/province-grid.tsx` | `StatisticsIT`, `statistics-screen.test.tsx` | Device QA: P5-09. |
+| SET-1 | PARTIAL | `M/settings/settings-home-screen.tsx`, `account-screens.tsx`, `info-screens.tsx`, `B/profile/StaticPages.java` | `account-screens.test.tsx`, `preference-screens.test.tsx`, `info-screens.test.tsx`, `phase6-account-settings.mjs` | All 13 entries exist and work, but the account information screen is read-only, so the email address cannot be changed. Names and username change in Edit profile. The email is the account's identity anchor in this version (D-092; section 7). The help, privacy and terms texts are placeholders until H-009. |
+| SET-2 | IMPLEMENTED | `B/profile/`, `B/notification/` | `SettingsIT`, `NotificationsIT`, `preference-screens.test.tsx` | A disabled type creates no notification and no push. |
+| SET-3 | IMPLEMENTED | `M/settings/account-screens.tsx`, `B/identity/AuthService.java` | `AccountErasureIT`, `account-screens.test.tsx` | Device QA: P2-06. |
+| ABU-1 | IMPLEMENTED | `B/checkin/CheckInChecks.java`, `B/common/geo/` | `CheckInCreateIT`, `CheckInChecksTest`, `GeoDistanceTest` | |
+| ABU-2 | IMPLEMENTED | `V19__category_radius_class.sql`, `B/place/EffectiveRadius.java`, `PlaceDirectory.java` | `EffectiveRadiusTest`, `PlaceDirectoryIT`, `PlaceSeedIT`, `CheckInCreateIT` (both radius settings) | Per place type: each category's radius class follows `checkin.defaultRadiusMeters` or `checkin.wideAreaRadiusMeters` at runtime; per place: an override (P6-07, D-092). |
+| ABU-3 | IMPLEMENTED | `B/checkin/CheckInChecks.java`, `CheckInService.java` | `CheckInCreateIT` | Saved, earns nothing. |
+| ABU-4 | IMPLEMENTED | `B/checkin/CheckInService.java` (`clientRequestId`), `PointLedger.java` | `CheckInCreateIT`, `CheckInConcurrencyIT`, `PointLedgerConcurrencyIT` | |
+| ABU-5 | IMPLEMENTED | `B/checkin/CheckInChecks.java` | `CheckInCreateIT`, `CheckInChecksTest` | Best effort (D-060). |
+| ABU-6 | IMPLEMENTED | `B/checkin/CheckInService.java` (injected clock) | `CheckInCreateIT` | No client timestamp (BR-1.8). |
+| ABU-7 | IMPLEMENTED | `B/gamification/PointLedger.java`, `CheckInPointsListener.java` | `PointsIT`, `no-rule-values.test.ts` | |
+| ABU-8 | IMPLEMENTED | `B/gamification/`, `B/admin/` | `PointsIT`, `AdminAuthorizationIT` | |
+| ABU-9 | IMPLEMENTED | `B/gamification/BadgeEngine.java`, `ChallengeEngine.java` | `BadgesIT`, `ChallengesIT`, `AdminBadgesIT` | |
+| ABU-10 | IMPLEMENTED | `B/checkin/CheckInChecks.java` (`isMocked`) | `CheckInCreateIT` | Accepted risk. Device QA: P3-04. |
+| MOD-1 | IMPLEMENTED | `B/social/`, `B/moderation/`, `B/feed/CommentService.java`, `M/safety/` | `BlockIT`, `ReportIT`, `CommentsIT`, `FollowRateLimitIT`, `report-screen.test.tsx`, `block-screen.test.tsx` | Device QA: P4-10. |
+| MOD-2 | IMPLEMENTED | `B/social/VisibilityPolicy.java` | `BlockIT`, `VisibilityMatrixIT`, `block-cache.test.ts` | Both directions. |
+| MOD-3 | IMPLEMENTED | `B/social/VisibilityPolicy.java`, `B/media/` | `VisibilityMatrixIT`, `PrivacyEnumerationIT`, `MediaDownloadIT`, `phase4-social.mjs` | The count hint is an accepted residual (D-066, D-088). |
+| MOD-4 | IMPLEMENTED | `B/checkin/CheckInViews.java` | `CheckInCreateIT`, `PrivacyEnumerationIT` | The device position is never exposed. |
+| DATA-1 | IMPLEMENTED | `backend/`, migrations V1 onward | every `*IT` on PostgreSQL, `api-smoke.sh` | |
+| DATA-2 | IMPLEMENTED | `backend/src/main/resources/db/migration/` | `SchemaMappingTest`, `AccountErasureIT` | All twenty models exist. |
+| DATA-3 | IMPLEMENTED | `B/common/security/`, `B/social/VisibilityPolicy.java` | `AuthorizationIT`, `VisibilityMatrixIT`, `AdminAuthorizationIT` | Deny by default (D-034). |
+| TECH-1 | IMPLEMENTED | `mobile/src/lib/storage/` | `token-store.test.ts`, `recent-searches.test.tsx` | D-031. |
+| TECH-2 | IMPLEMENTED | `mobile/src/lib/storage/token-store.ts`, `B/identity/AuthService.java` | `token-store.test.ts`, `SessionIT`, `session-source.test.ts` | Device QA: P1-04, P2-03. |
+| TECH-3 | IMPLEMENTED | `B/identity/AuthService.java` | `RegistrationIT` | |
+| TECH-4 | IMPLEMENTED | `application*.yml`, `infra/prod.env.example`, `B/common/config/` | `SecretsNotLeakedIT`, `TokenSecretStartupTest`, `ProductionGuardTest`, `DevAdminPasswordGuardIT` | No real secret exists. The dev profile's throwaway token key and admin password are labelled local-only and refused on a LAN bind and in `prod` (D-088, D-091). |
+| ADM-1 | IMPLEMENTED | `B/admin/AdminController.java`, `B/identity/AccountAdmin.java` | `AdminUsersIT`, `AdminAuthorizationIT`, `phase8-admin.mjs` | |
+| ADM-2 | IMPLEMENTED | `B/gamification/BadgeAdmin.java` | `AdminBadgesIT`, `AdminAuditIT` | |
+| ADM-3 | IMPLEMENTED | `ChallengeAdmin.java`, `ChallengeInstanceService.java` | `AdminChallengesIT`, `phase10-time-travel.mjs` | |
+| ADM-4 | IMPLEMENTED | `PointRuleAdmin.java` | `AdminConfigIT`, `phase8-admin.mjs` | Never retroactive. |
+| ADM-5 | IMPLEMENTED | `B/place/PlaceAdmin.java` | `AdminPlaceIT`, `AdminPlaceRemoteIT` | |
+| ADM-6 | IMPLEMENTED | `B/moderation/ReportAdmin.java`, `adminRemoveContent` | `AdminModerationIT`, `phase8-admin.mjs` | |
+| ADM-7 | IMPLEMENTED | `adminMonthlyLeaderboard` | `AdminModerationIT`, `phase8-admin.mjs`, `phase10-time-travel.mjs` | |
+| ADM-8 | IMPLEMENTED | `adminUsageStats` | `AdminStatsIT`, `phase8-admin.mjs` | |
+| ADM-9 | IMPLEMENTED | `BadgeAdmin.java`, `ChallengeAdmin.java`, `docs/ops/ADMIN_API.md` §5 | `AdminBadgesIT`, `AdminChallengesIT`, `phase10-time-travel.mjs` | Takes effect in the running application; the app has fallback art for new badges (D-075). |
+| QLT-1 | IMPLEMENTED | `mobile/src` (placeholders removed, D-087) | the accessibility source scan, `route-map.test.tsx` | |
+| QLT-2 | IMPLEMENTED | `mobile/src/lib/routes.ts`, `M/shell/` | `route-map.test.tsx`, `app-navigation.test.tsx` | |
+| QLT-3 | IMPLEMENTED | server state, `token-store.ts` | `session-source.test.ts`, `phase2-identity-profile.mjs` | Device QA: P2-03. |
+| QLT-4 | IMPLEMENTED | `M/system/connectivity-banner.tsx`, `mobile/src/lib/connectivity/` | `connectivity-and-boundary.test.tsx` | D-045. Device QA: P1-04. |
+| QLT-5 | IMPLEMENTED | `clientRequestId`, `M/social/like-controller.ts`, `mobile/src/lib/api/` | `CheckInCreateIT`, `LikesIT`, `check-in-flow.test.tsx`, `like-button.test.tsx` | Device QA: P3-04. |
+| QLT-6 | IMPLEMENTED | `mobile/src/ui/components/skeleton.tsx`, `M/system/data-state.tsx` | screen loading tests | Device QA: P1-02. |
+| QLT-7 | IMPLEMENTED | `mobile/src/ui/components/empty-state.tsx` | screen empty-state tests | |
+| QLT-8 | IMPLEMENTED | `mobile/src/lib/media/image-service.ts`, `B/media/ImageProcessor.java` | `image-service.test.ts`, `ImageProcessorTest`, `MediaUploadIT` | Device QA: P1-04, P3-04. |
+| QLT-9 | IMPLEMENTED | connections, `M/system/use-load-more.ts` | `PageBoundsIT`, `home-screen.test.tsx`, `follow-lists.test.tsx` | |
+| QLT-10 | IMPLEMENTED | `B/social/VisibilityPolicy.java`, `isContentHidden` handling | `VisibilityMatrixIT`, `PrivacySwitchIT`, `PrivacyEnumerationIT`, `user-profile-screen.test.tsx` | |
+| QLT-11 | IMPLEMENTED | `mobile/src/ui/` (flexible layouts, font scale cap 1.6) | component and screen tests | Device QA: small and large screens. |
+| QLT-12 | IMPLEMENTED | module layout in `backend/` and `mobile/src/features/` | the lint rules, the gate | |
+| QLT-13 | IMPLEMENTED | — | `PointsIT`, `BadgesIT`, `ChallengesIT`, `FollowIT`, `VisibilityMatrixIT`, `PrivacyEnumerationIT` | TESTING §3 is covered by named tests. |
+| DLV-1 | IMPLEMENTED | `docs/plan/ROADMAP.md`, `STATE.md`, the git history | the per-task gates | |
+| DLV-2 | IMPLEMENTED | Phases 1 to 5 of the roadmap | `api-smoke.sh`, `phase9-mobile-documents.mjs` | |
 
 ## 7. Known issues and deferred work
 
-*(Open MINOR findings, BLOCKED or SKIPPED tasks with reasons, limitations from
-ARCHITECTURE §10.)*
+No task is BLOCKED or SKIPPED. Every review finding of BLOCKER or MAJOR severity was fixed. What remains is listed below; the full list of limitations is ARCHITECTURE §10.
+
+**Accepted findings of the security and privacy audit (P6-02, D-088)**
+- **Follower counts can be higher than the visible list.** Counts include follows the viewer cannot see (blocked either way, suspended accounts), so a careful viewer can tell that a hidden follower exists (BR-12.5, D-066).
+- **The admin API has no rate limit of its own.** Each request is still bounded by the GraphQL limits (10 root fields, pages of 50, depth 15, complexity 500).
+- **Admin reads are not audited.** Only writes are audited (BR-20.4), although the user list shows email addresses.
+- **Unverified registrations never expire.** They hold their email and username. The real owner can still recover the account with a password reset.
+- **Internal-error logs can contain a database value.** An `INTERNAL_ERROR` log entry carries the full exception, and a constraint message can contain a key value such as an email. Tokens, passwords, codes and positions are never logged.
+- **A push token moves when it is re-registered.** It belongs to the account that registered it last (by design; tokens cannot be guessed).
+- **Password hashing has no concurrency cap.** Argon2 hashing is unbounded, so many addresses at once could load the server (D-050).
+- **No dependency advisory check was possible without a network.** Run one when online (see the deployment guide).
+
+**Requirements left PARTIAL by the final trace (section 6, D-092)**
+- **PLC-1, place photos.** No place has a photo: there is no licensed imagery, and Google place photos are deliberately not requested (D-057). The designed category tile stands in. To add photos, see H-015.
+- **SET-1, changing the email address.** Names and username change in Edit profile and the password in Settings, but the email address cannot be changed. It is the account's identity anchor in this version, and a safe change flow (a code to the new address, revoking other sessions) is a feature of its own.
+- **HMT-3, province badge artwork.** Each of the 81 provinces has its own generated plate (its plate code and monogram), but the ornament is one of four shared patterns, not drawn from the province's own symbols. Illustrated province art can replace it (H-011).
+
+**Declined or deferred**
+- **Place badge rows always look earned.** `Place.obtainableBadges` carries no viewer state, so on the place screen the badge rows keep the earned look. Fixing it needs a contract addition (D-078, D-087).
+- **Limits are per instance.** The rate limiter and its counters live in memory per backend instance (D-022). Several instances need a shared store (deployment guide, scaling).
+
+**Limitations by design** (ARCHITECTURE §10 has the full list)
+- **One time zone.** Every day and month rule uses `Europe/Istanbul` (BR-1.1), also for check-ins abroad.
+- **No live updates.** There is no real-time channel; data refreshes on focus, pull-to-refresh and push.
+- **Live services were never called.** The Google Places adapter and the Expo push service were never called with real credentials; they are tested against documented shapes and fakes.
+- **Winners appear a few minutes late.** The monthly close runs every 10 minutes after a 5-minute grace, so a month's winners appear up to about 15 minutes after midnight (D-083).
+- **The mobile gate needs the network for one check.** The `expo-doctor` config-schema check calls the Expo API, so a network timeout fails `VERIFY-MOBILE` until it is rerun. This happened twice in this run, and both reruns passed.
 
 ## 8. Decisions worth reviewing
 
-*(The DECISIONS entries the owner is most likely to have an opinion about: design
-direction, business-rule defaults, library choices with trade-offs.)*
+The entries the owner is most likely to have an opinion about (all in `docs/plan/DECISIONS.md`):
+
+| Topic | Decision | Why it matters |
+|---|---|---|
+| App identity | D-008 | Display name, package and bundle identifiers cannot change after a store release (H-010). |
+| Visual direction | D-040, D-041 | The "Çini" direction, light theme only, typography and icon set. |
+| Business-rule defaults | D-012, BR-2 (Min and Max added in D-086) | Radii, cooldowns, rate limits, page sizes. All are editable at runtime through the admin API. |
+| Points and badges | SEED_CATALOG §2–§5, D-011, D-075, D-080 | Point amounts, the 50 badges, generated artwork. Flagged check-ins earn no place badges. |
+| Landmark positions | D-057 | Some catalog coordinates were corrected against public sources. |
+| Leaderboards | D-074, D-083 | Dense ranks over the rows the viewer can see. Late awards for a closed month reach only the total. |
+| Statistics | D-084 | Statistics count every check-in, including non-scoring ones, like the profile counters. |
+| Admin rules | D-086 | Badge counters cover the active collection. Edited Google places freeze only the edited fields. An admin cannot be suspended. |
+| Abuse limits | D-050, D-088 | Login, code and follow limits (60 follows an hour). Accepted residual risks. |
+| Places provider | D-017, D-057, H-014 | Google place data is kept within the provider's 30-day rule. Please confirm the reading (H-014). |
+| Stack choices | D-019, D-020, D-027, D-029 | Java 25, PostgreSQL 18, Apollo Client 4, FlashList. |
+| Development clock | D-089 | A dev-only clock control used by the end-to-end smoke. Never activate `dev` in production. |
 
 ## 9. Suggested next steps
 
-*(For example: device QA round and fixes, credentials and production adapters, admin web
-panel, store preparation.)*
+1. **Device QA.** Run the app on a phone with the guide in `docs/ops/MOBILE_RUN.md` and work through the checklist in section 4. Report what feels wrong; that list is the next task list.
+2. **Credentials.** Supply the items in section 3, in order of value:
+   - the Maps keys (the map screens cannot be seen without them);
+   - SMTP (real verification emails);
+   - the Places key;
+   - push credentials;
+   - the photo bucket;
+   - the production secrets.
+3. **Production adapters.** Switch on each one as `docs/ops/DEPLOYMENT.md` describes, and run its verification check.
+4. **Legal texts and app identity.** Provide the final privacy and terms texts (H-009) and confirm the identifiers (H-010) before any store build.
+5. **A dependency advisory audit** once a network is available.
+6. **Later product work:**
+   - an admin web panel over the existing admin API (D-009);
+   - an email change flow (SET-1);
+   - place photos (PLC-1, H-015) and illustrated province badges (HMT-3, H-011);
+   - viewer state for place badges (section 7);
+   - a shared rate-limit store before running more than one backend instance;
+   - store preparation (H-003, H-005, D-016).

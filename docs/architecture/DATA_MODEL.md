@@ -29,7 +29,7 @@ The "PRD name" column maps to the model names in PRD §28 (DATA-2).
 
 | Entity | PRD name | Key fields | Invariants |
 |---|---|---|---|
-| `place_category` | — | code (PK), name_tr, name_en, checkin_radius_m, sort_order | 16 seeded rows (V6), in the order of SEED_CATALOG section 1 |
+| `place_category` | — | code (PK), name_tr, name_en, checkin_radius_m (optional fixed radius, NULL for all seeds), radius_class (`DEFAULT` or `WIDE`, V19), sort_order | 16 seeded rows (V6), in the order of SEED_CATALOG section 1 |
 | `province` | HometownBadge | code (PK, `01`–`81`), name, artwork_key | 81 seeded rows |
 | `place` | Place | id, provider (`SEED`, `GOOGLE`), external_id, name, name_normalized, search_text, category_code, latitude, longitude, address, locality, admin_area, province_code, country_code, photo_url, photo_attribution, checkin_radius_m (override), last_synced_at, checkin_count_30d, created_at | unique (provider, external_id) where external_id is not null (BR-18.1); B-tree on (latitude, longitude); `photo_url` and `photo_attribution` replace the baseline `photo_ref`; `name_normalized` and `search_text` are the folded forms used for matching (V6) |
 
@@ -133,6 +133,7 @@ Migrations are Flyway SQL files in `backend/src/main/resources/db/migration`; Hi
 | V16 | `V16__leaderboard.sql` | `monthly_leaderboard_entry`, `ix_monthly_leaderboard_entry_user`, `ix_user_stats_rank` |
 | V17 | `V17__admin.sql` | `admin_audit_log` with its append-only trigger and indexes, `place.active`, `place.admin_edited` and `place.admin_fields`, `place_category.icon_key` and `active`, `report.resolution_note`, `ix_user_account_created`, `ix_user_session_created`, `ix_checkin_flagged_page` |
 | V18 | `V18__push_receipt.sql` | `push_receipt` (Expo ticket id, token, send time) and its index on `sent_at` |
+| V19 | `V19__category_radius_class.sql` | `place_category.radius_class`, derived from the old radius: `WIDE` where it was 1000 (the seven wide-area categories of SEED_CATALOG section 1), otherwise `DEFAULT`. The seeded radii 200 and 1000 are set to NULL so that the class settings decide; any other value is kept as a fixed category radius (P6-07, D-092) |
 
 - `app_config` holds only overrides. A missing row means the default declared in code
   (`com.gezgin.common.settings.Settings`, one entry per BR-2 key) applies. Reads go through
@@ -188,10 +189,12 @@ A module that stores files removes them after commit, not inside `erase`.
 
 ### Places (V6 and V7, P3-02)
 
-- `place_category`: `checkin_radius_m` is 1000 for the wide-area class and 200 for the default class of SEED_CATALOG section 1 (the
-  defaults of `checkin.wideAreaRadiusMeters` and `checkin.defaultRadiusMeters`; a test keeps the seeds equal to them). The effective
-  check-in radius is place override, else this value, else `checkin.defaultRadiusMeters` (`com.gezgin.place.EffectiveRadius`, read
-  through `PlaceDirectory.find`). `sort_order` fixes the order of the category list.
+- `place_category`: since V19 (P6-07) a category carries a `radius_class` (`WIDE` or `DEFAULT`, SEED_CATALOG section 1) instead of a fixed
+  radius; `checkin_radius_m` stays as an optional fixed radius and is NULL for all 16 seeds. V19 keeps a value other than 200 or 1000 as that fixed radius (a hand-edited non-seeded database) and takes the class from the old value (1000 gives WIDE, otherwise DEFAULT). The effective check-in radius is place
+  override (`place.checkin_radius_m`), else the category's fixed radius, else the setting of its class: `checkin.wideAreaRadiusMeters`
+  (WIDE) or `checkin.defaultRadiusMeters` (DEFAULT), both read at runtime (`com.gezgin.place.EffectiveRadius`, read through
+  `PlaceDirectory.find`), so an admin config edit changes the next check-in. With the default settings the values are 1000 and 200 as
+  before. Seeded landmarks keep their zone radius as the place override. `sort_order` fixes the order of the category list.
 - `place`: uniqueness of the provider reference is the partial unique index `uq_place_provider_external` (BR-18.1); the upsert of a
   provider place is one `INSERT ... ON CONFLICT (provider, external_id) DO UPDATE`, so concurrent upserts cannot create a duplicate.
   Before an unknown reference is inserted, a stored place within 150 m with the same folded name is reused (BR-18.6, `PlaceStore`).

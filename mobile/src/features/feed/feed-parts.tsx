@@ -1,17 +1,54 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { CheckInCardsSkeleton } from '@/features/checkin/check-in-card';
 import { LoadMoreFooter } from '@/features/social/load-more-footer';
 import { ApiErrorState } from '@/features/system/api-error-state';
 import { routes } from '@/lib/routes';
-import { Button, EmptyState } from '@/ui';
+import { Button, Card, EmptyState, Icon, Text, useTheme } from '@/ui';
 
 import type { HomeFeed } from './use-home-feed';
 
 /** True when the viewer is known to follow somebody (the server's `followingCount`). */
 export function followsSomeone(following: number | undefined): boolean {
   return following !== undefined && following > 0;
+}
+
+/** True only when the server said the viewer follows nobody; an unknown count never shows guidance. */
+export function followsNobody(following: number | undefined): boolean {
+  return following === 0;
+}
+
+/**
+ * The compact guidance above a feed that has cards but whose viewer follows nobody (FEED-8): the
+ * feed always holds the viewer's own check-ins, so the empty state alone would never reach them.
+ * It reuses the empty state's copy and its way into search.
+ */
+export function FeedDiscoverCard() {
+  const { t } = useTranslation();
+  const { spacing } = useTheme();
+  return (
+    <Card testID="feed-discover-card" padding="md" style={{ gap: spacing.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <Icon name="account-search-outline" size="lg" color="primary" />
+        <View style={{ flex: 1, gap: spacing.xxs }}>
+          <Text variant="bodyStrong">{t('feed.discover.title')}</Text>
+          <Text variant="caption" color="textSecondary">
+            {t('feed.discover.body')}
+          </Text>
+        </View>
+      </View>
+      <Button
+        testID="feed-discover-card-action"
+        label={t('feed.discover.action')}
+        icon="account-search-outline"
+        variant="secondary"
+        size="sm"
+        onPress={() => router.push(routes.search())}
+      />
+    </Card>
+  );
 }
 
 /**

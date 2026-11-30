@@ -24,7 +24,7 @@ export type SurfaceTone = Extract<
 export type SurfaceProps = Omit<ViewProps, 'style'> & {
   tone?: SurfaceTone;
   elevation?: ElevationToken;
-  radius?: keyof typeof radiiTokens | 'none';
+  radius?: keyof typeof radiiTokens;
   padding?: keyof typeof spacingTokens | 'none';
   /** Hairline outline in `borderSubtle`, for surfaces that need an edge where shadows are missing. */
   bordered?: boolean;

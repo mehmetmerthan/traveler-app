@@ -42,7 +42,7 @@ export function ProfileHeader({
   onOpenFollowing?: () => void;
 }) {
   const { t } = useTranslation();
-  const { spacing, sizes } = useTheme();
+  const { spacing, sizes, radii } = useTheme();
   const fullName = `${user.firstName} ${user.lastName}`.trim();
 
   return (
@@ -52,7 +52,7 @@ export function ProfileHeader({
           testID="profile-cover"
           photo={user.cover}
           decorative
-          style={{ borderRadius: 0 }}
+          style={{ borderRadius: radii.none }}
         />
         <View style={{ marginTop: -(sizes.avatarXl / 2), paddingHorizontal: spacing.lg }}>
           <ProfileAvatar

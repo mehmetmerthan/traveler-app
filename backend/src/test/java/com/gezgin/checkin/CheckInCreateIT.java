@@ -554,6 +554,56 @@ class CheckInCreateIT extends CheckInTestBase {
         assertThat((Integer) tooFar.path("$.errors[0].extensions.allowedMeters")).isEqualTo(1000);
     }
 
+
+    private GraphQlResponse createAt(TestUser user, UUID place, int meters) {
+        Map<String, Object> in = input(place);
+        in.put("position", position(latitudeAtRadius(ISTANBUL_LAT, ISTANBUL_LNG, meters), ISTANBUL_LNG, 10.0, false));
+        return create(user, in);
+    }
+
+    @Test
+    void theDefaultRadiusSettingDecidesTheRadiusOfADefaultClassCategory_BR2_BR3_6() {
+        TestUser user = createSignedInUser();
+        UUID cafe = place("Cafe " + UUID.randomUUID(), ISTANBUL_LAT, ISTANBUL_LNG);
+        jdbc.update("UPDATE place SET category_code = 'CAFE' WHERE id = ?", cafe);
+
+        GraphQlResponse refused = createAt(user, cafe, 300);
+        assertThat(code(refused)).isEqualTo("TOO_FAR_FROM_PLACE");
+        assertThat((Integer) refused.path("$.errors[0].extensions.allowedMeters")).isEqualTo(200);
+
+        settings.set(Settings.CHECKIN_DEFAULT_RADIUS_METERS, 400, null);
+        assertThat(createAt(user, cafe, 300).value("$.errors")).isNull();
+
+        settings.set(Settings.CHECKIN_DEFAULT_RADIUS_METERS, 100, null);
+        GraphQlResponse lowered = createAt(user, cafe, 150);
+        assertThat(code(lowered)).isEqualTo("TOO_FAR_FROM_PLACE");
+        assertThat((Integer) lowered.path("$.errors[0].extensions.allowedMeters")).isEqualTo(100);
+        // The wide-area setting does not touch a default class category.
+        settings.set(Settings.CHECKIN_WIDE_AREA_RADIUS_METERS, 5000, null);
+        assertThat(code(createAt(user, cafe, 150))).isEqualTo("TOO_FAR_FROM_PLACE");
+    }
+
+    @Test
+    void theWideAreaRadiusSettingDecidesTheRadiusOfAWideClassCategory_BR2_BR3_6() {
+        TestUser user = createSignedInUser();
+        UUID park = place("Park " + UUID.randomUUID(), ISTANBUL_LAT, ISTANBUL_LNG);
+        jdbc.update("UPDATE place SET category_code = 'PARK' WHERE id = ?", park);
+
+        GraphQlResponse refused = createAt(user, park, 1100);
+        assertThat(code(refused)).isEqualTo("TOO_FAR_FROM_PLACE");
+        assertThat((Integer) refused.path("$.errors[0].extensions.allowedMeters")).isEqualTo(1000);
+
+        settings.set(Settings.CHECKIN_WIDE_AREA_RADIUS_METERS, 1500, null);
+        assertThat(createAt(user, park, 1100).value("$.errors")).isNull();
+
+        settings.set(Settings.CHECKIN_WIDE_AREA_RADIUS_METERS, 800, null);
+        GraphQlResponse lowered = createAt(user, park, 900);
+        assertThat(code(lowered)).isEqualTo("TOO_FAR_FROM_PLACE");
+        assertThat((Integer) lowered.path("$.errors[0].extensions.allowedMeters")).isEqualTo(800);
+        // The default radius setting does not touch a wide class category.
+        settings.set(Settings.CHECKIN_DEFAULT_RADIUS_METERS, 5000, null);
+        assertThat(code(createAt(user, park, 900))).isEqualTo("TOO_FAR_FROM_PLACE");
+    }
     @Test
     void aSeededLandmarkUsesItsZoneRadius_BR3_6() {
         TestUser user = createSignedInUser();

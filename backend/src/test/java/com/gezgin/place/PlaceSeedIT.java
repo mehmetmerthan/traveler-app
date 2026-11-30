@@ -3,7 +3,6 @@ package com.gezgin.place;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.gezgin.common.settings.Settings;
 import com.gezgin.common.text.TextFolding;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -22,6 +21,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 /** BR-18.1, BR-18.7, SEED_CATALOG sections 1 and 3.1: the migrations seed the categories and the 25 landmark places. */
 class PlaceSeedIT extends PlaceTestBase {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private PlaceDirectory directory;
 
     private static final Path CATALOG = Path.of("..", "docs", "product", "SEED_CATALOG.md");
     private static final Pattern CATEGORY_ROW =
@@ -44,7 +46,7 @@ class PlaceSeedIT extends PlaceTestBase {
         assertThat(expected).hasSize(16);
 
         List<Map<String, Object>> rows =
-                jdbc.queryForList("SELECT code, name_tr, name_en, checkin_radius_m FROM place_category ORDER BY sort_order");
+                jdbc.queryForList("SELECT code, name_tr, name_en, checkin_radius_m, radius_class FROM place_category ORDER BY sort_order");
 
         assertThat(rows).hasSize(16);
         for (int i = 0; i < 16; i++) {
@@ -52,10 +54,16 @@ class PlaceSeedIT extends PlaceTestBase {
             assertThat(rows.get(i).get("code")).isEqualTo(want[0]);
             assertThat(rows.get(i).get("name_tr")).as(want[0]).isEqualTo(want[1]);
             assertThat(rows.get(i).get("name_en")).as(want[0]).isEqualTo(want[2]);
+            assertThat(rows.get(i).get("radius_class")).as(want[0] + " radius class")
+                    .isEqualTo("wide".equals(want[3]) ? "WIDE" : "DEFAULT");
+            assertThat(rows.get(i).get("checkin_radius_m")).as(want[0] + " has no fixed radius (BR-2)").isNull();
             int expectedRadius = "wide".equals(want[3])
-                    ? Settings.CHECKIN_WIDE_AREA_RADIUS_METERS.defaultValue()
-                    : Settings.CHECKIN_DEFAULT_RADIUS_METERS.defaultValue();
-            assertThat(rows.get(i).get("checkin_radius_m")).as(want[0]).isEqualTo(expectedRadius);
+                    ? 1000 // the radius before V19, kept by the default of checkin.wideAreaRadiusMeters
+                    : 200; // likewise for checkin.defaultRadiusMeters
+            UUID probe = insertPlace("GOOGLE", "seed-probe-" + want[0], "Probe " + want[0], null, 40.0, 30.0, want[0],
+                    clock.instant());
+            assertThat(directory.find(probe).orElseThrow().effectiveRadiusMeters())
+                    .as(want[0] + " effective radius with default settings").isEqualTo(expectedRadius);
             assertThat(PlaceCategoryCode.valueOf(want[0]).name()).isEqualTo(want[0]);
         }
         assertThat(PlaceCategoryCode.values()).hasSize(16);

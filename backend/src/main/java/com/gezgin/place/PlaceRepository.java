@@ -40,7 +40,7 @@ class PlaceRepository {
 
     static final String SELECT = """
             p.id, p.provider, p.external_id, p.name, p.category_code, c.name_tr, c.name_en, c.icon_key,
-            c.checkin_radius_m AS category_radius_m, p.latitude, p.longitude, p.address, p.locality, p.admin_area,
+            c.checkin_radius_m AS category_radius_m, c.radius_class, p.latitude, p.longitude, p.address, p.locality, p.admin_area,
             p.province_code, p.country_code, p.photo_url, p.photo_attribution, p.checkin_radius_m, p.last_synced_at, p.active""";
 
     static final String FROM = " FROM place p JOIN place_category c ON c.code = p.category_code ";
@@ -73,6 +73,7 @@ class PlaceRepository {
                 rs.getString("name_en"),
                 rs.getString("icon_key"),
                 (Integer) rs.getObject("category_radius_m"),
+                RadiusClass.valueOf(rs.getString("radius_class")),
                 rs.getDouble("latitude"),
                 rs.getDouble("longitude"),
                 rs.getString("address"),

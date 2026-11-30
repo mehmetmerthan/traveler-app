@@ -107,7 +107,7 @@ export function ProfilePhotoEditor({
           testID="edit-cover"
           photo={shownCover}
           decorative
-          style={{ borderRadius: 0 }}
+          style={{ borderRadius: radii.none }}
         />
         {photos.busy === 'cover' ? <BusyOverlay label={t('profile.photos.uploading')} /> : null}
         <View style={{ position: 'absolute', right: spacing.sm, bottom: spacing.sm }}>

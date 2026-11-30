@@ -107,6 +107,21 @@ describe('comments: list', () => {
     expect(screen.queryByTestId('comments-skeleton')).toBeNull();
   });
 
+  it('shows the username of each author and says it in the accessibility label (CMT-2)', async () => {
+    const view = await open([
+      commentsMock([
+        commentFixture('m1', { author: personFixture('user-9', { username: 'grace' }) }),
+      ]),
+      commentRulesMock(),
+    ]);
+    await view.release();
+    expect(await screen.findByTestId('comment-m1-username')).toHaveTextContent('@grace');
+    expect(screen.getByTestId('comment-m1-when')).toBeTruthy();
+    expect(screen.getByTestId('comment-m1-author').props.accessibilityLabel).toBe(
+      'Grace Hopper user-9, @grace. Open profile',
+    );
+  });
+
   it('invites the first comment when there are none', async () => {
     const view = await open([commentsMock([]), commentRulesMock()], 0);
     await view.release();

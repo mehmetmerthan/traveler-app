@@ -19,7 +19,7 @@ public class PlaceDirectory {
     /**
      * What other modules may know about a place.
      *
-     * @param effectiveRadiusMeters place override, else category value, else {@code checkin.defaultRadiusMeters}
+     * @param effectiveRadiusMeters place override, else the category value, else the setting of its radius class (BR-2)
      * @param provinceCode plate code in Turkey, otherwise null (BR-18.5)
      */
     public record PlaceInfo(
@@ -89,6 +89,8 @@ public class PlaceDirectory {
     private PlaceInfo info(PlaceRow row) {
         return new PlaceInfo(row.id(), row.name(), row.category(), row.latitude(), row.longitude(), row.countryCode(),
                 row.adminArea(), row.provinceCode(), row.locality(), EffectiveRadius.resolve(row.radiusOverrideMeters(),
-                        row.categoryRadiusMeters(), settings.get(Settings.CHECKIN_DEFAULT_RADIUS_METERS)));
+                        row.categoryRadiusMeters(), row.categoryRadiusClass(),
+                        settings.get(Settings.CHECKIN_DEFAULT_RADIUS_METERS),
+                        settings.get(Settings.CHECKIN_WIDE_AREA_RADIUS_METERS)));
     }
 }

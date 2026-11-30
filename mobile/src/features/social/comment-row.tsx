@@ -24,7 +24,7 @@ export type CommentRowProps = {
 };
 
 /**
- * One comment (CMT-2): avatar, author (opens the profile), relative time, the text, and a delete
+ * One comment (CMT-2): avatar, author (opens the profile) with `@username`, relative time, the text, and a delete
  * control that exists only when the server granted it. The row never works out ownership itself.
  */
 export function CommentRow({
@@ -41,6 +41,7 @@ export function CommentRow({
   const { spacing, colors, radii } = useTheme();
   const id = testID ?? `comment-${comment.id}`;
   const name = userName(comment.author);
+  const username = comment.author.username;
   return (
     <View
       ref={rowRef}
@@ -60,16 +61,23 @@ export function CommentRow({
       <Touchable
         testID={`${id}-author`}
         accessibilityRole="link"
-        accessibilityLabel={t('social.comments.authorLabel', { name })}
+        accessibilityLabel={t('social.comments.authorLabel', { name, username })}
         onPress={onOpenAuthor}
       >
         <ProfileAvatar photo={comment.author.avatar} name={name} size="sm" decorative />
       </Touchable>
       <View style={{ flex: 1, gap: spacing.xxs }}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'baseline',
+            columnGap: spacing.sm,
+          }}
+        >
           <Touchable
             accessibilityRole="link"
-            accessibilityLabel={t('social.comments.authorLabel', { name })}
+            accessibilityLabel={t('social.comments.authorLabel', { name, username })}
             onPress={onOpenAuthor}
             style={{ flexShrink: 1 }}
           >
@@ -77,6 +85,15 @@ export function CommentRow({
               {name}
             </Text>
           </Touchable>
+          <Text
+            variant="caption"
+            color="textSecondary"
+            numberOfLines={1}
+            style={{ flexShrink: 1 }}
+            testID={`${id}-username`}
+          >
+            {`@${username}`}
+          </Text>
           <Text variant="caption" color="textSecondary" testID={`${id}-when`}>
             {format.relative(comment.createdAt)}
           </Text>

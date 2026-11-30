@@ -14,14 +14,58 @@ jest.mock('expo-router', () => ({
 }));
 
 beforeEach(() => jest.clearAllMocks());
+afterEach(() => jest.restoreAllMocks());
+
+/** The relative time reads the clock: pin it so the cut-off to an absolute date is deterministic. */
+const clockAt = (iso: string) => jest.spyOn(Date, 'now').mockReturnValue(new Date(iso).getTime());
 
 const layout = (width = 300) => ({ nativeEvent: { layout: { x: 0, y: 0, width, height: 225 } } });
+
+describe('CheckInCard: who and when (FEED-2)', () => {
+  it('shows the @username under the name', async () => {
+    await renderWithApi(<CheckInCard checkIn={checkInFixture('c1')} />, { mocks: [] });
+    expect(screen.getByTestId('check-in-c1-username')).toHaveTextContent(/^@[a-z]+$/);
+  });
+
+  it('shows the relative time and the exact date and time of a recent check-in', async () => {
+    clockAt('2026-11-20T13:00:00Z');
+    await renderWithApi(<CheckInCard checkIn={checkInFixture('c1')} />, { mocks: [] });
+    expect(screen.getByTestId('check-in-c1-when')).toHaveTextContent('3 hours ago');
+    expect(screen.getByTestId('check-in-c1-datetime')).toHaveTextContent(
+      /Nov 20, 2026 at [0-9]{1,2}:[0-9]{2}\s?(AM|PM)/,
+    );
+  });
+
+  it('puts the username, the relative time and the exact time in the accessibility labels', async () => {
+    clockAt('2026-11-20T13:00:00Z');
+    await renderWithApi(<CheckInCard checkIn={checkInFixture('c1')} />, { mocks: [] });
+    const label = screen.getByTestId('check-in-c1-open').props.accessibilityLabel as string;
+    expect(label).toMatch(/^Open check-in by Ada Lovelace, @[a-z]+, 3 hours ago, Nov 20, 2026 at /);
+  });
+
+  it('shows the exact date and time once, without a relative text, after four weeks', async () => {
+    clockAt('2027-02-01T00:00:00Z');
+    await renderWithApi(<CheckInCard checkIn={checkInFixture('c1')} />, { mocks: [] });
+    expect(screen.queryByTestId('check-in-c1-when')).toBeNull();
+    expect(screen.getByTestId('check-in-c1-datetime')).toHaveTextContent(/Nov 20, 2026 at /);
+  });
+
+  it('puts the same words in the author link label', async () => {
+    clockAt('2026-11-20T13:00:00Z');
+    await renderWithApi(<CheckInCard checkIn={checkInFixture('c1')} onPressAuthor={jest.fn()} />, {
+      mocks: [],
+    });
+    expect(screen.getByTestId('check-in-c1-author-link').props.accessibilityLabel).toMatch(
+      /^Ada Lovelace, @[a-z]+, 3 hours ago, Nov 20, 2026 at .*Open profile$/,
+    );
+  });
+});
 
 describe('CheckInCard: content', () => {
   it('shows author, relative time, caption and place with its city', async () => {
     await renderWithApi(<CheckInCard checkIn={checkInFixture('c1')} />, { mocks: [] });
     expect(screen.getByTestId('check-in-c1-author')).toHaveTextContent('Ada Lovelace');
-    expect(screen.getByTestId('check-in-c1-when')).toBeTruthy();
+    expect(screen.getByTestId('check-in-c1-datetime')).toBeTruthy();
     expect(screen.getByTestId('check-in-c1-caption')).toHaveTextContent('Caption of c1');
     const place = screen.getByTestId('check-in-c1-place');
     expect(within(place).getByText('Galata Tower')).toBeTruthy();
@@ -187,8 +231,8 @@ describe('CheckInCard: actions', () => {
     );
     await fireEvent.press(screen.getByTestId('check-in-c1-author-link'));
     expect(onPressAuthor).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('check-in-c1-author-link').props.accessibilityLabel).toBe(
-      'Open the profile of Ada Lovelace',
+    expect(screen.getByTestId('check-in-c1-author-link').props.accessibilityLabel).toEqual(
+      expect.stringMatching(/^Ada Lovelace, @[a-z]+, .*Open profile$/),
     );
   });
 

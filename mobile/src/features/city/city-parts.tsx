@@ -49,8 +49,8 @@ export function CityHero({ city }: { city: CityData }) {
 }
 
 /**
- * The city's badge. The server returns no badge until the badge catalog exists, and none for
- * cities without one, so the empty state says that plainly instead of promising one.
+ * The city's badge. The server returns one only for cities that have a city badge in the catalog,
+ * so the empty state says that plainly instead of promising one.
  */
 export function CityBadgeArea({ city }: { city: CityData }) {
   const { t } = useTranslation();

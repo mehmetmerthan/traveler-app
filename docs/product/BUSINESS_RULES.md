@@ -35,7 +35,7 @@ The mobile app never contains these numbers.
 
 | Key | Default | Min | Max | Meaning |
 |---|---:|---:|---:|---|
-| `checkin.defaultRadiusMeters` | 200 | 10 | 10000 | Max distance user↔place when the category has no override |
+| `checkin.defaultRadiusMeters` | 200 | 10 | 10000 | Max distance user↔place for categories of the default class (and the last resort) |
 | `checkin.wideAreaRadiusMeters` | 1000 | 10 | 50000 | Radius for wide-area categories (SEED_CATALOG §1) |
 | `checkin.maxAccuracyMeters` | 150 | 5 | 1000 | Reject if the device-reported accuracy is worse than this |
 | `checkin.samePlaceCooldownHours` | 12 | 0 | 720 | Same user + same place inside this window is not scoring-eligible |
@@ -65,7 +65,9 @@ Min and Max are the inclusive bounds the admin API enforces: a value outside the
 stops at 30 because provider place data may be kept at most 30 days (D-057).
 
 Per-category radius overrides and per-place radius overrides exist (SEED_CATALOG §1, §3).
-Effective radius = place override, else category override, else `checkin.defaultRadiusMeters`.
+Effective radius = place override, else category override (none is seeded), else the setting of
+the category's radius class: `checkin.wideAreaRadiusMeters` for the wide-area categories and
+`checkin.defaultRadiusMeters` for the rest (SEED_CATALOG §1; P6-07, D-092).
 
 ## BR-3 Check-in validation
 

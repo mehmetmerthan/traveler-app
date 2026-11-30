@@ -1,5 +1,7 @@
 import { createMemoryPreferenceStore } from '@/lib/storage/preferences';
 
+import { createCelebratedBadges } from '@/features/badges/celebrated-badges';
+
 import { createCelebratedChallenges } from './celebrated-challenges';
 
 const key = (userId: string) => `gezgin.celebratedChallenges.${userId}`;
@@ -86,5 +88,23 @@ describe('celebrated challenges record', () => {
     const { ids } = JSON.parse((await store.get(key('u1')))!);
     expect(ids).toHaveLength(200);
     expect(ids[199]).toBe('id-249');
+  });
+});
+
+describe('the badge and challenge ledgers', () => {
+  it('never share records for the same user', async () => {
+    const store = createMemoryPreferenceStore();
+    const challenges = createCelebratedChallenges(store);
+    const badges = createCelebratedBadges(store);
+    await challenges.seed('u1', new Date(day(10)));
+    await badges.seed('u1', new Date(day(10)));
+
+    expect(await challenges.claim('u1', [{ id: 'same', completedAt: day(20) }])).toEqual(['same']);
+    // The same id and time in the badge ledger is still new there.
+    expect(await badges.claim('u1', [{ id: 'same', earnedAt: day(20) }])).toEqual(['same']);
+    expect(await store.get('gezgin.celebratedBadges.u1')).toBeTruthy();
+    expect(await store.get('gezgin.celebratedChallenges.u1')).toBeTruthy();
+    expect(await challenges.claim('u1', [{ id: 'same', completedAt: day(20) }])).toEqual([]);
+    expect(await badges.claim('u1', [{ id: 'same', earnedAt: day(20) }])).toEqual([]);
   });
 });

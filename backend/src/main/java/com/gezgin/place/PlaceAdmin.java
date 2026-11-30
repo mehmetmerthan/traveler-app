@@ -5,6 +5,8 @@ import com.gezgin.common.error.NotFoundException;
 import com.gezgin.common.error.ValidationFailedException;
 import com.gezgin.common.error.ValidationFailedException.FieldViolation;
 import com.gezgin.common.graphql.TimeIdCursor;
+import com.gezgin.common.settings.RuntimeSettings;
+import com.gezgin.common.settings.Settings;
 import com.gezgin.common.text.TextFolding;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -72,8 +74,10 @@ public class PlaceAdmin {
     private static final RowMapper<PlaceRowView> ROW = PlaceAdmin::row;
 
     private final JdbcClient jdbc;
+    private final RuntimeSettings settings;
 
-    PlaceAdmin(JdbcClient jdbc) {
+    PlaceAdmin(JdbcClient jdbc, RuntimeSettings settings) {
+        this.settings = settings;
         this.jdbc = jdbc;
     }
 
@@ -225,16 +229,20 @@ public class PlaceAdmin {
     @Transactional(readOnly = true)
     public List<CategoryRowView> categories() {
         return jdbc.sql("""
-                SELECT c.code, c.name_tr, c.name_en, c.icon_key, c.active, c.checkin_radius_m, c.sort_order,
+                SELECT c.code, c.name_tr, c.name_en, c.icon_key, c.active, c.checkin_radius_m, c.radius_class, c.sort_order,
                        (SELECT count(*) FROM place p WHERE p.category_code = c.code) AS place_count
                 FROM place_category c ORDER BY c.sort_order""")
-                .query(PlaceAdmin::category).list();
+                .query(this::category).list();
     }
 
-    private static CategoryRowView category(ResultSet rs, int n) throws SQLException {
+    private CategoryRowView category(ResultSet rs, int n) throws SQLException {
         return new CategoryRowView(PlaceCategoryCode.valueOf(rs.getString("code")), rs.getString("name_tr"),
                 rs.getString("name_en"), rs.getString("icon_key"), rs.getBoolean("active"),
-                (Integer) rs.getObject("checkin_radius_m"), rs.getInt("sort_order"), rs.getLong("place_count"));
+                EffectiveRadius.resolve(null, (Integer) rs.getObject("checkin_radius_m"),
+                        RadiusClass.valueOf(rs.getString("radius_class")),
+                        settings.get(Settings.CHECKIN_DEFAULT_RADIUS_METERS),
+                        settings.get(Settings.CHECKIN_WIDE_AREA_RADIUS_METERS)),
+                rs.getInt("sort_order"), rs.getLong("place_count"));
     }
 
     /**
